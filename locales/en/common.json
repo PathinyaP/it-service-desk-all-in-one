@@ -3,7 +3,13 @@
     "name": "IT Desk"
   },
   "action": {
-    "close": "Close"
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search"
   },
   "status": {
     "loading": "Loading…"
@@ -159,6 +165,19 @@
       "email": "Connect an email mailbox so users can raise tickets by email.",
       "sampleData": "Load sample data to try things out.",
       "open": "Open the admin console"
+    }
+  },
+  "profile": {
+    "notify": {
+      "event": {
+        "ticketAssigned": "A ticket is assigned to me",
+        "ticketCreatedInTeam": "A new ticket arrives in my team",
+        "requesterReplied": "The requester replies on my ticket",
+        "agentReplied": "An agent replies on my request",
+        "ticketStatusChanged": "The status of my request changes",
+        "approvalRequested": "My approval is requested",
+        "slaWarning": "A ticket of mine is close to its SLA target"
+      }
     }
   }
 }

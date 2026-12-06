@@ -1,6 +1,7 @@
 import { catalogueSchema, SOURCE_LOCALE } from '@itdesk/shared';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import admin from '../../../../locales/en/admin.json';
 import common from '../../../../locales/en/common.json';
 import errors from '../../../../locales/en/errors.json';
 import { apiGet } from './api.ts';
@@ -10,11 +11,11 @@ import { apiGet } from './api.ts';
 // Keys are full literals 'ns:key' so `pnpm i18n:check` can find them.
 
 /** Namespaces the web app uses; add one here when its pages arrive (portal, agent, admin …). */
-export const WEB_NAMESPACES = ['common', 'errors'] as const;
+export const WEB_NAMESPACES = ['common', 'errors', 'admin'] as const;
 
 export const i18n = createInstance();
 void i18n.use(initReactI18next).init({
-  resources: { [SOURCE_LOCALE]: { common, errors } },
+  resources: { [SOURCE_LOCALE]: { common, errors, admin } },
   lng: SOURCE_LOCALE,
   fallbackLng: SOURCE_LOCALE,
   ns: [...WEB_NAMESPACES],

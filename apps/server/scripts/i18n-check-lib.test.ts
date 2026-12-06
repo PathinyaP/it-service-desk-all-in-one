@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ERROR_CODES } from '@itdesk/shared';
 import { describe, expect, it } from 'vitest';
-import { checkLocales } from './i18n-check-lib.ts';
+import { checkLocales, type CodeKeyGroup } from './i18n-check-lib.ts';
 
 const allErrors = Object.fromEntries(ERROR_CODES.map((code) => [code, code]));
 
@@ -13,6 +13,7 @@ function fixture(options: {
   th?: Record<string, unknown>;
   source?: string;
   raw?: Record<string, string>;
+  groups?: CodeKeyGroup[];
 }) {
   const root = mkdtempSync(join(tmpdir(), 'itdesk-i18n-'));
   const locales = join(root, 'locales');
@@ -36,7 +37,7 @@ function fixture(options: {
   for (const [path, content] of Object.entries(options.raw ?? {}))
     writeFileSync(join(locales, path), content);
   writeFileSync(join(src, 'code.ts'), options.source ?? '');
-  return checkLocales(locales, [src]);
+  return checkLocales(locales, [src], options.groups ?? []);
 }
 
 describe('i18n:check', () => {
@@ -93,5 +94,14 @@ describe('i18n:check', () => {
       'en/common.json: list: expected a string or an object',
       'en/extra.json: unknown namespace (use one of common, portal, agent, admin, email, errors, validation)',
     ]);
+  });
+
+  it('requires every key of a code-key group and never reports them unused', () => {
+    const result = fixture({
+      en: { errors: allErrors, admin: { permission: { 'ticket.read': 'Read tickets' } } },
+      groups: [{ prefix: 'admin:permission.', keys: ['ticket.read', 'ticket.write'] }],
+    });
+    expect(result.errors).toEqual(['en/admin.json: missing "permission.ticket.write"']);
+    expect(result.warnings).toEqual([]);
   });
 });

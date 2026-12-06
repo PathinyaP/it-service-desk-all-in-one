@@ -1,0 +1,340 @@
+{
+  "nav": {
+    "users": "Users",
+    "roles": "Roles & permissions",
+    "departments": "Departments",
+    "locations": "Locations",
+    "teams": "Teams"
+  },
+  "home": {
+    "description": "Choose an area on the left."
+  },
+  "users": {
+    "title": "Users",
+    "new": "New user",
+    "import": "Import CSV",
+    "search": "Search name, email or employee number",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "inactive": "Deactivated",
+      "department": "Department",
+      "role": "Role",
+      "any": "Any"
+    },
+    "column": {
+      "name": "Name",
+      "email": "Email",
+      "department": "Department",
+      "roles": "Roles",
+      "status": "Status",
+      "lastLogin": "Last sign-in"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Deactivated",
+      "locked": "Locked",
+      "vip": "VIP"
+    },
+    "empty": "No users match.",
+    "total_one": "{{count}} user",
+    "total_other": "{{count}} users",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next",
+    "never": "Never"
+  },
+  "user": {
+    "newTitle": "New user",
+    "back": "All users",
+    "section": {
+      "identity": "Person",
+      "organisation": "Organisation",
+      "preferences": "Language and time zone",
+      "roles": "Roles",
+      "access": "Sign-in and access",
+      "teams": "Teams"
+    },
+    "email": "Email",
+    "displayName": "Display name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "jobTitle": "Job title",
+    "phone": "Phone",
+    "employeeId": "Employee number",
+    "department": "Department",
+    "location": "Location",
+    "manager": "Manager",
+    "managerHint": "Approvals can go to the requester's manager.",
+    "vip": "VIP (shown to agents on tickets)",
+    "language": "Language",
+    "timeZone": "Time zone",
+    "rolesHint": "You can only give roles whose permissions you have yourself.",
+    "password": "First password",
+    "passwordHint": "Optional. Without a password the user cannot sign in until one is set.",
+    "saved": "Changes saved.",
+    "noTeams": "Not in a team.",
+    "lead": "Lead",
+    "none": "None",
+    "info": {
+      "lastLogin": "Last sign-in: {{when}}",
+      "created": "Created: {{when}}",
+      "mfaOn": "Two-step sign-in is on.",
+      "mfaOff": "Two-step sign-in is off.",
+      "noPassword": "No password set: the user cannot sign in.",
+      "lockedUntil": "Locked after failed sign-ins until {{when}}."
+    },
+    "action": {
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "unlock": "Unlock",
+      "setPassword": "Set password"
+    },
+    "deactivateConfirm": "Deactivate {{name}}? They are signed out at once and cannot sign in until activated again.",
+    "setPasswordTitle": "Set a password for {{name}}",
+    "setPasswordHint": "Tell the user the password in a safe way. They are signed out everywhere."
+  },
+  "import": {
+    "title": "Import users from CSV",
+    "back": "All users",
+    "description": "The first row names the columns. Existing users (same email) are updated, only in the columns in the file. Check the file first; nothing is saved while a row has a problem.",
+    "columns": "Columns: {{columns}}. Only email is required. Department and location: code or name. Manager: email. Roles: role keys separated by ; (for example requester;approver). Active: true or false.",
+    "template": "Download a template",
+    "file": "CSV file (UTF-8)",
+    "check": "Check file",
+    "apply": "Import {{count}} changes",
+    "tooBig": "The file is too large.",
+    "result": {
+      "checked": "Checked {{rows}} rows.",
+      "applied": "Import done.",
+      "blocked": "Fix the rows with problems, then check again.",
+      "nothing": "Nothing to change."
+    },
+    "totals": "New: {{create}} · Changed: {{update}} · Unchanged: {{unchanged}} · Problems: {{error}}",
+    "column": {
+      "line": "Line",
+      "email": "Email",
+      "result": "Result",
+      "issues": "Problems"
+    },
+    "action": {
+      "create": "New",
+      "update": "Change",
+      "unchanged": "Unchanged",
+      "error": "Problem"
+    },
+    "issue": {
+      "email_missing": "Email is missing",
+      "email_invalid": "Email is not valid",
+      "email_duplicate": "Email appears twice in the file",
+      "name_missing": "Display name is missing",
+      "department_unknown": "Unknown department",
+      "location_unknown": "Unknown location",
+      "manager_unknown": "Unknown manager",
+      "role_unknown": "Unknown role key",
+      "role_not_allowed": "You cannot give or remove this role here",
+      "locale_unknown": "Language not available",
+      "time_zone_unknown": "Unknown time zone",
+      "active_invalid": "Active must be true or false",
+      "too_long": "Text too long"
+    }
+  },
+  "roles": {
+    "title": "Roles & permissions",
+    "new": "New role",
+    "system": "Built-in",
+    "users_one": "{{count}} user",
+    "users_other": "{{count}} users",
+    "permissions_one": "{{count}} permission",
+    "permissions_other": "{{count}} permissions",
+    "back": "All roles",
+    "name": "Name",
+    "description": "Description",
+    "key": "Key: {{key}}",
+    "locked": "The Admin role always has every permission, so it cannot be changed.",
+    "escalationHint": "You can only add or remove permissions you have yourself.",
+    "saved": "Role saved.",
+    "deleteConfirm": "Delete the role {{name}}?",
+    "delete": "Delete role"
+  },
+  "permissionModule": {
+    "tickets": "Tickets",
+    "approvals": "Approvals",
+    "kb": "Knowledge base",
+    "assets": "Assets",
+    "reports": "Reports",
+    "org": "People & organisation",
+    "rbac": "Roles",
+    "settings": "Settings",
+    "identity": "Sign-in & API",
+    "data": "Data",
+    "audit": "Audit log",
+    "access": "IT audit & access"
+  },
+  "permission": {
+    "ticket": {
+      "create": "Submit tickets and requests",
+      "read": {
+        "own": "See tickets you requested",
+        "team": "See your teams' tickets",
+        "all": "See all tickets"
+      },
+      "update": {
+        "team": "Work on your teams' tickets",
+        "all": "Work on any ticket"
+      },
+      "assign": {
+        "team": "Assign tickets within your teams",
+        "all": "Assign any ticket to anyone"
+      },
+      "internal": {
+        "read": "Read internal notes",
+        "write": "Write internal notes"
+      },
+      "merge": "Merge and link tickets",
+      "delete": "Delete tickets (spam)"
+    },
+    "canned": {
+      "manage": "Manage shared canned responses"
+    },
+    "approval": {
+      "decide": "Approve or reject requests assigned to you"
+    },
+    "kb": {
+      "read": {
+        "internal": "Read internal articles"
+      },
+      "write": "Write article drafts",
+      "publish": "Review and publish articles"
+    },
+    "asset": {
+      "read": {
+        "own": "See assets assigned to you",
+        "all": "See all assets"
+      },
+      "write": "Create, update and assign assets"
+    },
+    "report": {
+      "read": {
+        "team": "Dashboards for your teams",
+        "all": "Dashboards for the whole desk"
+      },
+      "export": "Export reports (CSV/XLSX)"
+    },
+    "user": {
+      "read": "Look up users (directory)",
+      "manage": "Create, import, deactivate users; reset passwords"
+    },
+    "role": {
+      "manage": "Edit roles and permissions"
+    },
+    "org": {
+      "manage": "Manage departments, locations and teams"
+    },
+    "settings": {
+      "read": "View settings",
+      "write": "Change general and branding settings",
+      "security": {
+        "write": "Change security settings"
+      },
+      "servicedesk": {
+        "write": "Statuses, categories, priorities, catalogue, forms"
+      },
+      "sla": {
+        "write": "SLA policies and business hours"
+      },
+      "channels": {
+        "write": "Email and Teams channels"
+      },
+      "templates": {
+        "write": "Notification templates"
+      },
+      "automation": {
+        "write": "Automation rules"
+      },
+      "languages": {
+        "write": "Languages and translations"
+      }
+    },
+    "apitoken": {
+      "manage": "Create and revoke API tokens"
+    },
+    "data": {
+      "export": "Full data export, user export/forget, backup"
+    },
+    "auditlog": {
+      "read": "View and export the audit log"
+    },
+    "audit": {
+      "system": {
+        "read": "See the system register",
+        "write": "Edit systems and system roles"
+      },
+      "access": {
+        "read": "See accounts and access grants",
+        "write": "Record grants, revokes and imports"
+      },
+      "review": {
+        "manage": "Run access review campaigns",
+        "decide": "Decide access review items assigned to you"
+      },
+      "reports": {
+        "read": "Audit reports and evidence exports"
+      }
+    }
+  },
+  "departments": {
+    "title": "Departments",
+    "new": "New department",
+    "edit": "Edit department",
+    "name": "Name",
+    "code": "Code",
+    "parent": "Belongs to",
+    "manager": "Manager",
+    "users": "Users",
+    "empty": "No departments yet.",
+    "deleteConfirm": "Delete the department {{name}}?"
+  },
+  "locations": {
+    "title": "Locations",
+    "new": "New location",
+    "edit": "Edit location",
+    "name": "Name",
+    "code": "Code",
+    "address": "Address",
+    "timeZone": "Time zone",
+    "users": "Users",
+    "empty": "No locations yet.",
+    "deleteConfirm": "Delete the location {{name}}?"
+  },
+  "teams": {
+    "title": "Teams",
+    "new": "New team",
+    "edit": "Edit team",
+    "name": "Name",
+    "email": "Team email",
+    "description": "Description",
+    "active": "Active (can get tickets)",
+    "inactive": "Inactive",
+    "members": "Members",
+    "leads": "Leads",
+    "empty": "No teams yet.",
+    "deleteConfirm": "Delete the team {{name}}?",
+    "back": "All teams",
+    "member": {
+      "title": "Members",
+      "add": "Add member",
+      "lead": "Team lead",
+      "remove": "Remove {{name}}",
+      "empty": "No members yet.",
+      "inactive": "deactivated",
+      "saved": "Members saved."
+    }
+  },
+  "picker": {
+    "search": "Type a name or email",
+    "noResults": "No matching users.",
+    "clear": "Clear"
+  }
+}

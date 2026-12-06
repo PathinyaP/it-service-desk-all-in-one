@@ -5,6 +5,42 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### M4 — Org & people (in progress)
+
+#### Users, departments, locations, teams and roles (2026-12-06)
+- New API (all routes declare access and docs; spec updated):
+  - `/api/v1/departments`, `/locations`, `/teams` (list, create, update, delete; team detail and
+    `PUT /teams/:id/members` to replace members with lead flags). Reading needs `org.manage`,
+    `user.read` or `user.manage`; changes need `org.manage`. Deleting something still in use
+    (users, child departments, team members) is refused with 409 `in_use`; duplicate names give
+    409 `name_taken`.
+  - `/api/v1/users`: search and filters (status, department, location, role, team) with paging,
+    detail, create, edit, deactivate (ends the user's sessions), activate, unlock, set password
+    (password policy applies, sessions end). Duplicate email gives 409 `email_taken`.
+  - `POST /api/v1/users/import`: CSV (UTF-8, `,` or `;`, up to 5 000 rows), upsert by email,
+    dry run first. Every row is checked; if any row has a problem nothing is saved.
+  - `/api/v1/roles`: list with user counts, create, rename, change permissions, delete.
+- Rules: a user can only give or take away roles and permissions they hold themselves (403
+  `role_escalation`); the `admin` role keeps every permission (409 `role_locked`); built-in roles
+  cannot be deleted; nobody can deactivate themselves or the last active admin (`last_admin`).
+  Every change is written to the audit log with the changed fields (never passwords).
+- Web: the admin console sidebar now has Organisation (departments, locations, teams) and People
+  (users, roles & permissions), each shown only with the matching permission and guarded by route.
+  Pages: user list, new/edit user with roles, deactivate/activate/unlock/set password, CSV import
+  (check, then import, with a downloadable template), role list and permission matrix, department,
+  location and team lists, team members with leads. New `admin` text namespace; permission names
+  are translated (`i18n:check` now requires a label for every permission key).
+- Tests: org, users (including import) and roles API on SQLite, CSV parser, web helpers. Checked by
+  hand in the browser: department with manager, location, team with a lead, new user with a role,
+  deactivated user refused at sign-in then reactivated, CSV import with problems then success,
+  custom role created, permissions changed and deleted.
+
+**Decisions made inside the design (Claude Code):**
+- No privilege escalation: role changes need every permission of the role (roles UI disables
+  permissions the editor does not hold).
+- Admins set a user's password directly until the email channel (M10) can send reset links.
+- CSV import never creates departments or locations; an unknown one is a row problem.
+
 ### M3 — Web shell (in progress)
 
 #### First-run setup wizard (2026-12-06)

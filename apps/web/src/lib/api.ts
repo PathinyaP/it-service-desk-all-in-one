@@ -74,9 +74,9 @@ export async function apiGet<S extends z.ZodType>(
   return schema.parse(await res.json());
 }
 
-/** POST/PUT/DELETE with a JSON body; validates the response when a schema is given. */
+/** POST/PUT/PATCH/DELETE with a JSON body; validates the response when a schema is given. */
 export async function apiSend<S extends z.ZodType>(
-  method: 'POST' | 'PUT' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   schema?: S,

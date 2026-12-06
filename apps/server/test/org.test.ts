@@ -144,16 +144,14 @@ describe('locations', () => {
 
 describe('teams', () => {
   it('create, set members with a lead, list, refuse delete while staffed', async () => {
-    const { id } = z
-      .object({ id: z.string() })
-      .parse(
-        (
-          await send(admin, 'POST', '/api/v1/teams', {
-            name: `Service desk ${run}`,
-            email: 'Desk@Example.test',
-          })
-        ).json(),
-      );
+    const { id } = z.object({ id: z.string() }).parse(
+      (
+        await send(admin, 'POST', '/api/v1/teams', {
+          name: `Service desk ${run}`,
+          email: 'Desk@Example.test',
+        })
+      ).json(),
+    );
 
     const unknown = await send(admin, 'PUT', `/api/v1/teams/${id}/members`, {
       members: [{ userId: 'nope' }],

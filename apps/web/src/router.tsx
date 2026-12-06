@@ -6,6 +6,7 @@ import {
   createRouter,
   Outlet,
   redirect,
+  useParams,
   useSearch,
 } from '@tanstack/react-router';
 import { z } from 'zod';
@@ -17,6 +18,12 @@ import { LoginPage, nextStepFor } from '@/pages/auth/login';
 import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
+import { RolePage, RolesPage } from '@/pages/admin/roles';
+import { DepartmentsPage, LocationsPage, TeamsPage } from '@/pages/admin/org';
+import { TeamPage } from '@/pages/admin/team';
+import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
+import { UserImportPage } from '@/pages/admin/user-import';
+import { UsersPage } from '@/pages/admin/users';
 import { SetupAdminPage, SetupOrganisationPage } from '@/pages/setup';
 import {
   AdminHome,
@@ -161,7 +168,7 @@ const appRoute = createRoute({
   component: Outlet,
 });
 
-function workspaceRoute(workspace: Workspace, layout: () => React.JSX.Element) {
+function workspaceRoute<W extends Workspace>(workspace: W, layout: () => React.JSX.Element) {
   return createRoute({
     getParentRoute: () => appRoute,
     path: `/${workspace}`,
@@ -191,6 +198,50 @@ const portalRoute = workspaceRoute('portal', PortalLayout);
 const agentRoute = workspaceRoute('agent', AgentLayout);
 const adminRoute = workspaceRoute('admin', AdminLayout);
 
+/** Admin pages: each needs its own permission on top of the admin workspace. */
+function requirePermission(permission: string) {
+  return ({ context }: { context: { session: SessionInfo } }) => {
+    if (!context.session.permissions.includes(permission)) throw redirect({ to: '/admin' });
+  };
+}
+
+function adminPage<TPath extends string>(
+  path: TPath,
+  permission: string,
+  component: () => React.JSX.Element,
+) {
+  return createRoute({
+    getParentRoute: () => adminRoute,
+    path,
+    beforeLoad: requirePermission(permission),
+    component,
+  });
+}
+
+/**
+ * A path parameter of the current match. Read loosely: the typed `route.useParams()` makes the
+ * route tree's type depend on itself (this file declares both), which TypeScript resolves as `any`.
+ */
+function useParam(name: 'userId' | 'roleId' | 'teamId'): string {
+  const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
+  return params[name] ?? '';
+}
+
+function AdminUser(): React.JSX.Element {
+  const id = useParam('userId');
+  return <EditUserPage key={id} id={id} />;
+}
+
+function AdminRole(): React.JSX.Element {
+  const id = useParam('roleId');
+  return <RolePage key={id} id={id} />;
+}
+
+function AdminTeam(): React.JSX.Element {
+  const id = useParam('teamId');
+  return <TeamPage key={id} id={id} />;
+}
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
@@ -209,6 +260,16 @@ const routeTree = rootRoute.addChildren([
     ]),
     adminRoute.addChildren([
       createRoute({ getParentRoute: () => adminRoute, path: '/', component: AdminHome }),
+      adminPage('/users', 'user.manage', UsersPage),
+      adminPage('/users/new', 'user.manage', NewUserPage),
+      adminPage('/users/import', 'user.manage', UserImportPage),
+      adminPage('/users/$userId', 'user.manage', AdminUser),
+      adminPage('/roles', 'role.manage', RolesPage),
+      adminPage('/roles/$roleId', 'role.manage', AdminRole),
+      adminPage('/departments', 'org.manage', DepartmentsPage),
+      adminPage('/locations', 'org.manage', LocationsPage),
+      adminPage('/teams', 'org.manage', TeamsPage),
+      adminPage('/teams/$teamId', 'org.manage', AdminTeam),
     ]),
   ]),
 ]);

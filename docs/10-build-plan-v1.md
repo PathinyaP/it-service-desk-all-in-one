@@ -38,7 +38,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [x] Setup wizard (first run). _(Step 1: setup code from `setup-code.txt` in the data folder + first admin, then forced MFA; step 2: organisation name, default language, time zone. Logo, email channel and sample data are listed as next steps until their admin pages exist — see Q-002.)_
 
 ## M4 — Org & people (1–2 days)
-- [ ] Users (CRUD, CSV import, deactivate), departments, locations, teams, roles UI.
+- [x] Users (CRUD, CSV import, deactivate), departments, locations, teams, roles UI.
 - [ ] Profile page (language, time zone, notification preferences, MFA).
 
 ## M5 — Tickets (4–5 days)

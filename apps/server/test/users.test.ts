@@ -287,16 +287,14 @@ describe('CSV import', () => {
   };
 
   it('dry run reports per row; a file with errors saves nothing; a clean file saves', async () => {
-    const dept = z
-      .object({ id: z.string() })
-      .parse(
-        (
-          await call(superAdmin, 'POST', '/api/v1/departments', {
-            name: `Sales ${run}`,
-            code: `S${run}`,
-          })
-        ).json(),
-      );
+    const dept = z.object({ id: z.string() }).parse(
+      (
+        await call(superAdmin, 'POST', '/api/v1/departments', {
+          name: `Sales ${run}`,
+          code: `S${run}`,
+        })
+      ).json(),
+    );
     const bossEmail = mail('boss');
     const csv = [
       'email,displayName,department,manager,roles,timeZone,active',

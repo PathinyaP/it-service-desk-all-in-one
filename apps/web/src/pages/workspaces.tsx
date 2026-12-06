@@ -1,4 +1,4 @@
-import { Outlet } from '@tanstack/react-router';
+import { Link, Outlet } from '@tanstack/react-router';
 import { WorkspaceShell } from '@/components/workspace-shell';
 import { t } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -6,7 +6,7 @@ import { useSession } from '@/lib/session';
 // The three workspace layouts (docs/05-ui-ux.md §2). Navigation entries are added by the
 // milestones that build each area; until then the rails show their structure only.
 
-export function PortalLayout() {
+export function PortalLayout(): React.JSX.Element {
   return (
     <WorkspaceShell workspace="portal">
       <div className="mx-auto w-full max-w-4xl">
@@ -16,7 +16,7 @@ export function PortalLayout() {
   );
 }
 
-export function AgentLayout() {
+export function AgentLayout(): React.JSX.Element {
   return (
     <WorkspaceShell
       workspace="agent"
@@ -34,35 +34,86 @@ export function AgentLayout() {
   );
 }
 
-function adminSections(): string[] {
-  return [
-    t('common:admin.section.organisation'),
-    t('common:admin.section.people'),
-    t('common:admin.section.serviceDesk'),
-    t('common:admin.section.channels'),
-    t('common:admin.section.templates'),
-    t('common:admin.section.knowledge'),
-    t('common:admin.section.assets'),
-    t('common:admin.section.security'),
-    t('common:admin.section.languages'),
-    t('common:admin.section.data'),
-    t('common:admin.section.system'),
-  ];
-}
+type AdminLink = { to: AdminPath; label: () => string; permission: string };
+type AdminPath =
+  '/admin/departments' | '/admin/locations' | '/admin/teams' | '/admin/users' | '/admin/roles';
 
-export function AdminLayout() {
+/** Sections in the order of docs/05-ui-ux.md; links appear as each admin page is built. */
+const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
+  {
+    label: () => t('common:admin.section.organisation'),
+    links: [
+      {
+        to: '/admin/departments',
+        label: () => t('admin:nav.departments'),
+        permission: 'org.manage',
+      },
+      { to: '/admin/locations', label: () => t('admin:nav.locations'), permission: 'org.manage' },
+      { to: '/admin/teams', label: () => t('admin:nav.teams'), permission: 'org.manage' },
+    ],
+  },
+  {
+    label: () => t('common:admin.section.people'),
+    links: [
+      { to: '/admin/users', label: () => t('admin:nav.users'), permission: 'user.manage' },
+      { to: '/admin/roles', label: () => t('admin:nav.roles'), permission: 'role.manage' },
+    ],
+  },
+  { label: () => t('common:admin.section.serviceDesk'), links: [] },
+  { label: () => t('common:admin.section.channels'), links: [] },
+  { label: () => t('common:admin.section.templates'), links: [] },
+  { label: () => t('common:admin.section.knowledge'), links: [] },
+  { label: () => t('common:admin.section.assets'), links: [] },
+  { label: () => t('common:admin.section.security'), links: [] },
+  { label: () => t('common:admin.section.languages'), links: [] },
+  { label: () => t('common:admin.section.data'), links: [] },
+  { label: () => t('common:admin.section.system'), links: [] },
+];
+
+export function AdminLayout(): React.JSX.Element {
+  const session = useSession();
+  const held = new Set(session.permissions);
   return (
     <WorkspaceShell
       workspace="admin"
       sidebar={
         <nav aria-label={t('common:admin.navigation')}>
-          <ul className="grid gap-0.5">
-            {adminSections().map((section) => (
-              // Plain text until each admin page exists (no dead links).
-              <li key={section} className="rounded-md px-2 py-1.5 text-muted-foreground">
-                {section}
-              </li>
-            ))}
+          <ul className="grid gap-2">
+            {ADMIN_SECTIONS.map((section) => {
+              const links = section.links.filter((link) => held.has(link.permission));
+              return (
+                <li key={section.label()}>
+                  {/* Plain text until the section has a page this user may open (no dead links). */}
+                  <span
+                    className={
+                      links.length > 0
+                        ? 'block px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase'
+                        : 'block rounded-md px-2 py-1.5 text-muted-foreground'
+                    }
+                  >
+                    {section.label()}
+                  </span>
+                  {links.length > 0 ? (
+                    <ul className="grid gap-0.5">
+                      {links.map((link) => (
+                        <li key={link.to}>
+                          <Link
+                            to={link.to}
+                            className="block rounded-md px-2 py-1.5 hover:bg-muted"
+                            activeProps={{
+                              className: 'bg-muted font-medium',
+                              'aria-current': 'page',
+                            }}
+                          >
+                            {link.label()}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </nav>
       }
@@ -71,7 +122,6 @@ export function AdminLayout() {
     </WorkspaceShell>
   );
 }
-
 function WelcomePage({ title }: { title: string }) {
   const session = useSession();
   return (
@@ -85,16 +135,25 @@ function WelcomePage({ title }: { title: string }) {
   );
 }
 
-export function PortalHome() {
+export function PortalHome(): React.JSX.Element {
   return <WelcomePage title={t('common:shell.workspace.portal')} />;
 }
 
-export function AgentHome() {
+export function AgentHome(): React.JSX.Element {
   return <WelcomePage title={t('common:shell.workspace.agent')} />;
 }
 
-export function AdminHome() {
-  return <WelcomePage title={t('common:shell.workspace.admin')} />;
+export function AdminHome(): React.JSX.Element {
+  const session = useSession();
+  return (
+    <section className="space-y-2">
+      <h1 className="text-2xl font-semibold">{t('common:shell.workspace.admin')}</h1>
+      <p className="text-muted-foreground">
+        {t('common:shell.welcome', { name: session.user.displayName })}
+      </p>
+      <p className="text-muted-foreground">{t('admin:home.description')}</p>
+    </section>
+  );
 }
 
 /** Route-level failure (server down, unexpected answer): plain language and a way out, no stack. */
@@ -117,7 +176,7 @@ export function ErrorPage({ reset }: { reset: () => void }) {
   );
 }
 
-export function NotFoundPage() {
+export function NotFoundPage(): React.JSX.Element {
   return (
     <main className="mx-auto max-w-md space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{t('common:shell.notFound.title')}</h1>

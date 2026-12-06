@@ -5,8 +5,12 @@ import {
   ERROR_CODES,
   flattenCatalogue,
   I18N_NAMESPACES,
+  NOTIFICATION_EVENTS,
+  PERMISSION_KEYS,
+  PERMISSIONS,
   pluralBase,
   SOURCE_LOCALE,
+  USER_IMPORT_ISSUES,
 } from '@itdesk/shared';
 import { loadLocaleFiles, LocaleFileError } from '../src/core/i18n/files.ts';
 
@@ -16,6 +20,25 @@ export interface CheckResult {
   /** Report only: untranslated keys (they fall back to English), unused or stale keys. */
   warnings: string[];
 }
+
+/**
+ * Keys the UI builds from code constants (e.g. `admin:permission.<key>`): each constant needs
+ * its English text, and the group is never reported as unused.
+ */
+export interface CodeKeyGroup {
+  prefix: string;
+  keys: readonly string[];
+}
+
+export const CODE_KEY_GROUPS: readonly CodeKeyGroup[] = [
+  { prefix: 'admin:permission.', keys: PERMISSION_KEYS },
+  {
+    prefix: 'admin:permissionModule.',
+    keys: [...new Set(Object.values(PERMISSIONS).map((p) => p.module))],
+  },
+  { prefix: 'admin:import.issue.', keys: USER_IMPORT_ISSUES },
+  { prefix: 'common:profile.notify.event.', keys: NOTIFICATION_EVENTS },
+];
 
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'generated', 'coverage', 'test-results']);
@@ -53,7 +76,11 @@ export function usedKeys(sourceRoots: readonly string[]): Map<string, string[]> 
 }
 
 /** The checks behind `pnpm i18n:check` (docs/07-i18n.md §2). */
-export function checkLocales(localesRoot: string, sourceRoots: readonly string[]): CheckResult {
+export function checkLocales(
+  localesRoot: string,
+  sourceRoots: readonly string[],
+  codeKeyGroups: readonly CodeKeyGroup[] = CODE_KEY_GROUPS,
+): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -105,6 +132,17 @@ export function checkLocales(localesRoot: string, sourceRoots: readonly string[]
     }
   }
 
+  // Keys built from code constants must exist in English.
+  for (const { prefix, keys } of codeKeyGroups) {
+    const [namespace = '', keyPrefix = ''] = prefix.split(':');
+    const messages = source[namespace] ?? {};
+    for (const key of keys) {
+      if (messages[keyPrefix + key] === undefined) {
+        errors.push(`${SOURCE_LOCALE}/${namespace}.json: missing "${keyPrefix}${key}"`);
+      }
+    }
+  }
+
   // Keys used in code must exist in English.
   const sourceBases = new Set<string>();
   for (const [namespace, messages] of Object.entries(source)) {
@@ -118,7 +156,12 @@ export function checkLocales(localesRoot: string, sourceRoots: readonly string[]
   }
   const usedBases = new Set([...used.keys()]);
   const unused = [...sourceBases]
-    .filter((key) => !key.startsWith('errors:') && !usedBases.has(key))
+    .filter(
+      (key) =>
+        !key.startsWith('errors:') &&
+        !codeKeyGroups.some((group) => key.startsWith(group.prefix)) &&
+        !usedBases.has(key),
+    )
     .sort();
   if (unused.length > 0)
     warnings.push(`${SOURCE_LOCALE}: ${String(unused.length)} unused key(s): ${unused.join(', ')}`);
