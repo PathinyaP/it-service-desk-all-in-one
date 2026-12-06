@@ -12,6 +12,10 @@ Self-hosted IT service desk (ITIL-aligned) for small/mid offices. TypeScript mon
 3. `docs/03-data-model.md` — entities and value lists.
 4. Relevant ADRs in `docs/adr/`.
 
+## Prerequisites (owner's dev PC, Windows)
+- Git 2.5x, Node.js 26 (≥ 24 required). **Node 25+ does not ship Corepack** → pnpm is installed with `npm install -g pnpm` (do not rely on `corepack enable`; pin the pnpm version in `package.json` `packageManager` for reference only).
+- Docker Desktop only needed for SQL Server / PostgreSQL tests.
+
 ## Commands (once M0 exists)
 ```bash
 pnpm install
