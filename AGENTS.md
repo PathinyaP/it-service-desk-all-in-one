@@ -14,6 +14,8 @@ Self-hosted IT service desk (ITIL-aligned) for small/mid offices. TypeScript mon
 
 ## Prerequisites (owner's dev PC, Windows)
 - Git 2.5x, Node.js 26 (≥ 24 required). **Node 25+ does not ship Corepack** → pnpm is installed with `npm install -g pnpm` (do not rely on `corepack enable`; pin the pnpm version in `package.json` `packageManager` for reference only).
+- Owner's PC has pnpm 12.x (installed via npm). Recent npm and pnpm do **not** run dependency install/build scripts unless allowed. At M0, explicitly allow-list only the packages that need native builds (e.g. `better-sqlite3`, `prisma`/`@prisma/engines`, `argon2`, `esbuild`) in the pnpm config, and list them in ADR-001. Do not allow all scripts.
+- PowerShell on the owner's PC may block `.ps1` shims (execution policy). Claude Code uses Git Bash, so no impact; in docs for Windows users, mention `npm.cmd` / `pnpm.cmd` as a fallback.
 - Docker Desktop only needed for SQL Server / PostgreSQL tests.
 
 ## Commands (once M0 exists)
