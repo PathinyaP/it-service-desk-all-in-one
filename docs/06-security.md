@@ -19,6 +19,7 @@ Goal: **"enough by default, stronger by switch."** Baseline is OWASP ASVS 5.0 Le
 
 **Authentication**
 - argon2id hashes (memory-hard parameters documented); constant-time compare.
+- Breached-password check: bundled NCSC top-100k list (8+ characters, case-insensitive), offline (ADR-005).
 - TOTP (RFC 6238) + 10 single-use recovery codes (hashed).
 - Password reset: random 256-bit token, hashed in DB, 30-min expiry, single use; same response whether account exists or not.
 - OIDC (V2): Entra ID/Google with PKCE, `state`, `nonce`; map groups → roles (optional).

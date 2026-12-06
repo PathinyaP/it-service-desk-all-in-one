@@ -31,6 +31,10 @@ describe('password policy', () => {
 
   it('rejects common and identity-based passwords', () => {
     expect(checkPassword('Password1234', 12)).toContain('too_common');
+    // From the bundled NCSC breached list (ADR-005), any case; short ones with a lower minimum.
+    expect(checkPassword('Q1W2E3R4T5Y6', 12)).toEqual(['too_common']);
+    expect(checkPassword('iloveyou', 8)).toEqual(['too_common']);
+    expect(checkPassword('correct horse battery staple', 12)).toEqual([]);
     expect(checkPassword('somchai-is-great', 12, { email: 'somchai@example.com' })).toContain(
       'contains_identity',
     );

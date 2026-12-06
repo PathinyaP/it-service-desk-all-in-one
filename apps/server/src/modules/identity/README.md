@@ -7,7 +7,7 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 | `service.ts` | `AuthService`: login, sessions, MFA, password change/reset, lockout, security events |
 | `routes.ts` | `/api/v1/auth/*`, the session hook (`request.auth`), CSRF check, `requireAuth()` |
 | `repo.ts` | `IdentityRepository` — the module's only DB access |
-| `password.ts` | argon2id hash/verify/rehash, password policy (length, common list, identity) |
+| `password.ts` | argon2id hash/verify/rehash, password policy (length, breached list from `assets/common-passwords.txt` (ADR-005), identity) |
 | `totp.ts` | RFC 6238 TOTP via `otplib` (±1 step, replay refused) |
 | `setup-code.ts` | First-run setup code (`setup-code.txt` in FILE_STORAGE_PATH, never logged) |
 | `tokens.ts` | random tokens, SHA-256 token hashes, recovery codes, CSRF token |

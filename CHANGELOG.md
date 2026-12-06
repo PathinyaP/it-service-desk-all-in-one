@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Design decisions answered (2026-12-06)
+- **Q-001 → ADR-005:** passwords on the NCSC top-100k breached list are now refused
+  (`weak_password` with issue `too_common`, any case). The list comes from SecLists (MIT); it is
+  stored as `apps/server/assets/common-passwords.txt` (8+ characters, lower-cased, 46,483 entries,
+  ~450 KB) with sources in `apps/server/assets/README.md`, loaded once at start-up and checked
+  offline. Rebuild script: `apps/server/scripts/password-list.ts`. The short own list stays as an
+  addition. Existing passwords are not re-checked; the rule applies when a password is set.
+- **Q-002 → ADR-006:** the setup code stays in `setup-code.txt` (never logged). Logo, email and
+  sample-data steps join the setup wizard when those features land (M10 email task updated).
+
 ### M4 — Org & people
 
 #### Profile page (2026-12-06)

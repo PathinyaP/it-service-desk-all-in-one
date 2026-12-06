@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import argon2 from 'argon2';
 
 /**
@@ -41,12 +43,28 @@ export const PASSWORD_MAX_LENGTH = 256;
 
 export type PasswordIssue = 'too_short' | 'too_long' | 'too_common' | 'contains_identity';
 
+/** Bundled breached-password list (ADR-005): NCSC top-100k, 8+ characters, lower-cased. */
+export const BREACHED_PASSWORDS_FILE = fileURLToPath(
+  new URL('../../../assets/common-passwords.txt', import.meta.url),
+);
+
+/** Read once at start-up (~46k entries, ~0.5 MB); a missing file stops the start like bad config. */
+function loadBreachedPasswords(path: string): Set<string> {
+  const set = new Set<string>();
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    const password = line.trim();
+    if (password) set.add(password);
+  }
+  return set;
+}
+
+const BREACHED_PASSWORDS = loadBreachedPasswords(BREACHED_PASSWORDS_FILE);
+
 /**
- * Very common passwords, rejected regardless of length policy. The "local top-100k breached list"
- * in docs/06-security.md is pending the owner's choice of source/licence (docs/open-questions.md
- * Q-001); this short own list covers the worst cases meanwhile.
+ * Own additions: long variants of very common passwords that the 8+ character NCSC list may not
+ * hold. Rejected regardless of the length policy, like the breached list.
  */
-const COMMON_PASSWORDS = new Set([
+const OWN_COMMON_PASSWORDS = new Set([
   '123456789012',
   '1234567890123',
   'password1234',
@@ -88,7 +106,10 @@ export interface PasswordContext {
   displayName?: string | null;
 }
 
-/** ASVS-style policy: length only (no composition rules), block common and identity-based ones. */
+/**
+ * ASVS-style policy: length only (no composition rules), block breached/common and identity-based
+ * ones. Breached-list matches ignore case.
+ */
 export function checkPassword(
   password: string,
   minLength: number,
@@ -100,7 +121,7 @@ export function checkPassword(
   if (length < minLength) issues.push('too_short');
   if (length > PASSWORD_MAX_LENGTH) issues.push('too_long');
   const lower = password.toLowerCase();
-  if (COMMON_PASSWORDS.has(lower)) issues.push('too_common');
+  if (BREACHED_PASSWORDS.has(lower) || OWN_COMMON_PASSWORDS.has(lower)) issues.push('too_common');
   const identityParts = [context.email?.split('@')[0], context.displayName]
     .map((part) => part?.trim().toLowerCase() ?? '')
     .filter((part) => part.length >= 4);

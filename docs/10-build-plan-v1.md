@@ -25,7 +25,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 
 ## M2 — Core platform (2–3 days)
 - [x] Settings service (typed registry, cache, encryption for secrets, change events). _(Audit-log subscription is wired when the audit service lands.)_
-- [x] Auth: local login, argon2id, sessions, CSRF, lockout, rate limits, password reset, TOTP + recovery codes. _(Reset email waits for the email channel, M10; breached-password list: open question Q-001.)_
+- [x] Auth: local login, argon2id, sessions, CSRF, lockout, rate limits, password reset, TOTP + recovery codes. _(Reset email waits for the email channel, M10; breached-password list: NCSC top-100k bundled, ADR-005.)_
 - [x] RBAC: permission constants, roles seed, route guards, scope helpers + allow/deny tests.
 - [x] Audit log service. Event bus. Job runner + scheduler. File storage (local) + upload/download routes.
 - [x] i18n server side (email/templates) + `pnpm i18n:check`.
@@ -73,7 +73,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 
 ## M10 — Notifications & channels (3–4 days)
 - [ ] Notification rules, templates (event × channel × locale) with preview, in-app centre, user prefs, delivery log.
-- [ ] Email out: SMTP + Graph. Email in: IMAP + Graph polling, threading, quote stripping, loop protection, unknown-sender rule. Test corpus of `.eml` files (Thai/Japanese charsets).
+- [ ] Email out: SMTP + Graph. Email in: IMAP + Graph polling, threading, quote stripping, loop protection, unknown-sender rule. Test corpus of `.eml` files (Thai/Japanese charsets). Add the optional email step to the setup wizard (ADR-006).
 - [ ] Teams Workflows webhook (Adaptive Card).
 
 ## M11 — Automation & reports (2–3 days)

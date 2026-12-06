@@ -16,6 +16,10 @@ Close an item by linking the ADR/doc change that answered it.
 
 ## Open
 
+_None._
+
+## Answered
+
 ### Q-001 — Source for the "top-100k breached passwords" list
 - Raised: 2026-12-06, milestone M2 (Auth), by Claude Code
 - Context: docs/06-security.md asks for a breached-password check against a local top-100k list. Shipping
@@ -30,7 +34,7 @@ Close an item by linking the ADR/doc change that answered it.
   C) Keep the short own list in V1; add A or B later.
 - Suggested default: A (offline fits the self-hosted goal); B could be an optional extra later.
 - Blocking: no — auth is done; only the check behind `checkPassword()` changes.
-- Status: OPEN
+- Status: ANSWERED 2026-12-06 — option A (→ docs/adr/ADR-005-breached-password-list.md)
 
 ### Q-002 — First-run setup wizard: setup code, and what the wizard covers
 - Raised: 2026-12-06, milestone M3 (Setup wizard), by Claude Code
@@ -50,7 +54,4 @@ Close an item by linking the ADR/doc change that answered it.
   (suggested), or keep them only in the admin console.
 - Suggested default: A, and add the missing steps to the wizard when their features land.
 - Blocking: no — the wizard works; only the code delivery or extra steps would change.
-- Status: OPEN
-
-## Answered
-_None yet._
+- Status: ANSWERED 2026-12-06 — option A; wizard steps are added when their features land (→ docs/adr/ADR-006-setup-code.md)
