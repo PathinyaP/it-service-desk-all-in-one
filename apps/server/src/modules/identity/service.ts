@@ -1,3 +1,4 @@
+import { newId } from '@itdesk/db';
 import type { ErrorCode, LOGIN_STATUSES } from '@itdesk/shared';
 import type { SecretBox } from '../../core/crypto/secret-box.ts';
 import { AppError, ForbiddenError } from '../../core/errors.ts';
@@ -52,6 +53,13 @@ export class MfaStateError extends AppError {
   }
 }
 
+export class SetupDoneError extends AppError {
+  override readonly name = 'SetupDoneError';
+  constructor() {
+    super(409, 'setup_done', 'Setup is already finished');
+  }
+}
+
 /** A signed-in (possibly half-signed-in) request. */
 export interface AuthContext {
   /** Raw session token from the cookie; never stored or logged. */
@@ -76,7 +84,8 @@ export type AuthEventType =
   | 'mfa.recovery_codes_regenerated'
   | 'password.changed'
   | 'password.reset_requested'
-  | 'password.reset';
+  | 'password.reset'
+  | 'setup.admin_created';
 
 /** Security events for the audit log (docs/06-security.md "Logging & audit"). No secrets. */
 export interface AuthEvent {
@@ -369,6 +378,39 @@ export class AuthService {
     await this.repo.revokeUserSessions(user.id, now);
     await this.repo.invalidateResetTokens(user.id, now);
     await this.emit({ type: 'password.reset', userId: user.id, ip: meta.ip });
+  }
+
+  // --- first run ---
+
+  /** True while no user exists: the setup wizard may create the first administrator. */
+  async setupRequired(): Promise<boolean> {
+    return !(await this.repo.hasAnyUser());
+  }
+
+  /**
+   * First run: create the first user with the `admin` role and sign them in. The caller checks
+   * the setup code first. Language and time zone come from the organisation settings.
+   */
+  async createFirstAdmin(
+    input: { displayName: string; email: string; password: string },
+    meta: RequestMeta,
+  ): Promise<AuthContext> {
+    if (await this.repo.hasAnyUser()) throw new SetupDoneError();
+    const minLength = await this.settings.get('security.password.minLength');
+    const issues = checkPassword(input.password, minLength, input);
+    if (issues.length > 0) throw new WeakPasswordError(issues);
+    const id = newId();
+    const created = await this.repo.createFirstAdmin({
+      id,
+      email: input.email,
+      displayName: input.displayName,
+      locale: await this.settings.get('general.defaultLocale'),
+      timeZone: await this.settings.get('general.timeZone'),
+      passwordHash: await hashPassword(input.password),
+    });
+    if (!created) throw new SetupDoneError();
+    await this.emit({ type: 'setup.admin_created', userId: id, ip: meta.ip });
+    return this.login({ email: input.email, password: input.password, rememberMe: false }, meta);
   }
 
   // --- helpers ---

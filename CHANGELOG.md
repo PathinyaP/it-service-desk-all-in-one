@@ -7,6 +7,32 @@ versions follow [SemVer](https://semver.org/).
 
 ### M3 — Web shell (in progress)
 
+#### First-run setup wizard (2026-12-06)
+- While no user exists, the server writes a one-time setup code to `setup-code.txt` in its data
+  folder (FILE_STORAGE_PATH; owner-only file, new code on every restart, never in the log — the log
+  names the file). Once a user exists the file is removed and setup stays closed.
+- New public endpoints: `GET /api/v1/setup` (`required` on first run) and
+  `POST /api/v1/setup/admin` (setup code + name + email + password; password policy applies). It
+  creates the first user with the `admin` role, signs them in and records
+  `auth.setup.admin_created` in the audit log. Errors: 403 `invalid_setup_code`, 409
+  `setup_done` (new error codes, translated). Spec updated.
+- Web: on first run every entry point opens `/setup`. Step 1 creates the administrator, then the
+  forced two-step sign-in enrolment runs, then step 2 (`/setup/organisation`) saves organisation
+  name, default language and time zone (the browser's zone is suggested) with the settings API, and
+  lists next steps (users, logo and colours, email, sample data). "Skip for now" goes to the admin
+  console.
+- Tests: setup on a fresh SQLite database (code file, wrong code, weak password, success with MFA
+  enrolment next, audit row, file removed, second attempt 409, restart keeps setup closed), setup
+  code format and compare; time zone list (web). Checked by hand on an empty database through all
+  steps, including MFA enrolment and a Thai organisation name.
+
+**Decisions made inside the design (Claude Code):**
+- Setup code delivered in a file, not the log (docs/06: no secrets in logs). Open question Q-002 asks
+  the owner to confirm, and about the wizard's scope.
+- Logo, email channel and sample data are shown as next steps until their features exist (branding
+  page, M10 email, demo data), rather than as empty wizard steps (Q-002).
+- The first admin's language and time zone are copied from the organisation settings.
+
 #### Web i18n with database languages (2026-12-06)
 - Web app uses i18next 27.2.11 + react-i18next 18.0.3 (ADR-001). English is bundled, so the app
   still works if the API cannot be reached; `t('ns:key')` keeps its signature.

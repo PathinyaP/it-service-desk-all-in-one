@@ -11,11 +11,13 @@ import {
 import { z } from 'zod';
 import { useApplyBranding, useBranding } from '@/lib/branding';
 import { sessionQuery } from '@/lib/session';
+import { SETUP_ORGANISATION_PATH, setupStatusQuery } from '@/lib/setup';
 import { canUseWorkspace, landingFor, type Workspace } from '@/lib/workspaces';
 import { LoginPage, nextStepFor } from '@/pages/auth/login';
 import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
+import { SetupAdminPage, SetupOrganisationPage } from '@/pages/setup';
 import {
   AdminHome,
   AdminLayout,
@@ -56,12 +58,18 @@ function useRedirectSearch(): string | undefined {
   return search.redirect;
 }
 
+/** First run (no user yet): every entry point goes to the setup wizard. */
+async function setupRequired(context: RouterContext): Promise<boolean> {
+  return (await context.queryClient.query(setupStatusQuery)).required;
+}
+
 const redirectSearch = z.object({ redirect: z.string().max(2000).optional() });
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   beforeLoad: async ({ context }) => {
+    if (await setupRequired(context)) throw redirect({ to: '/setup' });
     const session = await loadSession(context);
     throw redirect({ to: session ? nextStepFor(session, undefined) : '/login' });
   },
@@ -74,6 +82,7 @@ const loginRoute = createRoute({
   path: '/login',
   validateSearch: redirectSearch,
   beforeLoad: async ({ context, search }) => {
+    if (await setupRequired(context)) throw redirect({ to: '/setup' });
     const session = await loadSession(context);
     if (session) throw redirect({ to: nextStepFor(session, search.redirect), search });
   },
@@ -125,6 +134,17 @@ const resetRoute = createRoute({
   component: ResetPasswordPage,
 });
 
+// --- first-run setup wizard ---
+
+const setupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/setup',
+  beforeLoad: async ({ context }) => {
+    if (!(await setupRequired(context))) throw redirect({ to: '/' });
+  },
+  component: SetupAdminPage,
+});
+
 // --- signed-in workspaces ---
 
 const appRoute = createRoute({
@@ -155,6 +175,18 @@ function workspaceRoute(workspace: Workspace, layout: () => React.JSX.Element) {
   });
 }
 
+// Step 2 of the wizard: the first admin after MFA enrolment (any settings writer may reopen it).
+const setupOrganisationRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: SETUP_ORGANISATION_PATH,
+  beforeLoad: ({ context }) => {
+    if (!context.session.permissions.includes('settings.write')) {
+      throw redirect({ to: landingFor(context.session.permissions) });
+    }
+  },
+  component: SetupOrganisationPage,
+});
+
 const portalRoute = workspaceRoute('portal', PortalLayout);
 const agentRoute = workspaceRoute('agent', AgentLayout);
 const adminRoute = workspaceRoute('admin', AdminLayout);
@@ -166,7 +198,9 @@ const routeTree = rootRoute.addChildren([
   mfaSetupRoute,
   forgotRoute,
   resetRoute,
+  setupRoute,
   appRoute.addChildren([
+    setupOrganisationRoute,
     portalRoute.addChildren([
       createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHome }),
     ]),

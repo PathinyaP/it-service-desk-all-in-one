@@ -130,5 +130,35 @@
       "done": "Your password is changed. You can sign in now.",
       "requestNew": "Request a new link"
     }
+  },
+  "setup": {
+    "step": "Step {{step}} of {{total}}",
+    "admin": {
+      "title": "Set up IT Desk",
+      "description": "Create the administrator account. You will set up two-step sign-in next.",
+      "code": "Setup code",
+      "codeHint": "The server wrote it to setup-code.txt in its data folder (FILE_STORAGE_PATH, by default data/files). A new code is made each time the server restarts.",
+      "name": "Your name",
+      "submit": "Create administrator"
+    },
+    "organisation": {
+      "title": "Your organisation",
+      "description": "You can change these later in the admin console.",
+      "name": "Organisation name",
+      "nameHint": "Shown on the sign-in page, in the header and in emails.",
+      "language": "Default language",
+      "timeZone": "Time zone",
+      "submit": "Save and finish",
+      "skip": "Skip for now"
+    },
+    "done": {
+      "title": "Setup is complete.",
+      "next": "Next steps in the admin console, as each page becomes available:",
+      "users": "Add agents and end users, teams and departments.",
+      "branding": "Add your logo and brand colours.",
+      "email": "Connect an email mailbox so users can raise tickets by email.",
+      "sampleData": "Load sample data to try things out.",
+      "open": "Open the admin console"
+    }
   }
 }

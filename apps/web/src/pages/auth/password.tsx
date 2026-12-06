@@ -32,6 +32,19 @@ export function passwordIssues(error: unknown): PasswordIssue[] {
   return issues.filter((i): i is PasswordIssue => PASSWORD_ISSUES.includes(i as PasswordIssue));
 }
 
+/** The password rules a `weak_password` answer says failed; nothing for other errors. */
+export function PasswordIssueList({ error }: { error: unknown }) {
+  const issues = passwordIssues(error);
+  if (issues.length === 0) return null;
+  return (
+    <ul className="list-disc ps-5 text-sm text-destructive">
+      {issues.map((issue) => (
+        <li key={issue}>{issueText(issue)}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const forgot = useMutation({
@@ -101,7 +114,6 @@ export function ResetPasswordPage() {
     mutationFn: () =>
       apiSend('POST', '/api/v1/auth/password/reset', { token, newPassword: password }),
   });
-  const issues = passwordIssues(reset.error);
 
   if (!token) {
     return (
@@ -141,13 +153,7 @@ export function ResetPasswordPage() {
           }}
         >
           <FormError error={reset.error} />
-          {issues.length > 0 ? (
-            <ul className="list-disc ps-5 text-sm text-destructive">
-              {issues.map((issue) => (
-                <li key={issue}>{issueText(issue)}</li>
-              ))}
-            </ul>
-          ) : null}
+          <PasswordIssueList error={reset.error} />
           <Field
             label={t('common:auth.reset.newPassword')}
             hint={t('common:auth.passwordRules.hint')}

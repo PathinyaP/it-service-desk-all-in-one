@@ -25,5 +25,7 @@
   "file_empty": "The file is empty.",
   "file_type_not_allowed": "This file type is not allowed.",
   "file_type_mismatch": "The file content does not match its type.",
-  "file_rejected": "The file was rejected by the virus scanner."
+  "file_rejected": "The file was rejected by the virus scanner.",
+  "setup_done": "Setup is already finished. Sign in instead.",
+  "invalid_setup_code": "The setup code is not correct. Copy it again from the setup-code.txt file on the server."
 }

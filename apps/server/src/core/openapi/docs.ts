@@ -35,6 +35,7 @@ export interface ResponseDoc {
 /** Operation groups, in the order the docs show them. */
 export const API_TAGS = {
   auth: 'Sign-in, sessions, MFA and passwords',
+  setup: 'First-run setup wizard (no session)',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

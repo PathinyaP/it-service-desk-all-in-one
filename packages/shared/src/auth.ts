@@ -78,3 +78,16 @@ export const PASSWORD_ISSUES = [
   'too_common',
   'contains_identity',
 ] as const;
+
+/** `GET /api/v1/setup`: true while the installation has no user yet (first run). */
+export const setupStatusSchema = z.object({ required: z.boolean() });
+export type SetupStatus = z.infer<typeof setupStatusSchema>;
+
+/** `POST /api/v1/setup/admin`: the first administrator. The setup code is in `setup-code.txt` in the data folder. */
+export const setupAdminRequestSchema = z.object({
+  setupCode: z.string().trim().min(1).max(100),
+  displayName: z.string().trim().min(1).max(200),
+  email,
+  password,
+});
+export type SetupAdminRequest = z.input<typeof setupAdminRequestSchema>;

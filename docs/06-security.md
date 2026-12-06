@@ -23,6 +23,8 @@ Goal: **"enough by default, stronger by switch."** Baseline is OWASP ASVS 5.0 Le
 - Password reset: random 256-bit token, hashed in DB, 30-min expiry, single use; same response whether account exists or not.
 - OIDC (V2): Entra ID/Google with PKCE, `state`, `nonce`; map groups → roles (optional).
 
+- First run: the first administrator can only be created with a one-time setup code that the server writes to `setup-code.txt` in its data folder (owner-only file, never logged, new on every restart, deleted when used). Setup closes for good once any user exists.
+
 **Session management**
 - Server-side sessions in DB (`Session` table, token hash only). Rotate on login and privilege change. Logout everywhere button.
 

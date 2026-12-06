@@ -8,14 +8,24 @@ import {
   recoveryCodesResponseSchema,
   mfaSetupResponseSchema,
   sessionInfoSchema,
+  setupAdminRequestSchema,
+  setupStatusSchema,
   type SessionInfo,
+  type SetupStatus,
 } from '@itdesk/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ForbiddenError, UnauthenticatedError } from '../../core/errors.ts';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { parseInput } from '../../core/validation.ts';
-import type { AuthContext, AuthService, LoginStatus, RequestMeta } from './service.ts';
+import {
+  SetupDoneError,
+  type AuthContext,
+  type AuthService,
+  type LoginStatus,
+  type RequestMeta,
+} from './service.ts';
+import type { SetupCode } from './setup-code.ts';
 import { loadPrincipal } from '../rbac/principal.ts';
 import { csrfTokenFor, safeEqual } from './tokens.ts';
 
@@ -40,6 +50,8 @@ export interface IdentityRoutesOptions {
   secureCookies: boolean;
   /** Requests per IP: login/MFA per minute, password reset per 15 minutes. */
   rateLimits?: { login: number; reset: number };
+  /** First-run setup code; closed (or null) once a user exists. */
+  setupCode?: SetupCode | null;
 }
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -159,6 +171,53 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
     async (request, reply) => {
       const body = parseInput(loginRequestSchema, request.body);
       const ctx = await auth.login(body, meta(request));
+      setSessionCookie(reply, ctx);
+      return await info(ctx);
+    },
+  );
+
+  app.get(
+    '/api/v1/setup',
+    {
+      config: {
+        access: 'public',
+        docs: {
+          summary: 'Setup status',
+          description:
+            '`required` is true while the installation has no user yet; the web app then opens the setup wizard.',
+          tags: ['setup'],
+          responses: { 200: { description: 'Setup status', schema: setupStatusSchema } },
+        },
+      },
+    },
+    async (): Promise<SetupStatus> => ({ required: await auth.setupRequired() }),
+  );
+
+  app.post(
+    '/api/v1/setup/admin',
+    {
+      config: {
+        access: 'public',
+        csrf: false,
+        ...loginLimit,
+        docs: {
+          summary: 'Create the first administrator',
+          description:
+            'First run only (409 `setup_done` once any user exists). Needs the one-time setup code the server writes to `setup-code.txt` in its data folder (FILE_STORAGE_PATH) at start-up (403 `invalid_setup_code`). Creates the user with the `admin` role and signs them in; the answer is like sign-in, usually `mfa_setup_required` because admins must use MFA.',
+          tags: ['setup'],
+          body: setupAdminRequestSchema,
+          responses: { 200: session },
+        },
+      },
+    },
+    async (request, reply) => {
+      const body = parseInput(setupAdminRequestSchema, request.body);
+      if (!(await auth.setupRequired())) throw new SetupDoneError();
+      if (!options.setupCode?.matches(body.setupCode)) {
+        throw new ForbiddenError('invalid_setup_code', 'The setup code is not correct');
+      }
+      const ctx = await auth.createFirstAdmin(body, meta(request));
+      options.setupCode.close();
       setSessionCookie(reply, ctx);
       return await info(ctx);
     },

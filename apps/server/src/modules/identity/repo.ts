@@ -66,6 +66,35 @@ export class IdentityRepository extends BaseRepository {
     return row ? toAuthUser(row) : null;
   }
 
+  /** First run: true once any user row exists (deleted users count too). */
+  async hasAnyUser(): Promise<boolean> {
+    return (await this.db.user.findFirst({ select: { id: true } })) !== null;
+  }
+
+  /**
+   * Create the first user with the `admin` role. Returns false (and creates nothing) when a user
+   * already exists, checked inside the transaction.
+   */
+  async createFirstAdmin(data: {
+    id: string;
+    email: string;
+    displayName: string;
+    locale: string;
+    timeZone: string;
+    passwordHash: string;
+  }): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      if ((await tx.user.findFirst({ select: { id: true } })) !== null) return false;
+      const role = await tx.role.findFirst({ where: { key: 'admin', ...notDeleted } });
+      if (!role) throw new Error('The admin role is missing: run the seed (pnpm db:seed)');
+      await tx.user.create({
+        data: { ...data, emailNormalized: data.email },
+      });
+      await tx.userRole.create({ data: { userId: data.id, roleId: role.id } });
+      return true;
+    });
+  }
+
   /** Atomic increment; returns the new count. */
   async recordFailedLogin(userId: string): Promise<number> {
     const row = await this.db.user.update({

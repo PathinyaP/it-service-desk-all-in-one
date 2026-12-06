@@ -9,6 +9,7 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 | `repo.ts` | `IdentityRepository` — the module's only DB access |
 | `password.ts` | argon2id hash/verify/rehash, password policy (length, common list, identity) |
 | `totp.ts` | RFC 6238 TOTP via `otplib` (±1 step, replay refused) |
+| `setup-code.ts` | First-run setup code (`setup-code.txt` in FILE_STORAGE_PATH, never logged) |
 | `tokens.ts` | random tokens, SHA-256 token hashes, recovery codes, CSRF token |
 
 ## Flow
@@ -39,3 +40,10 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 - Rate limits per IP: login, MFA verify/confirm 10/min; forgot/reset 5 per 15 min (`rate_limited` 429).
 - Security events (`AuthEvent`) go to a log line for now; the audit service subscribes to them (M2).
 - Password reset email needs the email channel (M10); until then a warning is logged (never the link).
+
+## First run (setup wizard)
+- While no user exists, start-up writes a one-time code to `<FILE_STORAGE_PATH>/setup-code.txt` (new
+  code on every restart; the log only names the file). `GET /api/v1/setup` says `required`.
+- `POST /api/v1/setup/admin` (code + name + email + password, password policy applies) creates the
+  first user with the `admin` role, signs them in (normally `mfa_setup_required`), records
+  `auth.setup.admin_created` and deletes the file. Once any user exists it answers 409 `setup_done`.

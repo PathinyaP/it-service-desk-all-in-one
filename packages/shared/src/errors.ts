@@ -26,6 +26,9 @@ export const ERROR_CODES = [
   'mfa_setup_not_started',
   'mfa_required_by_role',
   'mfa_not_enrolled',
+  // setup (first run)
+  'setup_done',
+  'invalid_setup_code',
   // settings
   'unknown_setting',
   'invalid_setting',

@@ -49,6 +49,13 @@ import { LocalStorage } from './modules/files/storage.ts';
 import './modules/identity/events.ts';
 import { registerIdentityJobs } from './modules/identity/jobs.ts';
 import { IdentityRepository } from './modules/identity/repo.ts';
+import {
+  newSetupCode,
+  removeSetupCodeFile,
+  SetupCode,
+  setupCodePath,
+  writeSetupCodeFile,
+} from './modules/identity/setup-code.ts';
 import { registerIdentityRoutes } from './modules/identity/routes.ts';
 import { registerAccessControl } from './modules/rbac/guard.ts';
 import { RbacRepository } from './modules/rbac/repo.ts';
@@ -71,6 +78,8 @@ export interface BuildAppOptions {
   fileScanner?: FileScanner;
   /** Override auth rate limits (tests). */
   authRateLimits?: { login: number; reset: number };
+  /** Fixed first-run setup code (tests); normally a random one is written to setup-code.txt. */
+  setupCode?: string;
 }
 
 /** Services built at boot; tests read them via `app.services`. */
@@ -238,6 +247,24 @@ async function registerModules(
     await jobs.stop();
   });
 
+  // First run: no user yet → a one-time code in the data folder protects the setup wizard.
+  // The log says where it is, never the code itself (docs/06-security.md: no secrets in logs).
+  let setupCode: SetupCode | null = null;
+  const codeFile = setupCodePath(config.FILE_STORAGE_PATH);
+  if (await identityRepo.hasAnyUser()) {
+    removeSetupCodeFile(codeFile);
+  } else {
+    const code = options.setupCode ?? newSetupCode();
+    writeSetupCodeFile(codeFile, code);
+    setupCode = new SetupCode(code, () => {
+      removeSetupCodeFile(codeFile);
+    });
+    app.log.warn(
+      { setupUrl: `${config.APP_BASE_URL.replace(/\/+$/, '')}/setup`, setupCodeFile: codeFile },
+      'First run: open the setup page and enter the setup code from the setup code file',
+    );
+  }
+
   // Before any route: API routes without config.access fail at startup.
   registerAccessControl(app, new RbacRepository(database), [
     { prefix: API_DOCS_PREFIX, access: apiDocsAccess(config.NODE_ENV === 'production') },
@@ -247,6 +274,7 @@ async function registerModules(
     csrfKey: deriveKey(config.APP_SECRET, 'csrf'),
     secureCookies: config.APP_BASE_URL.startsWith('https://'),
     ...(options.authRateLimits ? { rateLimits: options.authRateLimits } : {}),
+    setupCode,
   });
   registerSettingsRoutes(app, settings);
   registerI18nRoutes(app, i18n, () => settings.get('general.defaultLocale'));

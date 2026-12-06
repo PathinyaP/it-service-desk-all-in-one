@@ -32,5 +32,25 @@ Close an item by linking the ADR/doc change that answered it.
 - Blocking: no — auth is done; only the check behind `checkPassword()` changes.
 - Status: OPEN
 
+### Q-002 — First-run setup wizard: setup code, and what the wizard covers
+- Raised: 2026-12-06, milestone M3 (Setup wizard), by Claude Code
+- Context: FR-ADM-1 asks for a first-run wizard that creates the admin account. An open "create the
+  first admin" page lets whoever reaches a fresh install first take it over, so the wizard needs a
+  secret only the installer can see. docs/06 forbids secrets in logs, so the code is written to
+  `setup-code.txt` in the data folder (Docker: `docker compose exec app cat /data/files/setup-code.txt`)
+  and the log only names the file. FR-ADM-1 also lists logo, email channel and sample data; those
+  features do not exist yet (branding page, M10 email channel, demo data set), so the wizard lists them
+  as next steps instead of empty steps.
+- Options:
+  A) Keep as built: setup code in a file (secure by default; one extra step for the installer).
+  B) Also print the code in the log once (easier with `docker compose logs`; a secret in the log,
+     against docs/06).
+  C) No code: first visitor creates the admin (simplest; takeover risk on exposed installs).
+  For the wizard scope: add the logo / email / sample-data steps to the wizard when those features land
+  (suggested), or keep them only in the admin console.
+- Suggested default: A, and add the missing steps to the wizard when their features land.
+- Blocking: no — the wizard works; only the code delivery or extra steps would change.
+- Status: OPEN
+
 ## Answered
 _None yet._
