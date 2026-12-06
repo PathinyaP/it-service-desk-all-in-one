@@ -24,6 +24,7 @@ import { TeamPage } from '@/pages/admin/team';
 import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
+import { ProfilePage } from '@/pages/profile';
 import { SetupAdminPage, SetupOrganisationPage } from '@/pages/setup';
 import {
   AdminHome,
@@ -34,6 +35,7 @@ import {
   NotFoundPage,
   PortalHome,
   PortalLayout,
+  ProfileLayout,
 } from '@/pages/workspaces';
 
 // Code-based routes (no generator step). Guards run in `beforeLoad` from the cached session;
@@ -194,6 +196,13 @@ const setupOrganisationRoute = createRoute({
   component: SetupOrganisationPage,
 });
 
+// Any signed-in user: own details, language, notifications, password and two-step sign-in.
+const profileRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/profile',
+  component: ProfileLayout,
+});
+
 const portalRoute = workspaceRoute('portal', PortalLayout);
 const agentRoute = workspaceRoute('agent', AgentLayout);
 const adminRoute = workspaceRoute('admin', AdminLayout);
@@ -252,6 +261,9 @@ const routeTree = rootRoute.addChildren([
   setupRoute,
   appRoute.addChildren([
     setupOrganisationRoute,
+    profileRoute.addChildren([
+      createRoute({ getParentRoute: () => profileRoute, path: '/', component: ProfilePage }),
+    ]),
     portalRoute.addChildren([
       createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHome }),
     ]),

@@ -2,6 +2,7 @@ import { Link, Outlet } from '@tanstack/react-router';
 import { WorkspaceShell } from '@/components/workspace-shell';
 import { t } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { landingFor, type Workspace } from '@/lib/workspaces';
 
 // The three workspace layouts (docs/05-ui-ux.md §2). Navigation entries are added by the
 // milestones that build each area; until then the rails show their structure only.
@@ -132,6 +133,17 @@ function WelcomePage({ title }: { title: string }) {
       </p>
       <p className="text-muted-foreground">{t('common:shell.comingSoon')}</p>
     </section>
+  );
+}
+
+/** `/profile` inside the user's own landing workspace (portal for requesters, else agent/admin). */
+export function ProfileLayout(): React.JSX.Element {
+  const session = useSession();
+  const workspace = landingFor(session.permissions).slice(1) as Workspace;
+  return (
+    <WorkspaceShell workspace={workspace}>
+      <Outlet />
+    </WorkspaceShell>
   );
 }
 

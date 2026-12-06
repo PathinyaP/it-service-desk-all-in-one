@@ -5,7 +5,36 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### M4 — Org & people (in progress)
+### M4 — Org & people
+
+#### Profile page (2026-12-06)
+- New API for every signed-in user (no permission needed; spec updated):
+  - `GET /api/v1/me`: own details, department, location, manager, roles, teams, two-step sign-in
+    state (on, required by role, recovery codes left).
+  - `PATCH /api/v1/me`: display name, phone, language (must be an available language, 400
+    `locale_unavailable`) and time zone (IANA). Email, department and roles stay admin-only.
+    Changes are written to the audit log (`user.profile_updated`).
+  - `GET|PUT /api/v1/me/notifications`: one on/off switch per event (ticket assigned, new ticket in
+    my team, requester replied, agent replied, status changed, approval requested, SLA warning) for
+    email and in-app; stored as user preferences `notify.<channel>.<event>`, on until changed. The
+    notification rules (M10) will read them.
+- Web: `/profile`, opened from the user's name in the header, inside the user's own workspace.
+  Sections: details, language and time zone (a new language is saved to the profile and the device,
+  then the page reloads), notification switches, password change, two-step sign-in (status, set up
+  or move to a new phone, new recovery codes, turn off unless the role requires it; each asks for
+  the password). The header language switcher now also saves the choice to the profile when signed
+  in (promised in M3).
+- Tests: profile API on SQLite (no session, details, changes + audit, unknown language/zone,
+  admin-only fields ignored, notification switches per user), notification helpers (web). Checked
+  by hand in the browser: phone and time zone saved, notification switches kept after reload, wrong
+  current password refused, MFA status for a role that requires it, password prompt for new
+  recovery codes. The success paths of MFA set-up and new recovery codes were not clicked through
+  (they would replace the development admin's authenticator); the API tests cover them.
+
+**Decisions made inside the design (Claude Code):**
+- The notification switches are a fixed event list in `packages/shared` (`NOTIFICATION_EVENTS`),
+  all on by default; M10 may add events.
+- The profile opens inside the user's landing workspace rather than as a separate layout.
 
 #### Users, departments, locations, teams and roles (2026-12-06)
 - New API (all routes declare access and docs; spec updated):

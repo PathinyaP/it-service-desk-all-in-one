@@ -39,7 +39,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 
 ## M4 — Org & people (1–2 days)
 - [x] Users (CRUD, CSV import, deactivate), departments, locations, teams, roles UI.
-- [ ] Profile page (language, time zone, notification preferences, MFA).
+- [x] Profile page (language, time zone, notification preferences, MFA).
 
 ## M5 — Tickets (4–5 days)
 - [ ] Ticket service: create/update/assign/status/merge/link/convert; history events; counters per type/year.

@@ -60,3 +60,11 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 - CSV import (`users-import.ts`, pure planning + one transaction): upsert by email, only columns
   present are applied, department/location by code or name, manager by email (may be created by the
   same file), roles by key. Dry run first; any row issue saves nothing. Audited as `user.import`.
+
+## Own profile (M4)
+- `profile-repo.ts` / `profile-service.ts` / `profile-routes.ts`: `/api/v1/me` (access
+  `authenticated`): read the own profile, change display name, phone, language (must be available)
+  and time zone (`user.profile_updated` audit row). Email, department and roles stay admin-only.
+- `/api/v1/me/notifications`: switches per `NOTIFICATION_EVENTS` x channel (email, in-app), stored
+  as `UserPreference` rows `notify.<channel>.<event>` with JSON `true`/`false`; missing = on.
+- Password change and MFA (set up, new recovery codes, turn off) reuse `/api/v1/auth/*`.

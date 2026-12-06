@@ -48,6 +48,9 @@ import { FileService, type FileScanner } from './modules/files/service.ts';
 import { LocalStorage } from './modules/files/storage.ts';
 import './modules/identity/events.ts';
 import { registerIdentityJobs } from './modules/identity/jobs.ts';
+import { ProfileRepository } from './modules/identity/profile-repo.ts';
+import { registerProfileRoutes } from './modules/identity/profile-routes.ts';
+import { ProfileService } from './modules/identity/profile-service.ts';
 import { IdentityRepository } from './modules/identity/repo.ts';
 import {
   newSetupCode,
@@ -299,6 +302,16 @@ async function registerModules(
       identity: identityRepo,
       roles,
       org,
+      settings,
+      audit,
+      locales: () => i18n.available(),
+    }),
+  );
+  registerProfileRoutes(
+    app,
+    new ProfileService({
+      repo: new ProfileRepository(database),
+      identity: identityRepo,
       settings,
       audit,
       locales: () => i18n.available(),

@@ -9,7 +9,8 @@
     "create": "Create",
     "delete": "Delete",
     "edit": "Edit",
-    "search": "Search"
+    "search": "Search",
+    "confirm": "Confirm"
   },
   "status": {
     "loading": "Loading…"
@@ -168,7 +169,40 @@
     }
   },
   "profile": {
+    "open": "Your profile",
+    "title": "Your profile",
+    "none": "—",
+    "saved": "Saved.",
+    "details": {
+      "title": "Details",
+      "hint": "Email, department, location, manager and roles are set by an administrator."
+    },
+    "field": {
+      "displayName": "Display name",
+      "phone": "Phone",
+      "jobTitle": "Job title",
+      "department": "Department",
+      "location": "Location",
+      "manager": "Manager",
+      "roles": "Roles",
+      "teams": "Teams"
+    },
+    "region": {
+      "title": "Language and time zone",
+      "language": "Language",
+      "timeZone": "Time zone",
+      "hint": "Dates and times are shown in this time zone.",
+      "reload": "Saving a new language reloads the page."
+    },
     "notify": {
+      "title": "Notifications",
+      "description": "Choose what you are told about, by email and in the app.",
+      "saved": "Notification settings saved.",
+      "column": {
+        "event": "When",
+        "email": "Email",
+        "inApp": "In the app"
+      },
       "event": {
         "ticketAssigned": "A ticket is assigned to me",
         "ticketCreatedInTeam": "A new ticket arrives in my team",
@@ -178,6 +212,31 @@
         "approvalRequested": "My approval is requested",
         "slaWarning": "A ticket of mine is close to its SLA target"
       }
+    },
+    "password": {
+      "title": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "submit": "Change password",
+      "done": "Password changed. Your other devices are signed out."
+    },
+    "mfa": {
+      "title": "Two-step sign-in",
+      "on": "On",
+      "off": "Off",
+      "codesLeft_one": "{{count}} recovery code left",
+      "codesLeft_other": "{{count}} recovery codes left",
+      "required": "Your role requires two-step sign-in, so it cannot be turned off.",
+      "setup": "Set up two-step sign-in",
+      "reset": "Use a new phone or app",
+      "newCodes": "New recovery codes",
+      "turnOff": "Turn off two-step sign-in",
+      "passwordPrompt": "Enter your password to continue.",
+      "codesConfirm": "Your old recovery codes stop working. Enter your password to continue.",
+      "offConfirm": "Signing in will need only your password, and your other devices are signed out. Enter your password to continue.",
+      "offDone": "Two-step sign-in is off.",
+      "scan": "Scan the code with an authenticator app, then enter the 6-digit code it shows.",
+      "codesDone": "I have saved them"
     }
   }
 }

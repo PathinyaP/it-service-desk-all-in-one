@@ -152,12 +152,14 @@ function UserMenu() {
   const router = useRouter();
   return (
     <div className="flex items-center gap-1">
-      <span
-        className="hidden max-w-40 truncate px-2 text-sm md:inline"
-        title={session.user.email ?? ''}
+      <Link
+        to="/profile"
+        className="max-w-28 truncate rounded-md px-2 py-1 text-sm hover:bg-muted sm:max-w-40"
+        title={t('common:profile.open')}
+        activeProps={{ 'aria-current': 'page' }}
       >
         {session.user.displayName}
-      </span>
+      </Link>
       <Button
         variant="ghost"
         size="icon"

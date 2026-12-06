@@ -5805,6 +5805,696 @@
         }
       }
     },
+    "/api/v1/me": {
+      "get": {
+        "summary": "Your profile",
+        "tags": [
+          "profile"
+        ],
+        "description": "Includes department, location, manager, roles and teams (set by an administrator) and the two-step sign-in state. Password and MFA changes use `/auth/password/change` and `/auth/mfa/*`.\n\n**Access:** signed in; acts on your own data.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "200": {
+            "description": "Your profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "jobTitle": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "phone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "timeZone": {
+                      "type": "string"
+                    },
+                    "departmentName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locationName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "managerName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "teams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "mfaEnrolled": {
+                      "type": "boolean"
+                    },
+                    "mfaRequired": {
+                      "type": "boolean"
+                    },
+                    "recoveryCodesLeft": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "displayName",
+                    "firstName",
+                    "lastName",
+                    "jobTitle",
+                    "phone",
+                    "locale",
+                    "timeZone",
+                    "departmentName",
+                    "locationName",
+                    "managerName",
+                    "roles",
+                    "teams",
+                    "mfaEnrolled",
+                    "mfaRequired",
+                    "recoveryCodesLeft"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change your profile",
+        "tags": [
+          "profile"
+        ],
+        "description": "Only the fields sent change. `locale` must be an available language (400 `locale_unavailable`); `timeZone` an IANA zone.\n\n**Access:** signed in; acts on your own data.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "locale": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 20
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "200": {
+            "description": "Your profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "jobTitle": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "phone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "timeZone": {
+                      "type": "string"
+                    },
+                    "departmentName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locationName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "managerName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "teams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "mfaEnrolled": {
+                      "type": "boolean"
+                    },
+                    "mfaRequired": {
+                      "type": "boolean"
+                    },
+                    "recoveryCodesLeft": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "displayName",
+                    "firstName",
+                    "lastName",
+                    "jobTitle",
+                    "phone",
+                    "locale",
+                    "timeZone",
+                    "departmentName",
+                    "locationName",
+                    "managerName",
+                    "roles",
+                    "teams",
+                    "mfaEnrolled",
+                    "mfaRequired",
+                    "recoveryCodesLeft"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "summary": "Your notification switches",
+        "tags": [
+          "profile"
+        ],
+        "description": "One switch per event and channel; switches never changed are on.\n\n**Access:** signed in; acts on your own data.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "200": {
+            "description": "Your notification switches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "object",
+                      "properties": {
+                        "ticketAssigned": {
+                          "type": "boolean"
+                        },
+                        "ticketCreatedInTeam": {
+                          "type": "boolean"
+                        },
+                        "requesterReplied": {
+                          "type": "boolean"
+                        },
+                        "agentReplied": {
+                          "type": "boolean"
+                        },
+                        "ticketStatusChanged": {
+                          "type": "boolean"
+                        },
+                        "approvalRequested": {
+                          "type": "boolean"
+                        },
+                        "slaWarning": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ticketAssigned",
+                        "ticketCreatedInTeam",
+                        "requesterReplied",
+                        "agentReplied",
+                        "ticketStatusChanged",
+                        "approvalRequested",
+                        "slaWarning"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "inApp": {
+                      "type": "object",
+                      "properties": {
+                        "ticketAssigned": {
+                          "type": "boolean"
+                        },
+                        "ticketCreatedInTeam": {
+                          "type": "boolean"
+                        },
+                        "requesterReplied": {
+                          "type": "boolean"
+                        },
+                        "agentReplied": {
+                          "type": "boolean"
+                        },
+                        "ticketStatusChanged": {
+                          "type": "boolean"
+                        },
+                        "approvalRequested": {
+                          "type": "boolean"
+                        },
+                        "slaWarning": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ticketAssigned",
+                        "ticketCreatedInTeam",
+                        "requesterReplied",
+                        "agentReplied",
+                        "ticketStatusChanged",
+                        "approvalRequested",
+                        "slaWarning"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "inApp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set your notification switches",
+        "tags": [
+          "profile"
+        ],
+        "description": "Send every switch (email and in-app, each event).\n\n**Access:** signed in; acts on your own data.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "object",
+                    "properties": {
+                      "ticketAssigned": {
+                        "type": "boolean"
+                      },
+                      "ticketCreatedInTeam": {
+                        "type": "boolean"
+                      },
+                      "requesterReplied": {
+                        "type": "boolean"
+                      },
+                      "agentReplied": {
+                        "type": "boolean"
+                      },
+                      "ticketStatusChanged": {
+                        "type": "boolean"
+                      },
+                      "approvalRequested": {
+                        "type": "boolean"
+                      },
+                      "slaWarning": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "ticketAssigned",
+                      "ticketCreatedInTeam",
+                      "requesterReplied",
+                      "agentReplied",
+                      "ticketStatusChanged",
+                      "approvalRequested",
+                      "slaWarning"
+                    ]
+                  },
+                  "inApp": {
+                    "type": "object",
+                    "properties": {
+                      "ticketAssigned": {
+                        "type": "boolean"
+                      },
+                      "ticketCreatedInTeam": {
+                        "type": "boolean"
+                      },
+                      "requesterReplied": {
+                        "type": "boolean"
+                      },
+                      "agentReplied": {
+                        "type": "boolean"
+                      },
+                      "ticketStatusChanged": {
+                        "type": "boolean"
+                      },
+                      "approvalRequested": {
+                        "type": "boolean"
+                      },
+                      "slaWarning": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "ticketAssigned",
+                      "ticketCreatedInTeam",
+                      "requesterReplied",
+                      "agentReplied",
+                      "ticketStatusChanged",
+                      "approvalRequested",
+                      "slaWarning"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "inApp"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "200": {
+            "description": "Your notification switches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "object",
+                      "properties": {
+                        "ticketAssigned": {
+                          "type": "boolean"
+                        },
+                        "ticketCreatedInTeam": {
+                          "type": "boolean"
+                        },
+                        "requesterReplied": {
+                          "type": "boolean"
+                        },
+                        "agentReplied": {
+                          "type": "boolean"
+                        },
+                        "ticketStatusChanged": {
+                          "type": "boolean"
+                        },
+                        "approvalRequested": {
+                          "type": "boolean"
+                        },
+                        "slaWarning": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ticketAssigned",
+                        "ticketCreatedInTeam",
+                        "requesterReplied",
+                        "agentReplied",
+                        "ticketStatusChanged",
+                        "approvalRequested",
+                        "slaWarning"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "inApp": {
+                      "type": "object",
+                      "properties": {
+                        "ticketAssigned": {
+                          "type": "boolean"
+                        },
+                        "ticketCreatedInTeam": {
+                          "type": "boolean"
+                        },
+                        "requesterReplied": {
+                          "type": "boolean"
+                        },
+                        "agentReplied": {
+                          "type": "boolean"
+                        },
+                        "ticketStatusChanged": {
+                          "type": "boolean"
+                        },
+                        "approvalRequested": {
+                          "type": "boolean"
+                        },
+                        "slaWarning": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ticketAssigned",
+                        "ticketCreatedInTeam",
+                        "requesterReplied",
+                        "agentReplied",
+                        "ticketStatusChanged",
+                        "approvalRequested",
+                        "slaWarning"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "inApp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Liveness",
