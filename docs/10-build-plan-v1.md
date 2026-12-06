@@ -32,7 +32,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [x] OpenAPI generation + `/api/docs`. _(Spec committed as `docs/api/openapi.json`; Swagger UI needs `apitoken.manage` in production.)_
 
 ## M3 — Web shell (2 days)
-- [ ] Vite + React + TanStack Router/Query + Tailwind + shadcn/ui; theme tokens from settings; dark mode.
+- [x] Vite + React + TanStack Router/Query + Tailwind + shadcn/ui; theme tokens from settings; dark mode. _(Brand colours via public `GET /api/v1/branding`; Playwright smoke updated but not run yet: no Playwright browser on the dev PC and no e2e job in CI; checked by hand in a browser.)_
 - [ ] Login, MFA, password reset screens. Layouts for portal / agent / admin. Language switcher. Command palette shell.
 - [ ] i18next with `locales/en` + DB-backed overrides/extra languages (`Language`, `UiMessage`); language switcher hidden when only one language.
 - [ ] Setup wizard (first run).

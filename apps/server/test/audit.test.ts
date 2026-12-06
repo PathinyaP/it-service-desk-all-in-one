@@ -1,7 +1,7 @@
 // Audit log end to end: settings and auth events land in the log, the log API filters and pages,
 // and only `auditlog.read` may read it. Runs on all three databases in CI.
 import { createDatabase, seedDefaults, type Database } from '@itdesk/db';
-import { auditLogPageSchema } from '@itdesk/shared';
+import { auditLogPageSchema, publicBrandingSchema } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { buildApp, type AppServices } from '../src/app.ts';
@@ -55,6 +55,19 @@ afterAll(async () => {
 });
 
 describe('settings API', () => {
+  it('serves public branding without a session', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/branding' });
+    expect(res.statusCode).toBe(200);
+    const body = publicBrandingSchema.parse(res.json());
+    expect(body.primaryColor).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(Object.keys(body).sort()).toEqual([
+      'accentColor',
+      'defaultLocale',
+      'orgName',
+      'primaryColor',
+    ]);
+  });
+
   it('lists settings for settings readers only', async () => {
     const ok = await app.inject(as(generalAdmin, { method: 'GET', url: '/api/v1/settings' }));
     expect(ok.statusCode).toBe(200);

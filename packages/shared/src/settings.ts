@@ -121,3 +121,15 @@ export function settingWritePermission(key: string): Permission {
 }
 
 export const settingUpdateRequestSchema = z.object({ value: z.unknown() });
+
+/**
+ * Public, unauthenticated look of the app (login page, portal). Only branding — never anything
+ * from `security.*` or secrets.
+ */
+export const publicBrandingSchema = z.object({
+  orgName: z.string(),
+  primaryColor: hexColor,
+  accentColor: hexColor,
+  defaultLocale: z.string(),
+});
+export type PublicBranding = z.infer<typeof publicBrandingSchema>;

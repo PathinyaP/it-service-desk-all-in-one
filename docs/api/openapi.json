@@ -959,6 +959,62 @@
         }
       }
     },
+    "/api/v1/branding": {
+      "get": {
+        "summary": "Public branding",
+        "tags": [
+          "settings"
+        ],
+        "description": "Organisation name, brand colours and default language for the login page and portal. No sign-in needed.\n\n**Access:** public, no session needed.",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "Branding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orgName": {
+                      "type": "string"
+                    },
+                    "primaryColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "accentColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "defaultLocale": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "orgName",
+                    "primaryColor",
+                    "accentColor",
+                    "defaultLocale"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "summary": "List settings",

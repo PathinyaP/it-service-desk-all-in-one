@@ -1,4 +1,5 @@
 import {
+  publicBrandingSchema,
   settingUpdateRequestSchema,
   settingViewSchema,
   settingWritePermission,
@@ -24,6 +25,28 @@ export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsS
     const principal = await principalOf(request);
     if (!principal.has(settingWritePermission(key))) throw new ForbiddenError();
   }
+
+  app.get(
+    '/api/v1/branding',
+    {
+      config: {
+        access: 'public',
+        docs: {
+          summary: 'Public branding',
+          description:
+            'Organisation name, brand colours and default language for the login page and portal. No sign-in needed.',
+          tags: ['settings'],
+          responses: { 200: { description: 'Branding', schema: publicBrandingSchema } },
+        },
+      },
+    },
+    async () => ({
+      orgName: await settings.get('general.orgName'),
+      primaryColor: await settings.get('branding.primaryColor'),
+      accentColor: await settings.get('branding.accentColor'),
+      defaultLocale: await settings.get('general.defaultLocale'),
+    }),
+  );
 
   app.get(
     '/api/v1/settings',

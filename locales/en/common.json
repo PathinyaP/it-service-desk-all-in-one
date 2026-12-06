@@ -7,5 +7,24 @@
       "ok": "Server is running (version {{version}})",
       "fail": "Server is not reachable"
     }
+  },
+  "shell": {
+    "workspaces": "Workspaces",
+    "workspace": {
+      "portal": "Portal",
+      "agent": "Agent workspace",
+      "admin": "Administration"
+    },
+    "comingSoon": "This area is being built.",
+    "notFound": {
+      "title": "Page not found",
+      "back": "Go to the portal"
+    }
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Theme: {{theme}}. Select to change."
   }
 }

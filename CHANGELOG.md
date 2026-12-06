@@ -5,6 +5,34 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### M3 — Web shell (in progress)
+
+#### Web stack, theme tokens and dark mode (2026-12-06)
+- `apps/web` now uses TanStack Router (code-based routes) and TanStack Query, Tailwind CSS 4 and
+  shadcn/ui (`components.json`, first component: `Button`). `@/` import alias = `src`.
+- Design tokens in `src/styles.css` (shadcn variable names, neutral base, semantic success / warning /
+  info / destructive), light and dark sets, Thai/Japanese system font fallbacks, line-height 1.6,
+  reduced-motion support.
+- Brand colours come from settings: new public endpoint `GET /api/v1/branding` (org name, primary and
+  accent colour, default language; nothing else). The SPA writes them to `--brand-primary` /
+  `--brand-accent`; the text colour on them is computed (white or black, whichever contrasts more).
+- Dark mode: light / dark / system toggle, saved in `localStorage` (`itdesk.theme`);
+  `public/theme-init.js` applies it before first paint (external file because the CSP blocks inline
+  scripts).
+- Placeholder routes `/portal`, `/agent`, `/admin` (`/` → `/portal`) and a not-found page, until the
+  layouts and role-based landing of the next task.
+- New dependencies pinned in ADR-001 (TanStack, Tailwind, radix-ui, CVA, clsx, tailwind-merge,
+  tw-animate-css, lucide-react, zod in web).
+- Tests: theme and contrast helpers (unit), public branding route, Playwright smoke for redirect,
+  theme toggle + persistence and not-found (not run yet: no Playwright browser on the dev PC, no e2e job in CI; the same flows were checked by hand in a browser).
+
+**Decisions made inside the design (Claude Code):**
+- Branding is read through a dedicated public route instead of opening the settings list, so no
+  other setting can leak to anonymous users.
+- TanStack versions one step behind the newest, because pnpm's minimum-release-age guard rejected
+  releases less than a day old; the guard was kept.
+- Code-based routing (no route generator) keeps the build simple; can move to file routes later.
+
 ### M2 — Core platform (in progress)
 
 #### OpenAPI spec and `/api/docs` (2026-12-06)

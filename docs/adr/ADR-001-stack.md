@@ -50,8 +50,13 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | i18next | 27.2.11 | M2. Server-side translation (web adds react-i18next in M3); MIT, no dependencies |
 | @fastify/swagger / @fastify/swagger-ui | 9.9.5 / 6.1.5 | M2. OpenAPI 3.1 document and Swagger UI at `/api/docs`; MIT. Zod 4's own `z.toJSONSchema` converts the schemas (no converter dependency). The UI's validator is off, so it makes no outside calls |
 | UUIDv7 | own code (`packages/db/src/ids.ts`) | ~40 lines, tested; no dependency needed |
+| @tanstack/react-router / @tanstack/react-query | 1.170.46 / 5.108.4 | M3. MIT. Code-based routes (no generator/Vite plugin). Not the newest (1.171.0 / 5.108.5): those were inside pnpm's minimum-release-age window, and the guard is kept rather than excluded |
+| tailwindcss / @tailwindcss/vite | 4.3.5 / 4.3.5 | M3. MIT. Tailwind 4, CSS-first config in `apps/web/src/styles.css`; native parts come as prebuilt optional packages (no install script) |
+| shadcn/ui support: radix-ui / class-variance-authority / clsx / tailwind-merge / tw-animate-css | 1.8.2 / 0.7.1 / 2.1.1 / 3.7.3 / 1.4.0 | M3. shadcn/ui components are copied into `apps/web/src/components/ui` (not a dependency); `components.json` for the CLI. Licences MIT, CVA Apache-2.0 |
+| lucide-react | 1.88.0 | M3. Icons; ISC |
+| zod (web) | 4.6.7 | M3. Same version as server/shared |
 
-Tailwind, shadcn/ui, TanStack, i18next etc. are pinned when their milestone adds them (M2/M3) and added to this table.
+react-i18next is pinned when the web i18n task adds it (M3).
 
 ### Install scripts allow-list
 pnpm 12 runs no dependency install scripts unless allowed. `pnpm-workspace.yaml` â†’ `allowBuilds` lists only:
