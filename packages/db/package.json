@@ -1,0 +1,17 @@
+{
+  "name": "@itdesk/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prisma 7 schema, migrations per provider, repositories (filled in M1)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@itdesk/shared": "workspace:*"
+  }
+}

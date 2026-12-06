@@ -1,0 +1,11 @@
+{
+  "app": {
+    "name": "IT Desk",
+    "tagline": "Self-hosted IT service desk",
+    "status": {
+      "checking": "Checking server…",
+      "ok": "Server is running (version {{version}})",
+      "fail": "Server is not reachable"
+    }
+  }
+}

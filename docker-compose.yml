@@ -1,0 +1,54 @@
+# IT Desk — `docker compose up -d` runs the app on SQLite (default).
+# Optional database containers via profiles:
+#   docker compose --profile postgres up -d   (set DATABASE_PROVIDER=postgresql + DATABASE_URL in .env)
+#   docker compose --profile mssql up -d      (set DATABASE_PROVIDER=sqlserver + DATABASE_URL in .env)
+name: itdesk
+
+services:
+  app:
+    build: .
+    image: itdesk:local
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # The container layout is fixed; these override anything in .env.
+      HOST: 0.0.0.0
+      PORT: 8080
+      FILE_STORAGE_PATH: /data/files
+    ports:
+      - '${HOST_PORT:-8080}:8080'
+    volumes:
+      - itdesk-data:/data
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: itdesk
+      POSTGRES_USER: itdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - itdesk-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U itdesk -d itdesk']
+      interval: 10s
+      retries: 5
+
+  mssql:
+    profiles: [mssql]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-}
+    volumes:
+      - itdesk-mssql:/var/opt/mssql
+
+volumes:
+  itdesk-data:
+  itdesk-pg:
+  itdesk-mssql:

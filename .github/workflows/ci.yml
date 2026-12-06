@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: 12.26.0
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # Corepack is not shipped from Node 25 on, so pnpm is installed with npm (AGENTS.md).
+      - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  db-tests:
+    name: Integration tests (${{ matrix.provider }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: sqlite
+            url: file:./data/ci.db
+          - provider: sqlserver
+            url: sqlserver://localhost:1433;database=itdesk;user=sa;password=Ci_Passw0rd!;encrypt=true;trustServerCertificate=true
+          - provider: postgresql
+            url: postgresql://itdesk:ci_password@localhost:5432/itdesk
+    services:
+      # Containers start for every leg; only the matching provider is used by the tests.
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: Ci_Passw0rd!
+        ports: ['1433:1433']
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: itdesk
+          POSTGRES_USER: itdesk
+          POSTGRES_PASSWORD: ci_password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U itdesk -d itdesk"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_PROVIDER: ${{ matrix.provider }}
+      DATABASE_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:db
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t itdesk:ci .
+      - name: Smoke test /health
+        run: |
+          docker run -d --name itdesk -p 8080:8080 -e APP_SECRET=ci-secret-ci-secret-ci-secret-ci-secret itdesk:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/health && exit 0; sleep 1; done
+          docker logs itdesk; exit 1

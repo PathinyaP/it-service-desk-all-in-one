@@ -17,5 +17,45 @@ Options considered: .NET + EF Core (best SQL Server fit, Windows-friendly), Pyth
 - − Node native module (`better-sqlite3`) needs prebuilt binaries per OS; Docker image avoids this for most users.
 - − Single-process design limits horizontal scaling until V4.
 
-## Exact versions
-To be filled at M0 (record `node -v`, `pnpm -v`, and package versions from the lockfile).
+## Exact versions (fixed at M0, 2026-12-06, confirmed by owner)
+All direct dependencies are pinned to exact versions (no `^`/`~`); `pnpm-lock.yaml` pins the rest.
+Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 → back to the owner (WORKFLOW.md).
+
+| Tool / package | Version | Notes |
+|---|---|---|
+| Node.js | `>=24` (engines) | Dev PC: 26.14.0. CI tests Node 24 and 26. Docker image: `node:24-bookworm-slim` |
+| pnpm | 12.26.0 | Installed with `npm install -g pnpm` (no Corepack from Node 25). `packageManager` field is for reference |
+| typescript | 6.0.3 | **Not 7.x**: typescript-eslint 8.74 supports TS `<6.1`. Re-check when typescript-eslint supports 7 |
+| @types/node | 24.19.4 | Matches the minimum runtime |
+| fastify | 5.12.8 | |
+| @fastify/helmet / sensible / static | 13.2.1 / 6.0.8 / 11.0.0 | |
+| pino / pino-pretty | 10.4.0 / 13.2.0 | |
+| zod | 4.6.7 | |
+| prisma / @prisma/client | **7.10.1** | Installed in M1. Never 8.x (ADR-002) |
+| @prisma/adapter-better-sqlite3 / -mssql / -pg | 7.10.1 | M1 |
+| better-sqlite3 | 13.2.0 | M1 |
+| react / react-dom | 19.3.1 | |
+| @types/react / @types/react-dom | 19.3.3 / 19.3.0 | |
+| vite / @vitejs/plugin-react | 8.4.1 / 6.3.1 | Vite 8 bundles with Rolldown (no esbuild install script) |
+| vitest | 5.1.2 | |
+| @playwright/test | 1.65.2 | |
+| eslint / @eslint/js / typescript-eslint | 10.16.0 / 10.0.1 / 8.74.0 | Flat config, `strictTypeChecked` |
+| eslint-plugin-react-hooks / globals / eslint-config-prettier | 7.1.1 / 17.15.0 / 10.1.9 | |
+| prettier | 3.10.2 | |
+| husky / lint-staged | 9.1.7 / 17.6.3 | Pre-commit runs lint-staged |
+
+Tailwind, shadcn/ui, TanStack, i18next, argon2 etc. are pinned when their milestone adds them (M2/M3) and added to this table.
+
+### Install scripts allow-list
+pnpm 12 runs no dependency install scripts unless allowed. `pnpm-workspace.yaml` → `allowBuilds` lists only:
+`better-sqlite3`, `prisma`, `@prisma/engines` (M1). `argon2` is added in M2. Do not allow all scripts.
+
+### Server runs TypeScript without a build step
+The server (and workspace packages it imports) runs `.ts` directly with Node's built-in type stripping
+(stable default since Node 23.6 / 22.18). Consequences:
+- Only erasable syntax (`erasableSyntaxOnly`): no `enum`, `namespace`, parameter properties — matches the "no enums" rule anyway.
+- Relative imports use the `.ts` extension; `tsc` is used for type checking only (`noEmit`).
+- Workspace packages export `src/*.ts`. This works because pnpm links them and Node resolves the real path
+  (outside `node_modules`); Node refuses to strip types inside `node_modules`, so never publish/copy them there.
+- Removes the need for `tsx`/`esbuild` at runtime (tsx was on the candidate list but is not used).
+- The web app is built by Vite as usual.

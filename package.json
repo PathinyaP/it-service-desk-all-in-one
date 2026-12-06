@@ -1,0 +1,46 @@
+{
+  "name": "it-service-desk-all-in-one",
+  "version": "0.0.0",
+  "private": true,
+  "description": "IT Desk — self-hosted, ITIL-aligned IT service desk",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @itdesk/server --filter @itdesk/web dev",
+    "build": "pnpm --filter @itdesk/web build",
+    "start": "pnpm --filter @itdesk/server start",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:db": "pnpm --filter @itdesk/server test:db",
+    "e2e": "pnpm --filter @itdesk/web e2e",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{js,mjs,cjs,json,css,yml,yaml}": "prettier --write"
+  }
+}

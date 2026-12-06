@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm does not run dependency install scripts unless allowed (ADR-001).
+# Only packages that need a native build or a binary download are listed.
+# Do NOT allow all scripts.
+allowBuilds:
+  better-sqlite3: true
+  prisma: true
+  '@prisma/engines': true

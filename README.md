@@ -6,7 +6,18 @@ A free, self-hosted IT service desk for small and mid-size offices.
 Web app for end users, IT agents and admins. Optional PC agent for inventory (V2).
 Runs on free SQLite out of the box; switch to SQL Server or PostgreSQL by config.
 
-> Status: **V1 design complete — not built yet.** Start with [`docs/10-build-plan-v1.md`](docs/10-build-plan-v1.md).
+> Status: **V1 in progress — M0 (repo skeleton) done.** Progress: [`docs/10-build-plan-v1.md`](docs/10-build-plan-v1.md) · [`CHANGELOG.md`](CHANGELOG.md).
+
+## Quick start (development)
+
+```bash
+pnpm install                 # pnpm 12: npm install -g pnpm
+cp .env.example .env         # set APP_SECRET
+pnpm dev                     # API :8080, web :5173
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Docker: `docker compose up -d` → http://localhost:8080.
 
 ## Why
 

@@ -5,14 +5,14 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 > Recommended tool: **Claude Code** in a local clone (not inside OneDrive — see §4). Start each session with: *"Read AGENTS.md and docs/10-build-plan-v1.md. Continue with the next unchecked task."*
 
 ## M0 — Repo skeleton (½ day)
-- [ ] pnpm monorepo: `apps/server`, `apps/web`, `packages/db`, `packages/shared`, `locales/`.
-- [ ] TypeScript strict, ESM, ESLint/Prettier, Vitest, Playwright, Husky pre-commit (lint-staged).
-- [ ] Record exact versions in `docs/adr/ADR-001-stack.md` (Node 24 LTS, Fastify 5, React 19, Vite, Prisma **7.x pinned** — `prisma@7` / `@prisma/client@7`, never `latest`).
-- [ ] `.env.example`, Zod config loader, `/health` `/ready`.
-- [ ] Dockerfile (multi-stage, non-root), `docker-compose.yml` with profiles `sqlite` (default), `mssql`, `postgres`.
-- [ ] GitHub Actions: lint, typecheck, unit tests; matrix job for DB tests (SQLite, SQL Server 2022 container, PostgreSQL 17 container).
+- [x] pnpm monorepo: `apps/server`, `apps/web`, `packages/db`, `packages/shared`, `locales/`.
+- [x] TypeScript strict, ESM, ESLint/Prettier, Vitest, Playwright, Husky pre-commit (lint-staged).
+- [x] Record exact versions in `docs/adr/ADR-001-stack.md` (Node 24 LTS, Fastify 5, React 19, Vite, Prisma **7.x pinned** — `prisma@7` / `@prisma/client@7`, never `latest`).
+- [x] `.env.example`, Zod config loader, `/health` `/ready`.
+- [x] Dockerfile (multi-stage, non-root), `docker-compose.yml` with profiles `sqlite` (default), `mssql`, `postgres`. _(SQLite is the default with no profile needed; build verified in CI only — no Docker on dev PC.)_
+- [x] GitHub Actions: lint, typecheck, unit tests; matrix job for DB tests (SQLite, SQL Server 2022 container, PostgreSQL 17 container).
 - [x] `AGENTS.md`, `CLAUDE.md`, `LICENSE` (MIT), `docs/WORKFLOW.md`, `docs/open-questions.md` (done at design stage).
-- [ ] `CONTRIBUTING.md`, `SECURITY.md`.
+- [x] `CONTRIBUTING.md`, `SECURITY.md`.
 
 ## M1 — Database foundation (1–2 days)
 - [ ] Models in `packages/db/prisma/models/*.prisma` per [03-data-model](03-data-model.md).

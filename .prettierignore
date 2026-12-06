@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+packages/db/generated
+playwright-report
+test-results
+# Design docs are hand-formatted; do not reflow them.
+docs
+*.md
