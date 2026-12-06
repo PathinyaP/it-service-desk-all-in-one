@@ -47,3 +47,16 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 - `POST /api/v1/setup/admin` (code + name + email + password, password policy applies) creates the
   first user with the `admin` role, signs them in (normally `mfa_setup_required`), records
   `auth.setup.admin_created` and deletes the file. Once any user exists it answers 409 `setup_done`.
+
+## Users admin (M4, FR-ADM-2)
+- `users-repo.ts` / `users-service.ts` / `users-routes.ts`: `/api/v1/users` search and detail
+  (`user.read` or `user.manage`); create, change, deactivate/activate, unlock, set password and CSV
+  import (`user.manage`). Users are never deleted here ("forget user" comes with data tools, M12).
+- Deactivating ends all of the user's sessions; you cannot deactivate yourself, and the last active
+  user with the `admin` role keeps it and stays active (409 `last_admin`).
+- Role changes follow the rbac no-escalation rule (`assertCanGrant`).
+- Admins set passwords directly (policy applies; the user's sessions end) until the email channel
+  (M10) can send reset links.
+- CSV import (`users-import.ts`, pure planning + one transaction): upsert by email, only columns
+  present are applied, department/location by code or name, manager by email (may be created by the
+  same file), roles by key. Dry run first; any row issue saves nothing. Audited as `user.import`.

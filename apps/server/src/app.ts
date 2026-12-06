@@ -57,8 +57,16 @@ import {
   writeSetupCodeFile,
 } from './modules/identity/setup-code.ts';
 import { registerIdentityRoutes } from './modules/identity/routes.ts';
+import { OrgRepository } from './modules/org/repo.ts';
+import { registerOrgRoutes } from './modules/org/routes.ts';
+import { OrgService } from './modules/org/service.ts';
 import { registerAccessControl } from './modules/rbac/guard.ts';
-import { RbacRepository } from './modules/rbac/repo.ts';
+import { RbacRepository, RoleRepository } from './modules/rbac/repo.ts';
+import { registerRoleRoutes } from './modules/rbac/roles-routes.ts';
+import { RoleService } from './modules/rbac/roles-service.ts';
+import { UserAdminRepository } from './modules/identity/users-repo.ts';
+import { registerUserRoutes } from './modules/identity/users-routes.ts';
+import { UserAdminService } from './modules/identity/users-service.ts';
 import {
   AuthService,
   type AuthEvent,
@@ -280,6 +288,22 @@ async function registerModules(
   registerI18nRoutes(app, i18n, () => settings.get('general.defaultLocale'));
   registerAuditRoutes(app, audit);
   registerFileRoutes(app, files);
+  const org = new OrgService({ repo: new OrgRepository(database), audit });
+  const roles = new RoleService({ repo: new RoleRepository(database), audit });
+  registerOrgRoutes(app, org);
+  registerRoleRoutes(app, roles);
+  registerUserRoutes(
+    app,
+    new UserAdminService({
+      repo: new UserAdminRepository(database),
+      identity: identityRepo,
+      roles,
+      org,
+      settings,
+      audit,
+      locales: () => i18n.available(),
+    }),
+  );
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler };
 }

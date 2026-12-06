@@ -26,6 +26,7 @@ import {
   type RequestMeta,
 } from './service.ts';
 import type { SetupCode } from './setup-code.ts';
+import type { AuditActor } from '../audit/service.ts';
 import { loadPrincipal } from '../rbac/principal.ts';
 import { csrfTokenFor, safeEqual } from './tokens.ts';
 
@@ -80,6 +81,11 @@ export function requireAuth(
     throw new ForbiddenError(ctx.status === 'ok' ? 'forbidden' : ctx.status, 'Finish signing in');
   }
   return ctx;
+}
+
+/** The signed-in caller as recorded in audit rows. */
+export function auditActor(request: FastifyRequest): AuditActor {
+  return { id: requireAuth(request).user.id, ip: request.ip };
 }
 
 function meta(request: FastifyRequest): RequestMeta {

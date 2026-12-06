@@ -12,6 +12,12 @@ export interface AuditEntry {
   details?: Record<string, unknown>;
 }
 
+/** Who did an admin action, for audit rows. */
+export interface AuditActor {
+  id: string;
+  ip: string | null;
+}
+
 export const MASKED = '********';
 const SECRET_KEY = /(password|secret|token|apikey|api_key|credential|recovery)/i;
 const MAX_DEPTH = 6;

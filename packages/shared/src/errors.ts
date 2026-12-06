@@ -40,6 +40,17 @@ export const ERROR_CODES = [
   'file_type_not_allowed',
   'file_type_mismatch',
   'file_rejected',
+  // people & organisation
+  'email_taken',
+  'name_taken',
+  'in_use',
+  'role_locked',
+  'role_escalation',
+  'cannot_deactivate_self',
+  'last_admin',
+  'csv_invalid',
+  'unknown_reference',
+  'locale_unavailable',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

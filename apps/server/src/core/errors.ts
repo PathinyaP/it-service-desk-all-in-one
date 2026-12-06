@@ -138,3 +138,19 @@ export class ForbiddenError extends AppError {
     super(403, code, message);
   }
 }
+
+/** 409: the request conflicts with stored data (`email_taken`, `in_use`, …). */
+export class ConflictError extends AppError {
+  override readonly name = 'ConflictError';
+  constructor(code: ErrorCode, message: string) {
+    super(409, code, message);
+  }
+}
+
+/** 400 for a body that is well-formed but points at things that do not exist. */
+export class UnknownReferenceError extends AppError {
+  override readonly name = 'UnknownReferenceError';
+  constructor(field: string) {
+    super(400, 'unknown_reference', `Unknown ${field}`, { field });
+  }
+}

@@ -27,5 +27,15 @@
   "file_type_mismatch": "The file content does not match its type.",
   "file_rejected": "The file was rejected by the virus scanner.",
   "setup_done": "Setup is already finished. Sign in instead.",
-  "invalid_setup_code": "The setup code is not correct. Copy it again from the setup-code.txt file on the server."
+  "invalid_setup_code": "The setup code is not correct. Copy it again from the setup-code.txt file on the server.",
+  "email_taken": "Another user already has this email address.",
+  "name_taken": "This name is already used. Choose another one.",
+  "in_use": "This is still in use, so it cannot be deleted. Move or remove what uses it first.",
+  "role_locked": "The permissions of this role cannot be changed.",
+  "role_escalation": "You can only give roles and permissions that you have yourself.",
+  "cannot_deactivate_self": "You cannot deactivate your own account.",
+  "last_admin": "This is the last active administrator. Make another user an administrator first.",
+  "csv_invalid": "The CSV file could not be read. Check the quotes and the header row.",
+  "unknown_reference": "A selected department, location, manager, role or user does not exist.",
+  "locale_unavailable": "This language is not available."
 }

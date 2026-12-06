@@ -20,3 +20,9 @@ Roles and permissions (docs/01-requirements-v1.md §2, docs/06-security.md "Acce
 - Tests: `apps/server/test/rbac.test.ts` has an allow and a deny test for **every** permission
   (a role with only that permission / a role with all others), so new permissions are covered
   automatically.
+- **Roles admin** (`roles-service.ts`, `roles-routes.ts`, FR-ADM-3): `/api/v1/roles` list/get
+  (`role.manage`, `user.manage` or `user.read`), create/change/delete (`role.manage`). The `admin`
+  role's permissions are locked (409 `role_locked`; the seed keeps it at "all"), built-in roles cannot
+  be deleted, a role given to users cannot be deleted (409 `in_use`).
+- **No privilege escalation** (`assertCanGrant`): adding or removing a permission on a role, or giving
+  or taking away a role on a user, needs every permission involved yourself (403 `role_escalation`).
