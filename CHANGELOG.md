@@ -413,3 +413,8 @@ lint, format, typecheck and tests were run by hand.
 
 **Not tested locally:** Docker image build and compose (Docker is not installed on the dev PC), the SQL Server /
 PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), Playwright E2E (browsers not installed).
+
+### Token-saving conventions (2026-12-07)
+- `AGENTS.md` Token rules; `Docs:` section links under every open task in the build plan (M5–M12).
+- `test-runner` subagent (Haiku) reports failures only; PreToolUse hook tails `pnpm test`/`vitest` output to 100 lines.
+- From here on, new CHANGELOG entries are appended at the end of this file (older entries above are newest-first).

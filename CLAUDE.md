@@ -10,3 +10,7 @@ If a task needs a decision listed under "Go back to the design Project" in `docs
 - stop that task, write the question in `docs/open-questions.md` (format in that file),
 - tell the owner: **"Design decision needed — please discuss in the 'POC IT Service Desk System' Project (Claude chat), then paste the answer here."**
 - continue with other unblocked tasks.
+
+## Token saving
+Use the `test-runner` subagent for test runs (lint, typecheck, tests).
+Compact instructions: keep the current task, changed files and failing tests; drop file dumps.

@@ -43,59 +43,95 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 
 ## M5 — Tickets (4–5 days)
 - [ ] Ticket service: create/update/assign/status/merge/link/convert; history events; counters per type/year.
+  - Docs: [01 §3.1](01-requirements-v1.md#31-tickets-incident--service-request--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [03 §3](03-data-model.md#3-value-lists-stored-as-strings-defined-in-packagessharedsrcconstantsts) · [03 §4](03-data-model.md#4-draft-prisma-models-core-subset-provider-neutral) · [04 §1](04-workflows.md#1-ticket-lifecycle)
 - [ ] Statuses, categories, priority matrix admin.
+  - Docs: [03 §3](03-data-model.md#3-value-lists-stored-as-strings-defined-in-packagessharedsrcconstantsts) · [04 §1](04-workflows.md#1-ticket-lifecycle) · [01 §3.10](01-requirements-v1.md#310-administration--settings--m)
 - [ ] Comments public/internal, mentions, attachments, sanitised rich text (Tiptap).
+  - Docs: [01 §3.1](01-requirements-v1.md#31-tickets-incident--service-request--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes)
 - [ ] Agent workspace: views, split list/detail, shortcuts, bulk actions, SSE updates, requester side panel.
+  - Docs: [01 §3.3](01-requirements-v1.md#33-agent-workspace--m) · [05 agent workspace](05-ui-ux.md#agent-workspace-desktop) · [05 §4](05-ui-ux.md#4-interaction-details) · [02 §7](02-architecture.md#7-real-time)
 - [ ] Portal: report a problem (with KB suggest), my tickets, reply, cancel, reopen, CSAT.
+  - Docs: [01 §3.2](01-requirements-v1.md#32-self-service-portal--m) · [05 portal home](05-ui-ux.md#portal-home-mobile-and-desktop) · [05 ticket creation](05-ui-ux.md#ticket-creation-portal) · [04 §2](04-workflows.md#2-incident-flow-end-to-end)
 - [ ] Canned responses.
+  - Docs: [01 §3.3](01-requirements-v1.md#33-agent-workspace--m) · [03 §2](03-data-model.md#2-tables-by-module-v1)
 
 ## M6 — SLA (2–3 days)
 - [ ] Business calendar + holidays (seed Thai holidays current year) + business-time math (pure functions, table tests).
+  - Docs: [01 §3.5](01-requirements-v1.md#35-sla--m) · [04 §4](04-workflows.md#4-sla-calculation) · [03 §6](03-data-model.md#6-seed-data-first-run)
 - [ ] Policies/targets admin; clocks on ticket events; pause/resume; warning/breach job; escalation actions; UI chips.
+  - Docs: [01 §3.5](01-requirements-v1.md#35-sla--m) · [04 §4](04-workflows.md#4-sla-calculation) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [02 §6](02-architecture.md#6-background-jobs)
 
 ## M7 — Catalogue, forms & approvals (3 days)
 - [ ] Services, catalogue items, translations; form builder + renderer (shared Zod-like form schema).
+  - Docs: [01 §3.2](01-requirements-v1.md#32-self-service-portal--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [05 form builder](05-ui-ux.md#admin-form-builder) · [07 §1](07-i18n.md#1-two-kinds-of-text)
 - [ ] Approval chains; signed email approve/reject links; portal "My approvals".
+  - Docs: [01 §3.7](01-requirements-v1.md#37-approvals--m) · [04 §3](04-workflows.md#3-service-request-with-approval) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes)
 
 ## M8 — Knowledge base (2 days)
 - [ ] Articles, versions, translations, audience, status flow, feedback; portal KB pages; "create KB from ticket".
+  - Docs: [01 §3.4](01-requirements-v1.md#34-knowledge-base--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [07 §6](07-i18n.md#6-search-across-languages)
 
 ## M9 — Assets (basic) (2 days)
 - [ ] Asset types + custom fields, assets CRUD, assignment, ticket links, CSV import (mapping + dry run) / export.
+  - Docs: [01 §3.6](01-requirements-v1.md#36-assets-basic--m) · [03 §2](03-data-model.md#2-tables-by-module-v1)
 
 ## M9b — IT audit & access governance (3–4 days)
 - [ ] System register, system roles, accounts, access grants (CRUD + history) per [11-it-audit](11-it-audit.md).
+  - Docs: [11 §2](11-it-audit.md#2-data-model-additions) · [11 §5](11-it-audit.md#5-permissions)
 - [ ] Link grants/revokes to request and offboarding tickets; onboarding/offboarding catalogue items use the system list.
+  - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)
 - [ ] Leaver check on offboarding tickets (grants + assets), warn/block setting.
+  - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)
 - [ ] CSV/XLSX access import with mapping + dry run.
+  - Docs: [11 §3.3](11-it-audit.md#33-reconciliation-import-and-compare)
 - [ ] Reports: access matrix, user profile, privileged, shared/service/vendor, grants without approval, leaver timeliness; Auditor role.
+  - Docs: [11 §1](11-it-audit.md#1-what-auditors-usually-ask-for-and-the-feature-that-answers-it) · [11 §4](11-it-audit.md#4-reports-export-csvxlsxpdf) · [11 §5](11-it-audit.md#5-permissions)
 - [ ] (S) Access review campaigns + evidence pack.
+  - Docs: [11 §3.2](11-it-audit.md#32-periodic-access-review-recertification) · [11 §6](11-it-audit.md#6-scope-by-version)
 
 ## M9c — IT budget & expense control (4–5 days) — [12-it-budget](12-it-budget.md), ADR-007
 - [ ] Settings (FY start month, base currency, VAT/WHT lists), cost categories, vendors, `Department.costCentreCode`, `Asset.vendorId`.
+  - Docs: [12 §1](12-it-budget.md#1-concepts) · [12 §2](12-it-budget.md#2-data-model-additions)
 - [ ] Budget plans, lines, monthly periods, versions, approve/lock, transfers, copy from last FY, CSV/XLSX import.
+  - Docs: [12 §3.1](12-it-budget.md#31-budget-planning) · [12 §2](12-it-budget.md#2-data-model-additions)
 - [ ] Expense register (+ "Add cost" on ticket and asset), void, attachments, CSV/XLSX import with dry run + duplicate check.
+  - Docs: [12 §3.3](12-it-budget.md#33-expenses)
 - [ ] Budget check on catalogue items (off/warn/enforce), approval conditions `estimatedCost`/`overBudget`, approval snapshot, commitments open/release/cancel.
+  - Docs: [12 §3.2](12-it-budget.md#32-budget-check-in-request-approvals) · [04 §3](04-workflows.md#3-service-request-with-approval)
 - [ ] Recurring costs, daily renewal job emitting `budget.renewal_due`, optional draft expenses per period.
+  - Docs: [12 §3.4](12-it-budget.md#34-recurring-costs--renewals) · [02 §6](02-architecture.md#6-background-jobs)
 - [ ] Reports: budget vs actual vs committed, variance, forecast, renewals, top vendors, cost per asset/system; permissions + seed roles (Budget admin, Finance viewer). Tests for FY/period maths and available-budget calculation.
+  - Docs: [12 §4](12-it-budget.md#4-reports--screens) · [12 §5](12-it-budget.md#5-permissions--roles)
 
 ## M10 — Notifications & channels (3–4 days)
 - [ ] Notification rules, templates (event × channel × locale) with preview, in-app centre, user prefs, delivery log.
+  - Docs: [04 §6](04-workflows.md#6-notifications) · [08 §1](08-channels.md#1-channel-framework) · [08 in-app](08-channels.md#in-app)
 - [ ] Email out: SMTP + Graph. Email in: IMAP + Graph polling, threading, quote stripping, loop protection, unknown-sender rule. Test corpus of `.eml` files (Thai/Japanese charsets). Add the optional email step to the setup wizard (ADR-006).
+  - Docs: [08 email out](08-channels.md#email-out) · [08 email in](08-channels.md#email-in) · [04 §5](04-workflows.md#5-email-to-ticket) · [ADR-006](adr/ADR-006-setup-code.md)
 - [ ] Teams Workflows webhook (Adaptive Card).
+  - Docs: [08 Teams](08-channels.md#microsoft-teams-notify-only)
 - [ ] Templates for `budget.renewal_due` and over-budget approval (M9c events).
+  - Docs: [12 §3.4](12-it-budget.md#34-recurring-costs--renewals) · [12 §3.2](12-it-budget.md#32-budget-check-in-request-approvals) · [04 §6](04-workflows.md#6-notifications)
 
 ## M11 — Automation & reports (2–3 days)
 - [ ] Rule engine (triggers, conditions, actions, run log, loop guard) + admin UI.
+  - Docs: [04 §7](04-workflows.md#7-automation-rules-v1-simple-engine)
 - [ ] Dashboard widgets (incl. "IT budget used %"), team/agent table, CSV/XLSX export.
+  - Docs: [01 §3.9](01-requirements-v1.md#39-reporting--m) · [12 §4](12-it-budget.md#4-reports--screens)
 
 ## M12 — Hardening & release (3 days)
 - [ ] Admin → Languages: create from English, export/import JSON, language-pack ZIP upload, missing-key report.
+  - Docs: [07 §3](07-i18n.md#3-adding-a-language--from-the-admin-ui-v1) · [07 §2](07-i18n.md#2-files)
 - [ ] Security profile toggles; CSP; headers; ZAP baseline in CI; ASVS L1 checklist in `docs/security-checklist.md`.
+  - Docs: [06 §1](06-security.md#1-security-profiles) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes) · [06 §5](06-security.md#5-security-testing-in-ci)
 - [ ] Accessibility pass (axe in Playwright).
+  - Docs: [05 §6](05-ui-ux.md#6-accessibility-checklist-v1-exit)
 - [ ] Data: retention job, user export/forget, JSON full export, SQLite backup command.
+  - Docs: [03 §5](03-data-model.md#5-data-retention--privacy) · [06 §3](06-security.md#3-pdpa-thailand-support-features)
 - [ ] Docs: `docs/guide/install.md` (Docker, Windows, Linux, reverse proxy), `admin-guide.md`, `user-guide.md`, `ai-guide.md`.
+  - Docs: [02 §9](02-architecture.md#9-deployment-options)
 - [ ] E2E for the 10 user stories × 3 DBs. Tag `v1.0.0`, GitHub release, container image to GHCR.
+  - Docs: [01 §5](01-requirements-v1.md#5-key-user-stories-acceptance-tests-come-from-these)
 
 Estimated effort: ~38–42 focused build days for one developer with an AI agent (rough; refine after M2).
 

@@ -59,3 +59,10 @@ pnpm i18n:check
 ## When unsure
 - Inside the agreed design: pick the simplest option that keeps DB portability and permissions intact; note it in the commit/CHANGELOG.
 - Scope, stack, security, paid services, licence, data-model breaks, or next-version work: **do not decide**. Follow `docs/WORKFLOW.md` → write the question in `docs/open-questions.md`, push, and tell the owner to discuss it in the design Project ("POC IT Service Desk System" in Claude chat). Continue with unblocked tasks.
+
+## Token rules
+- `CHANGELOG.md`: append only; never read the whole file (use `tail -n 40` if you need context).
+  Each task entry is at most 5 lines; details go in the commit message.
+- Read only the design-doc sections the current task links to (the `Docs:` line under it in
+  `docs/10-build-plan-v1.md`), not whole docs.
+- One build-plan task per session; the owner runs `/clear` between tasks.

@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(pnpm *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/tail-test-output.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
