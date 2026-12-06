@@ -58,6 +58,7 @@ erDiagram
 | jobs | `Job` |
 | i18n | `Translation` (generic: entity, entityId, field, locale, value), `Language` (code, nativeName, enabled, isDefault), `UiMessage` (locale, namespace, key, value — admin-added UI translations) |
 | access (IT audit) | `System`, `SystemRole`, `SystemAccount`, `AccessGrant`, `AccessReviewCampaign`, `AccessReviewItem`, `AccessImport`, `AccessException` — see [11-it-audit](11-it-audit.md) |
+| budget & expense | `CostCategory`, `Vendor`, `BudgetPlan`, `BudgetLine`, `BudgetLinePeriod`, `BudgetTransfer`, `Expense`, `Commitment`, `RecurringCost`, `ExpenseImport` — see [12-it-budget](12-it-budget.md) |
 | devices (V2) | `Device`, `DeviceSnapshot`, `DeviceSoftware`, `EnrolmentToken` |
 
 ## 3. Value lists (stored as strings, defined in `packages/shared/src/constants.ts`)

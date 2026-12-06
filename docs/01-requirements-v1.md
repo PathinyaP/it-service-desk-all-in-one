@@ -125,6 +125,14 @@ Permissions are fine-grained strings (`ticket.read.team`, `ticket.assign`, `sett
 - FR-AUTH-4 OIDC SSO (Microsoft Entra ID, Google) — **V2**, design hooks in V1.
 - FR-AUTH-5 Magic-link login for portal users (S) — useful for staff without passwords.
 
+### 3.13 IT budget & expense control — M (details in [12-it-budget](12-it-budget.md))
+- FR-BUD-1 Fiscal year start month (default April) and base currency (default THB) as settings; cost categories with CAPEX/OPEX.
+- FR-BUD-2 Budget plan per FY × category × cost centre, monthly phasing, versions (original kept), approval and lock, transfers between lines with approval, copy from last FY, CSV/XLSX import.
+- FR-BUD-3 Expense register: vendor, invoice/PO no., net/VAT/WHT, currency + manual FX rate, link to budget line, ticket, asset, recurring cost; attachments; void (no delete); CSV/XLSX import with dry run.
+- FR-BUD-4 Budget check on catalogue items (off/warn/enforce): estimated cost vs available budget; over-budget adds an approval step; approval stores a budget snapshot; approved requests create commitments released by expenses.
+- FR-BUD-5 Recurring costs (subscriptions, maintenance, telecom) with frequency, renewal date, notice days, renewal alerts, optional draft expense per period.
+- FR-BUD-6 Reports: budget vs actual vs committed, variance, forecast to FY end, renewals, top vendors, cost per asset/system; export CSV/XLSX.
+
 ## 4. Non-functional requirements
 
 | ID | Requirement | Target |
@@ -155,6 +163,7 @@ Permissions are fine-grained strings (`ticket.read.team`, `ticket.assign`, `sett
 8. *As an admin*, I add Thai in Admin → Languages (create from English, export JSON, translate, import), enable it, and translate category names — without restarting the server.
 9. *As an IT manager*, before the yearly IT audit I export (a) all users with access to SAP and their roles, (b) all privileged accounts, (c) leavers in the year with access-removal dates and ticket references — in under 5 minutes.
 10. *As a system owner*, I receive an access review, mark two users "remove", and see removal tickets created automatically. (S)
+11. *As an IT manager*, I see this fiscal year's IT budget vs actual vs committed by category, and a laptop request over the remaining budget goes to the budget owner before IT can order it.
 
 ## 6. Out of scope for V1
-Problem, Change, CMDB relations, PC agent, LINE/WhatsApp, SSO, AI features, multi-tenant, mobile native apps, phone/CTI integration, chat widget, time-tracking billing, contracts/licence compliance.
+Problem, Change, CMDB relations, PC agent, LINE/WhatsApp, SSO, AI features, multi-tenant, mobile native apps, phone/CTI integration, chat widget, time-tracking billing, contracts/licence compliance (V1 has recurring costs + renewals only), GL/SAP posting, purchase orders, payments, depreciation.

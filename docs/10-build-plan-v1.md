@@ -71,14 +71,23 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [ ] Reports: access matrix, user profile, privileged, shared/service/vendor, grants without approval, leaver timeliness; Auditor role.
 - [ ] (S) Access review campaigns + evidence pack.
 
+## M9c — IT budget & expense control (4–5 days) — [12-it-budget](12-it-budget.md), ADR-007
+- [ ] Settings (FY start month, base currency, VAT/WHT lists), cost categories, vendors, `Department.costCentreCode`, `Asset.vendorId`.
+- [ ] Budget plans, lines, monthly periods, versions, approve/lock, transfers, copy from last FY, CSV/XLSX import.
+- [ ] Expense register (+ "Add cost" on ticket and asset), void, attachments, CSV/XLSX import with dry run + duplicate check.
+- [ ] Budget check on catalogue items (off/warn/enforce), approval conditions `estimatedCost`/`overBudget`, approval snapshot, commitments open/release/cancel.
+- [ ] Recurring costs, daily renewal job emitting `budget.renewal_due`, optional draft expenses per period.
+- [ ] Reports: budget vs actual vs committed, variance, forecast, renewals, top vendors, cost per asset/system; permissions + seed roles (Budget admin, Finance viewer). Tests for FY/period maths and available-budget calculation.
+
 ## M10 — Notifications & channels (3–4 days)
 - [ ] Notification rules, templates (event × channel × locale) with preview, in-app centre, user prefs, delivery log.
 - [ ] Email out: SMTP + Graph. Email in: IMAP + Graph polling, threading, quote stripping, loop protection, unknown-sender rule. Test corpus of `.eml` files (Thai/Japanese charsets). Add the optional email step to the setup wizard (ADR-006).
 - [ ] Teams Workflows webhook (Adaptive Card).
+- [ ] Templates for `budget.renewal_due` and over-budget approval (M9c events).
 
 ## M11 — Automation & reports (2–3 days)
 - [ ] Rule engine (triggers, conditions, actions, run log, loop guard) + admin UI.
-- [ ] Dashboard widgets, team/agent table, CSV/XLSX export.
+- [ ] Dashboard widgets (incl. "IT budget used %"), team/agent table, CSV/XLSX export.
 
 ## M12 — Hardening & release (3 days)
 - [ ] Admin → Languages: create from English, export/import JSON, language-pack ZIP upload, missing-key report.

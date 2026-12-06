@@ -67,6 +67,7 @@ flowchart TD
 ```
 
 - Approval links in email: `/approve/:token` — token signed (HMAC), single-use, expires (default 7 days), still requires the approver to be the intended user (login or magic link).
+- Budget check (catalogue item setting off/warn/enforce): over-budget requests get an extra budget-owner step; see [12-it-budget §3.2](12-it-budget.md#32-budget-check-in-request-approvals).
 - SLA for requests starts after final approval (setting).
 - Child tasks (S): lightweight sub-tickets of type `SERVICE_REQUEST` with `parentId`; parent resolves when all children resolve (setting).
 
