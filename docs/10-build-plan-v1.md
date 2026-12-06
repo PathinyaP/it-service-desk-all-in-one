@@ -26,7 +26,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 ## M2 — Core platform (2–3 days)
 - [x] Settings service (typed registry, cache, encryption for secrets, change events). _(Audit-log subscription is wired when the audit service lands.)_
 - [x] Auth: local login, argon2id, sessions, CSRF, lockout, rate limits, password reset, TOTP + recovery codes. _(Reset email waits for the email channel, M10; breached-password list: open question Q-001.)_
-- [ ] RBAC: permission constants, roles seed, route guards, scope helpers + allow/deny tests.
+- [x] RBAC: permission constants, roles seed, route guards, scope helpers + allow/deny tests.
 - [ ] Audit log service. Event bus. Job runner + scheduler. File storage (local) + upload/download routes.
 - [ ] i18n server side (email/templates) + `pnpm i18n:check`.
 - [ ] OpenAPI generation + `/api/docs`.

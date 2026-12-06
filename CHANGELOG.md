@@ -7,6 +7,28 @@ versions follow [SemVer](https://semver.org/).
 
 ### M2 — Core platform (in progress)
 
+#### RBAC (2026-12-06)
+- 49 permission constants in `packages/shared/src/permissions.ts` (tickets, approvals, KB, assets, reports,
+  people/org, settings areas, API tokens, data export, audit log, IT-audit permissions from docs/11 §5) and
+  six default roles: End user, Approver, Agent, Team lead, Admin, Auditor (read-only).
+- Seed (`pnpm db:seed`) mirrors permissions into `Permission` and creates the system roles; re-seeding keeps
+  admin edits, adds permissions that are new in a release to the default roles that list them, and keeps
+  `admin` complete. `seedDefaults` is now exported from `@itdesk/db`.
+- Route guard: every `/api/` route declares `config.access` (`public` / `session` / `authenticated` /
+  permission / `anyOf`) or the server refuses to start; auth routes declared accordingly.
+- `Principal` (permissions from active roles + active teams, loaded once per request): `has`, `scope`,
+  `canReach`, `assertCanReach` (row scope `all` > `team` > `own`; 404 on miss). `scopeFor` /
+  `scopeAllows` are pure helpers in `packages/shared` (the web app can hide what the user cannot do).
+- Tests: an allow and a deny test for every permission (generated from the constants), anyOf,
+  deleted roles, seeded-role scopes; seed upgrade path.
+
+**Decisions made inside the design (Claude Code):**
+- Internal notes split into `ticket.internal.read` / `ticket.internal.write` so the Auditor can read but not write.
+- Approver keeps its own role as in docs/01 §2; who approves what is decided per approval in M7.
+- Row-scope misses answer 404 (not 403) against id probing; a missing permission on a route answers 403.
+- Unknown permission keys left in the DB grant nothing.
+
+**Fixed:** flaky secret-box tamper test (editing the last base64 character could change only padding bits).
 #### Auth (2026-12-06)
 - `/api/v1/auth`: `login`, `session`, `logout`, `logout-all`, `mfa/verify`, `mfa/setup`,
   `mfa/setup/confirm`, `mfa/disable`, `mfa/recovery-codes`, `password/change`, `password/forgot`,

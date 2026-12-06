@@ -16,6 +16,8 @@ import { SettingsService } from './core/settings/service.ts';
 import { registerStaticWeb } from './core/static-web.ts';
 import { IdentityRepository } from './modules/identity/repo.ts';
 import { registerIdentityRoutes } from './modules/identity/routes.ts';
+import { registerAccessControl } from './modules/rbac/guard.ts';
+import { RbacRepository } from './modules/rbac/repo.ts';
 import {
   AuthService,
   type AuthEvent,
@@ -126,6 +128,8 @@ function registerModules(
         app.log.info({ authEvent: event }, 'auth event');
       }),
   });
+  // Before any route: API routes without config.access fail at startup.
+  registerAccessControl(app, new RbacRepository(database));
   registerIdentityRoutes(app, {
     auth,
     csrfKey: deriveKey(config.APP_SECRET, 'csrf'),

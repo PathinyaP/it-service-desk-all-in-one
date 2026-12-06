@@ -115,39 +115,51 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
   const loginLimit = { rateLimit: { max: limits.login, timeWindow: '1 minute' } };
   const resetLimit = { rateLimit: { max: limits.reset, timeWindow: '15 minutes' } };
 
-  app.post(base + '/login', { config: { csrf: false, ...loginLimit } }, async (request, reply) => {
-    const body = parseInput(loginRequestSchema, request.body);
-    const ctx = await auth.login(body, meta(request));
-    setSessionCookie(reply, ctx);
-    return info(ctx);
-  });
+  app.post(
+    base + '/login',
+    { config: { access: 'public', csrf: false, ...loginLimit } },
+    async (request, reply) => {
+      const body = parseInput(loginRequestSchema, request.body);
+      const ctx = await auth.login(body, meta(request));
+      setSessionCookie(reply, ctx);
+      return info(ctx);
+    },
+  );
 
-  app.get(base + '/session', (request) => {
+  app.get(base + '/session', { config: { access: 'session' } }, (request) => {
     return info(requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']));
   });
 
-  app.post(base + '/logout', async (request, reply) => {
+  app.post(base + '/logout', { config: { access: 'session' } }, async (request, reply) => {
     const ctx = requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']);
     await auth.logout(ctx, meta(request));
     clearSessionCookie(reply);
     return reply.status(204).send();
   });
 
-  app.post(base + '/logout-all', async (request, reply) => {
-    await auth.logoutEverywhere(requireAuth(request), meta(request));
-    clearSessionCookie(reply);
-    return reply.status(204).send();
-  });
+  app.post(
+    base + '/logout-all',
+    { config: { access: 'authenticated' } },
+    async (request, reply) => {
+      await auth.logoutEverywhere(requireAuth(request), meta(request));
+      clearSessionCookie(reply);
+      return reply.status(204).send();
+    },
+  );
 
-  app.post(base + '/mfa/verify', { config: loginLimit }, async (request, reply) => {
-    const ctx = requireAuth(request, ['mfa_required']);
-    const { code } = parseInput(mfaCodeRequestSchema, request.body);
-    const next = await auth.verifyMfa(ctx, code, meta(request));
-    setSessionCookie(reply, next);
-    return info(next);
-  });
+  app.post(
+    base + '/mfa/verify',
+    { config: { access: 'session', ...loginLimit } },
+    async (request, reply) => {
+      const ctx = requireAuth(request, ['mfa_required']);
+      const { code } = parseInput(mfaCodeRequestSchema, request.body);
+      const next = await auth.verifyMfa(ctx, code, meta(request));
+      setSessionCookie(reply, next);
+      return info(next);
+    },
+  );
 
-  app.post(base + '/mfa/setup', async (request) => {
+  app.post(base + '/mfa/setup', { config: { access: 'session' } }, async (request) => {
     const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
     const { password } = parseInput(
       z.object({ password: z.string().max(256).optional() }),
@@ -156,41 +168,57 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
     return auth.startMfaSetup(ctx, password);
   });
 
-  app.post(base + '/mfa/setup/confirm', { config: loginLimit }, async (request, reply) => {
-    const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
-    const { code } = parseInput(mfaCodeRequestSchema, request.body);
-    const result = await auth.confirmMfaSetup(ctx, code, meta(request));
-    setSessionCookie(reply, result.ctx);
-    return { codes: result.codes, session: info(result.ctx) };
-  });
+  app.post(
+    base + '/mfa/setup/confirm',
+    { config: { access: 'session', ...loginLimit } },
+    async (request, reply) => {
+      const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
+      const { code } = parseInput(mfaCodeRequestSchema, request.body);
+      const result = await auth.confirmMfaSetup(ctx, code, meta(request));
+      setSessionCookie(reply, result.ctx);
+      return { codes: result.codes, session: info(result.ctx) };
+    },
+  );
 
-  app.post(base + '/mfa/disable', async (request, reply) => {
-    const { password } = parseInput(passwordConfirmRequestSchema, request.body);
-    await auth.disableMfa(requireAuth(request), password, meta(request));
-    return reply.status(204).send();
-  });
+  app.post(
+    base + '/mfa/disable',
+    { config: { access: 'authenticated' } },
+    async (request, reply) => {
+      const { password } = parseInput(passwordConfirmRequestSchema, request.body);
+      await auth.disableMfa(requireAuth(request), password, meta(request));
+      return reply.status(204).send();
+    },
+  );
 
-  app.post(base + '/mfa/recovery-codes', async (request) => {
-    const { password } = parseInput(passwordConfirmRequestSchema, request.body);
-    return {
-      codes: await auth.regenerateRecoveryCodes(requireAuth(request), password, meta(request)),
-    };
-  });
+  app.post(
+    base + '/mfa/recovery-codes',
+    { config: { access: 'authenticated' } },
+    async (request) => {
+      const { password } = parseInput(passwordConfirmRequestSchema, request.body);
+      return {
+        codes: await auth.regenerateRecoveryCodes(requireAuth(request), password, meta(request)),
+      };
+    },
+  );
 
-  app.post(base + '/password/change', async (request, reply) => {
-    const body = parseInput(passwordChangeRequestSchema, request.body);
-    await auth.changePassword(
-      requireAuth(request),
-      body.currentPassword,
-      body.newPassword,
-      meta(request),
-    );
-    return reply.status(204).send();
-  });
+  app.post(
+    base + '/password/change',
+    { config: { access: 'authenticated' } },
+    async (request, reply) => {
+      const body = parseInput(passwordChangeRequestSchema, request.body);
+      await auth.changePassword(
+        requireAuth(request),
+        body.currentPassword,
+        body.newPassword,
+        meta(request),
+      );
+      return reply.status(204).send();
+    },
+  );
 
   app.post(
     base + '/password/forgot',
-    { config: { csrf: false, ...resetLimit } },
+    { config: { access: 'public', csrf: false, ...resetLimit } },
     async (request, reply) => {
       const { email } = parseInput(passwordForgotRequestSchema, request.body);
       await auth.requestPasswordReset(email, meta(request));
@@ -200,7 +228,7 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/password/reset',
-    { config: { csrf: false, ...resetLimit } },
+    { config: { access: 'public', csrf: false, ...resetLimit } },
     async (request, reply) => {
       const body = parseInput(passwordResetRequestSchema, request.body);
       await auth.resetPassword(body.token, body.newPassword, meta(request));

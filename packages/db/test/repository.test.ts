@@ -13,6 +13,7 @@ import {
   type Database,
 } from '../src/index.ts';
 import { seedDefaults } from '../src/seed.ts';
+import { DEFAULT_ROLES, PERMISSION_KEYS } from '@itdesk/shared';
 
 let database: Database;
 const run = newId().slice(-12); // unique per test run
@@ -45,6 +46,37 @@ describe(`database (${inject('dbProvider')})`, () => {
     await expect(pingDatabase(database)).resolves.toBeUndefined();
   });
 
+  it('re-seeding keeps admin edits and adds permissions new in a release', async () => {
+    await seedDefaults(database);
+    const db = database.client;
+    const role = (key: string) => db.role.findUniqueOrThrow({ where: { key } });
+    const holds = async (roleKey: string, permissionKey: string) =>
+      (await db.rolePermission.count({
+        where: { roleId: (await role(roleKey)).id, permissionKey },
+      })) === 1;
+
+    // Admin edit: agents may no longer write KB drafts.
+    await db.rolePermission.delete({
+      where: {
+        roleId_permissionKey: { roleId: (await role('agent')).id, permissionKey: 'kb.write' },
+      },
+    });
+    // Simulate a release that introduces kb.publish: remove it everywhere first.
+    await db.rolePermission.deleteMany({ where: { permissionKey: 'kb.publish' } });
+    await db.permission.delete({ where: { key: 'kb.publish' } });
+
+    const result = await seedDefaults(database);
+    expect(result.permissions).toBe(1);
+    expect(await holds('agent', 'kb.write')).toBe(false); // edit kept
+    expect(await holds('team_lead', 'kb.publish')).toBe(true); // new permission reached its roles
+    expect(await holds('admin', 'kb.publish')).toBe(true);
+    expect(await holds('agent', 'kb.publish')).toBe(false);
+
+    // Restore for other tests on a shared database.
+    await db.rolePermission.create({
+      data: { roleId: (await role('agent')).id, permissionKey: 'kb.write' },
+    });
+  });
   it('seeds defaults once and is idempotent', async () => {
     await seedDefaults(database);
     const second = await seedDefaults(database);
@@ -54,6 +86,9 @@ describe(`database (${inject('dbProvider')})`, () => {
       languages: 0,
       categories: 0,
       calendars: 0,
+      permissions: 0,
+      roles: 0,
+      rolePermissions: 0,
     });
 
     const db = database.client;
@@ -63,6 +98,16 @@ describe(`database (${inject('dbProvider')})`, () => {
     });
     expect(p1?.priority).toBe('P1');
     expect((await db.language.findUnique({ where: { code: 'en' } }))?.isDefault).toBe(true);
+
+    // RBAC: every permission mirrored; system roles with their defaults; admin has everything.
+    expect(await db.permission.count()).toBeGreaterThanOrEqual(PERMISSION_KEYS.length);
+    for (const key of Object.keys(DEFAULT_ROLES)) {
+      expect((await db.role.findUnique({ where: { key } }))?.isSystem).toBe(true);
+    }
+    const admin = await db.role.findUniqueOrThrow({ where: { key: 'admin' } });
+    expect(await db.rolePermission.count({ where: { roleId: admin.id } })).toBe(
+      PERMISSION_KEYS.length,
+    );
   });
 });
 

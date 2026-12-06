@@ -1,4 +1,12 @@
-import type { Impact, Priority, StatusCategory, Urgency } from '@itdesk/shared';
+import {
+  DEFAULT_ROLES,
+  PERMISSION_KEYS,
+  PERMISSIONS,
+  type Impact,
+  type Priority,
+  type StatusCategory,
+  type Urgency,
+} from '@itdesk/shared';
 import type { Database } from './client.ts';
 import { newId } from './ids.ts';
 import { toJsonText } from './repo/base.ts';
@@ -7,7 +15,7 @@ import { toJsonText } from './repo/base.ts';
  * First-run defaults (docs/03-data-model.md §6). Idempotent: safe to run on every start/upgrade;
  * it only adds what is missing and never overwrites admin edits.
  *
- * Seeded by later milestones: roles + permissions (M2), Thai holidays (M6), catalogue (M7),
+ * Seeded by later milestones: Thai holidays (M6), catalogue (M7),
  * starter KB articles (M8), demo data (setup wizard, M3).
  */
 export interface SeedResult {
@@ -16,6 +24,9 @@ export interface SeedResult {
   languages: number;
   categories: number;
   calendars: number;
+  permissions: number;
+  roles: number;
+  rolePermissions: number;
 }
 
 const STATUSES: readonly {
@@ -73,6 +84,9 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     languages: 0,
     categories: 0,
     calendars: 0,
+    permissions: 0,
+    roles: 0,
+    rolePermissions: 0,
   };
 
   for (const [index, status] of STATUSES.entries()) {
@@ -143,5 +157,70 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     result.calendars += 1;
   }
 
+  await seedRbac(database, result);
   return result;
+}
+
+/**
+ * Mirror permission constants into `Permission` and create the system roles. On upgrades, a
+ * permission that is new in this release is added to the default roles that include it; admin
+ * removals of older permissions are kept. `admin` always holds every permission so an install can
+ * never lock itself out of role management.
+ */
+async function seedRbac(database: Database, result: SeedResult): Promise<void> {
+  const db = database.client;
+  const known = new Set(
+    (await db.permission.findMany({ select: { key: true } })).map((p) => p.key),
+  );
+  const added = new Set<string>();
+  for (const key of PERMISSION_KEYS) {
+    const { module, description } = PERMISSIONS[key];
+    if (known.has(key)) {
+      await db.permission.update({ where: { key }, data: { module, description } });
+      continue;
+    }
+    await db.permission.create({ data: { key, module, description } });
+    added.add(key);
+    result.permissions += 1;
+  }
+
+  for (const [roleKey, definition] of Object.entries(DEFAULT_ROLES)) {
+    let role = await db.role.findUnique({ where: { key: roleKey } });
+    let wanted: readonly string[];
+    if (!role) {
+      role = await db.role.create({
+        data: {
+          id: newId(),
+          key: roleKey,
+          name: definition.name,
+          description: definition.description,
+          isSystem: true,
+        },
+      });
+      result.roles += 1;
+      wanted = definition.permissions;
+    } else if (role.deletedAt) {
+      continue;
+    } else {
+      wanted =
+        roleKey === 'admin'
+          ? PERMISSION_KEYS
+          : definition.permissions.filter((key) => added.has(key));
+    }
+    const has = new Set(
+      (
+        await db.rolePermission.findMany({
+          where: { roleId: role.id },
+          select: { permissionKey: true },
+        })
+      ).map((rp) => rp.permissionKey),
+    );
+    const missing = wanted.filter((key) => !has.has(key));
+    if (missing.length > 0) {
+      await db.rolePermission.createMany({
+        data: missing.map((permissionKey) => ({ roleId: role.id, permissionKey })),
+      });
+      result.rolePermissions += missing.length;
+    }
+  }
 }

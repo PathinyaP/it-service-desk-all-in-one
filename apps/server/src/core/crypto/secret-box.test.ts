@@ -26,8 +26,11 @@ describe('secret box (AES-256-GCM)', () => {
 
   it('rejects a tampered envelope', () => {
     const envelope = box.encrypt('hunter2', 'k');
-    const last = envelope.at(-1) === 'A' ? 'B' : 'A';
-    expect(() => box.decrypt(envelope.slice(0, -1) + last, 'k')).toThrow(SecretDecryptError);
+    // Flip one bit of the last ciphertext byte (editing the base64 text can hit padding bits only).
+    const bytes = Buffer.from(envelope.slice(3), 'base64url');
+    bytes[bytes.length - 1] = (bytes.at(-1) ?? 0) ^ 1;
+    const tampered = 'v1.' + bytes.toString('base64url');
+    expect(() => box.decrypt(tampered, 'k')).toThrow(SecretDecryptError);
     expect(() => box.decrypt('v1.AAAA', 'k')).toThrow(SecretDecryptError);
     expect(() => box.decrypt('v9.' + envelope.slice(3), 'k')).toThrow(SecretDecryptError);
   });
