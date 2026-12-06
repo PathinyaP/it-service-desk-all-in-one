@@ -1,0 +1,12 @@
+# CLAUDE.md
+
+1. Read and follow `AGENTS.md` (project rules for all AI agents).
+2. Read `docs/WORKFLOW.md` — it says what you decide here and what must go back to the owner's design Project.
+3. Open `docs/10-build-plan-v1.md` and continue with the first unchecked task.
+4. After each milestone: run lint, typecheck, tests; tick the checklist; add a `CHANGELOG.md` entry; commit (Conventional Commits) and push.
+
+## Escalate, don't improvise
+If a task needs a decision listed under "Go back to the design Project" in `docs/WORKFLOW.md`:
+- stop that task, write the question in `docs/open-questions.md` (format in that file),
+- tell the owner: **"Design decision needed — please discuss in the 'POC IT Service Desk System' Project (Claude chat), then paste the answer here."**
+- continue with other unblocked tasks.

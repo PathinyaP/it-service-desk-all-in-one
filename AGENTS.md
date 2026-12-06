@@ -1,0 +1,50 @@
+# AGENTS.md — instructions for AI coding agents (IT Desk)
+
+Tool-neutral guide (Claude Code, Codex, Copilot, Cursor, Gemini …). Humans: see README.md.
+
+## Project in one paragraph
+Self-hosted IT service desk (ITIL-aligned) for small/mid offices. TypeScript monorepo: Fastify API (`apps/server`), React + Vite SPA (`apps/web`), Prisma 7 data layer (`packages/db`), shared Zod schemas (`packages/shared`), translations (`locales/`). Runs on SQLite by default, also SQL Server and PostgreSQL.
+
+## Read first
+0. `docs/WORKFLOW.md` — what you decide vs. what goes back to the owner.
+1. `docs/10-build-plan-v1.md` — what to build next (first unchecked task).
+2. `docs/02-architecture.md` — module boundaries and DB portability rules.
+3. `docs/03-data-model.md` — entities and value lists.
+4. Relevant ADRs in `docs/adr/`.
+
+## Commands (once M0 exists)
+```bash
+pnpm install
+pnpm dev                 # server + web with hot reload (SQLite)
+pnpm test                # unit + integration (SQLite)
+pnpm test:db:all         # integration on SQLite, SQL Server, PostgreSQL (needs Docker)
+pnpm e2e                 # Playwright
+pnpm lint && pnpm typecheck
+pnpm db:switch <sqlite|sqlserver|postgresql>
+pnpm db:migrate:dev --name <change>   # creates migrations for ALL providers
+pnpm i18n:check
+```
+
+## Hard rules
+- **Prisma is pinned to 7.x.** Never upgrade to Prisma 8 or `latest` without a new ADR.
+- **Portable schema:** no Prisma `enum`, no arrays, no `@unique` on nullable fields, `onDelete/onUpdate: NoAction`, IDs are UUIDv7 strings, JSON only for opaque data. Run `pnpm db:lint`.
+- Modules access the DB **only through their repository** (`modules/<x>/repo.ts` → `packages/db`). No Prisma Client imports elsewhere.
+- Every route declares a permission; services check row scope. Add an allow test and a deny test for new permissions.
+- Validate all input with Zod schemas from `packages/shared`.
+- User-visible text = i18n keys. Add keys to `locales/en` (V1 ships English only; never hard-code UI text, so other languages can be added later).
+- Sanitise any HTML on the server before storing and before emailing.
+- Secrets never in logs, never in API responses (mask), encrypted in `Setting` when `isSecret`.
+- Business settings go in the `Setting` registry with a Zod schema and admin UI — not in `.env`.
+- Admin/security actions write to the audit log.
+- Dates stored UTC; business-time logic only in `modules/sla/time.ts` (pure, tested).
+- Keep functions small; comment the *why*. Each module has a short README.
+
+## Style
+- TypeScript strict, ESM, named exports, no default exports except React route files if the router needs them.
+- Errors: throw typed `AppError` subclasses; HTTP layer maps to RFC 9457 problem+json.
+- Tests next to code (`*.test.ts`); integration tests in `apps/server/test`.
+- Conventional Commits (`feat(tickets): …`, `fix(sla): …`).
+
+## When unsure
+- Inside the agreed design: pick the simplest option that keeps DB portability and permissions intact; note it in the commit/CHANGELOG.
+- Scope, stack, security, paid services, licence, data-model breaks, or next-version work: **do not decide**. Follow `docs/WORKFLOW.md` → write the question in `docs/open-questions.md`, push, and tell the owner to discuss it in the design Project ("POC IT Service Desk System" in Claude chat). Continue with unblocked tasks.

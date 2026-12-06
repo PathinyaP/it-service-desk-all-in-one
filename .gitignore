@@ -1,0 +1,25 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+# Env and secrets — never commit
+.env
+.env.*
+!.env.example
+# Local data (SQLite DB, uploads)
+data/
+*.db
+*.db-journal
+*.sqlite
+# Prisma generated client
+packages/db/generated/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+# Claude Code local settings
+.claude/settings.local.json
