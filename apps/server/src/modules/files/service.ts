@@ -1,0 +1,148 @@
+import type { Readable } from 'node:stream';
+import { AppError, NotFoundError } from '../../core/errors.ts';
+import type { SettingsService } from '../../core/settings/service.ts';
+import type { Principal } from '../rbac/principal.ts';
+import { cleanFileName, extensionOf, fileKindOf } from './file-types.ts';
+import type { AttachmentRepository, AttachmentRow } from './repo.ts';
+import type { StorageProvider } from './storage.ts';
+
+/** Entity of an upload not yet attached to anything; only its uploader can see it. */
+export const PENDING_ENTITY = 'Upload';
+
+export class FileTypeError extends AppError {
+  override readonly name = 'FileTypeError';
+  constructor(
+    code: 'file_type_not_allowed' | 'file_type_mismatch' | 'file_empty',
+    message: string,
+  ) {
+    super(400, code, message);
+  }
+}
+
+export class FileRejectedError extends AppError {
+  override readonly name = 'FileRejectedError';
+  constructor() {
+    super(422, 'file_rejected', 'The file was rejected by the virus scanner');
+  }
+}
+
+/**
+ * Who may download an attachment of `entity`. Each module that owns attachments registers one
+ * (tickets in M5, KB in M8 …). No resolver → nobody (deny by default).
+ */
+export type AttachmentAccess = (
+  principal: Principal,
+  attachment: AttachmentRow,
+) => Promise<boolean>;
+
+/** Optional virus-scan hook (ClamAV etc., docs/06-security.md). Returns false for infected. */
+export type FileScanner = (open: () => Readable) => Promise<boolean>;
+
+export interface FileView {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+}
+
+export class FileService {
+  private readonly repo: AttachmentRepository;
+  private readonly storage: StorageProvider;
+  private readonly settings: SettingsService;
+  private readonly scanner: FileScanner | undefined;
+  private readonly access = new Map<string, AttachmentAccess>();
+
+  constructor(options: {
+    repo: AttachmentRepository;
+    storage: StorageProvider;
+    settings: SettingsService;
+    scanner?: FileScanner;
+  }) {
+    this.repo = options.repo;
+    this.storage = options.storage;
+    this.settings = options.settings;
+    this.scanner = options.scanner;
+    this.registerAccess(PENDING_ENTITY, (principal, attachment) =>
+      Promise.resolve(attachment.uploadedById === principal.userId),
+    );
+  }
+
+  registerAccess(entity: string, check: AttachmentAccess): void {
+    if (this.access.has(entity)) throw new Error(`Attachment access already registered: ${entity}`);
+    this.access.set(entity, check);
+  }
+
+  /** Bytes the upload route may accept (from settings), for the multipart limit. */
+  async maxBytes(): Promise<number> {
+    return (await this.settings.get('uploads.maxSizeMb')) * 1024 * 1024;
+  }
+
+  /** Store an upload as pending; a module attaches it to its record later. */
+  async upload(source: Readable, rawName: string, uploaderId: string): Promise<FileView> {
+    const fileName = cleanFileName(rawName);
+    const extension = extensionOf(fileName);
+    const allowed = await this.settings.get('uploads.allowedExtensions');
+    const kind = fileKindOf(extension);
+    if (!kind || !allowed.includes(extension)) {
+      source.resume(); // drain the rest of the upload
+      throw new FileTypeError('file_type_not_allowed', 'This file type is not allowed');
+    }
+
+    const stored = await this.storage.put(source, await this.maxBytes());
+    try {
+      if (stored.sizeBytes === 0) throw new FileTypeError('file_empty', 'The file is empty');
+      if (!kind.matches(stored.head)) {
+        throw new FileTypeError('file_type_mismatch', 'The file content does not match its type');
+      }
+      if (this.scanner && !(await this.scanner(() => this.storage.open(stored.key)))) {
+        throw new FileRejectedError();
+      }
+    } catch (error) {
+      await this.storage.remove(stored.key);
+      throw error;
+    }
+
+    const row = await this.repo.create({
+      entity: PENDING_ENTITY,
+      entityId: uploaderId,
+      fileName,
+      contentType: kind.contentType,
+      sizeBytes: stored.sizeBytes,
+      storageKey: stored.key,
+      sha256: stored.sha256,
+      isInline: kind.inline === true,
+      uploadedById: uploaderId,
+    });
+    return toView(row);
+  }
+
+  /** 404 for missing rows and for rows the caller may not see (no existence leak). */
+  async openForDownload(
+    id: string,
+    principal: Principal,
+  ): Promise<{ file: AttachmentRow; stream: Readable }> {
+    const file = await this.repo.findById(id);
+    const check = file ? this.access.get(file.entity) : undefined;
+    if (!file || !check || !(await check(principal, file))) throw new NotFoundError();
+    return { file, stream: this.storage.open(file.storageKey) };
+  }
+
+  /** Remove pending uploads nobody attached within a day (bytes and row). */
+  async cleanupPending(before: Date): Promise<number> {
+    const orphans = await this.repo.findOrphans(PENDING_ENTITY, before);
+    for (const orphan of orphans) {
+      await this.storage.remove(orphan.storageKey);
+      await this.repo.deleteById(orphan.id);
+    }
+    return orphans.length;
+  }
+}
+
+function toView(row: AttachmentRow): FileView {
+  return {
+    id: row.id,
+    fileName: row.fileName,
+    contentType: row.contentType,
+    sizeBytes: row.sizeBytes,
+  };
+}

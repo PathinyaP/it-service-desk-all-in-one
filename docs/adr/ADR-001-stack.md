@@ -46,6 +46,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | argon2 | 0.45.2 | M2. Password hashing (argon2id); native build â€” on the `allowBuilds` list |
 | otplib | 13.6.0 | M2. TOTP (RFC 6238); pure JS (noble/scure) |
 | @fastify/cookie / @fastify/rate-limit | 11.1.5 / 11.3.0 | M2. Session cookie; per-route rate limits |
+| @fastify/multipart | 10.1.9 | M2. Streaming file uploads (busboy); size limit enforced while streaming |
 | UUIDv7 | own code (`packages/db/src/ids.ts`) | ~40 lines, tested; no dependency needed |
 
 Tailwind, shadcn/ui, TanStack, i18next etc. are pinned when their milestone adds them (M2/M3) and added to this table.

@@ -85,7 +85,15 @@ describe('SettingsService', () => {
     expect(await service.get('test.password')).toBe('hunter2');
 
     expect(changes).toEqual([
-      { key: 'test.password', secret: true, oldValue: null, newValue: MASK, actorId: 'admin-1' },
+      {
+        kind: 'set',
+        key: 'test.password',
+        secret: true,
+        oldValue: null,
+        newValue: MASK,
+        actorId: 'admin-1',
+        actorIp: null,
+      },
     ]);
     const view = (await service.list()).find((s) => s.key === 'test.password');
     expect(view).toMatchObject({ value: null, isSet: true, secret: true, isDefault: false });

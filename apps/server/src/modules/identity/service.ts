@@ -109,7 +109,8 @@ export interface AuthServiceOptions {
   mfaBox: SecretBox;
   mailer: PasswordResetMailer;
   appBaseUrl: string;
-  onEvent: (event: AuthEvent) => void;
+  /** Awaited, so the audit row exists before the response is sent. */
+  onEvent: (event: AuthEvent) => void | Promise<void>;
   now?: () => Date;
 }
 
@@ -124,7 +125,7 @@ export class AuthService {
   private readonly mfaBox: SecretBox;
   private readonly mailer: PasswordResetMailer;
   private readonly appBaseUrl: string;
-  private readonly emit: (event: AuthEvent) => void;
+  private readonly emit: (event: AuthEvent) => void | Promise<void>;
   private readonly now: () => Date;
 
   constructor(options: AuthServiceOptions) {
@@ -147,12 +148,17 @@ export class AuthService {
     const user = await this.repo.findUserByEmail(input.email);
     if (!user?.passwordHash || !user.isActive) {
       await burnPasswordCheck(input.password);
-      this.emit({ type: 'login.failed', userId: user?.id ?? null, ip: meta.ip, reason: 'unknown' });
+      await this.emit({
+        type: 'login.failed',
+        userId: user?.id ?? null,
+        ip: meta.ip,
+        reason: 'unknown',
+      });
       throw new InvalidCredentialsError();
     }
     if (user.lockedUntil && user.lockedUntil > now) {
       await burnPasswordCheck(input.password);
-      this.emit({ type: 'login.failed', userId: user.id, ip: meta.ip, reason: 'locked' });
+      await this.emit({ type: 'login.failed', userId: user.id, ip: meta.ip, reason: 'locked' });
       throw new InvalidCredentialsError();
     }
     if (!(await verifyPassword(user.passwordHash, input.password))) {
@@ -172,7 +178,7 @@ export class AuthService {
       rememberMe: input.rememberMe,
       meta,
     });
-    if (!mfaNeeded) this.emit({ type: 'login.succeeded', userId: user.id, ip: meta.ip });
+    if (!mfaNeeded) await this.emit({ type: 'login.succeeded', userId: user.id, ip: meta.ip });
     return { ...created, user: { ...user, failedLogins: 0, lockedUntil: null } };
   }
 
@@ -198,12 +204,12 @@ export class AuthService {
 
   async logout(ctx: AuthContext, meta: RequestMeta): Promise<void> {
     await this.repo.revokeSession(ctx.session.id, this.now());
-    this.emit({ type: 'logout', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'logout', userId: ctx.user.id, ip: meta.ip });
   }
 
   async logoutEverywhere(ctx: AuthContext, meta: RequestMeta): Promise<void> {
     await this.repo.revokeUserSessions(ctx.user.id, this.now());
-    this.emit({ type: 'logout.all', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'logout.all', userId: ctx.user.id, ip: meta.ip });
   }
 
   // --- MFA ---
@@ -226,10 +232,10 @@ export class AuthService {
       throw new InvalidMfaCodeError();
     }
     if (method === 'recovery') {
-      this.emit({ type: 'mfa.recovery_code_used', userId: ctx.user.id, ip: meta.ip });
+      await this.emit({ type: 'mfa.recovery_code_used', userId: ctx.user.id, ip: meta.ip });
     }
-    this.emit({ type: 'mfa.verified', userId: ctx.user.id, ip: meta.ip });
-    this.emit({ type: 'login.succeeded', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'mfa.verified', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'login.succeeded', userId: ctx.user.id, ip: meta.ip });
     return this.rotate(ctx, meta);
   }
 
@@ -269,7 +275,7 @@ export class AuthService {
 
     const codes = Array.from({ length: RECOVERY_CODE_COUNT }, () => newRecoveryCode());
     await this.repo.confirmMfa(ctx.user.id, pending.id, step, codes.map(hashToken), now);
-    this.emit({ type: 'mfa.enabled', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'mfa.enabled', userId: ctx.user.id, ip: meta.ip });
     // A new factor is a privilege change: new token; other sessions keep their own state.
     const next = await this.rotate({ ...ctx, mfaEnrolled: true }, meta);
     return { codes, ctx: next };
@@ -284,7 +290,7 @@ export class AuthService {
     const now = this.now();
     await this.repo.disableMfa(ctx.user.id, now);
     await this.repo.revokeUserSessions(ctx.user.id, now, ctx.session.id);
-    this.emit({ type: 'mfa.disabled', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'mfa.disabled', userId: ctx.user.id, ip: meta.ip });
   }
 
   async regenerateRecoveryCodes(
@@ -297,7 +303,7 @@ export class AuthService {
     await this.requirePassword(ctx.user, password);
     const codes = Array.from({ length: RECOVERY_CODE_COUNT }, () => newRecoveryCode());
     await this.repo.replaceRecoveryCodes(ctx.user.id, codes.map(hashToken), this.now());
-    this.emit({ type: 'mfa.recovery_codes_regenerated', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'mfa.recovery_codes_regenerated', userId: ctx.user.id, ip: meta.ip });
     return codes;
   }
 
@@ -316,7 +322,7 @@ export class AuthService {
     await this.repo.setPasswordHash(ctx.user.id, await hashPassword(next));
     await this.repo.revokeUserSessions(ctx.user.id, now, ctx.session.id);
     await this.repo.invalidateResetTokens(ctx.user.id, now);
-    this.emit({ type: 'password.changed', userId: ctx.user.id, ip: meta.ip });
+    await this.emit({ type: 'password.changed', userId: ctx.user.id, ip: meta.ip });
   }
 
   /**
@@ -335,7 +341,7 @@ export class AuthService {
       new Date(now.getTime() + RESET_TOKEN_MINUTES * 60_000),
       meta.ip,
     );
-    this.emit({ type: 'password.reset_requested', userId: user.id, ip: meta.ip });
+    await this.emit({ type: 'password.reset_requested', userId: user.id, ip: meta.ip });
     const mail = {
       to: user.email,
       displayName: user.displayName,
@@ -362,7 +368,7 @@ export class AuthService {
     await this.repo.setPasswordHash(user.id, await hashPassword(newPassword));
     await this.repo.revokeUserSessions(user.id, now);
     await this.repo.invalidateResetTokens(user.id, now);
-    this.emit({ type: 'password.reset', userId: user.id, ip: meta.ip });
+    await this.emit({ type: 'password.reset', userId: user.id, ip: meta.ip });
   }
 
   // --- helpers ---
@@ -423,11 +429,11 @@ export class AuthService {
     type: 'login.failed' | 'mfa.failed',
   ): Promise<boolean> {
     const failures = await this.repo.recordFailedLogin(userId);
-    this.emit({ type, userId, ip, reason: 'bad_secret' });
+    await this.emit({ type, userId, ip, reason: 'bad_secret' });
     if (failures < (await this.settings.get('security.lockout.maxFailures'))) return false;
     const minutes = await this.settings.get('security.lockout.minutes');
     await this.repo.lockUser(userId, new Date(this.now().getTime() + minutes * 60_000));
-    this.emit({ type: 'account.locked', userId, ip });
+    await this.emit({ type: 'account.locked', userId, ip });
     return true;
   }
 

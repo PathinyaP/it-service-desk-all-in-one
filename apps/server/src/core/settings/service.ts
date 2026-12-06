@@ -30,12 +30,14 @@ export class InvalidSettingError extends AppError {
 }
 
 export interface SettingChange {
+  kind: 'set' | 'reset';
   key: string;
   secret: boolean;
   /** Secrets are `MASK` (or null when unset); never the real value. */
   oldValue: unknown;
   newValue: unknown;
   actorId: string | null;
+  actorIp: string | null;
 }
 
 export type SettingChangeListener = (change: SettingChange) => void | Promise<void>;
@@ -95,6 +97,7 @@ export class SettingsService<R extends SettingsRegistry = AppSettings> {
     key: K,
     value: SettingValue<K, R>,
     actorId: string | null,
+    actorIp: string | null = null,
   ): Promise<void> {
     const definition = this.definition(key);
     const parsed = definition.schema.safeParse(value);
@@ -120,16 +123,22 @@ export class SettingsService<R extends SettingsRegistry = AppSettings> {
     });
     cache.set(key, toCached(row, parsed.data));
     await this.emit({
+      kind: 'set',
       key,
       secret: definition.secret,
       oldValue: this.shown(key, before),
       newValue: definition.secret ? MASK : parsed.data,
       actorId,
+      actorIp,
     });
   }
 
   /** Remove the stored value so the default applies again. */
-  async reset(key: SettingKey<R>, actorId: string | null): Promise<void> {
+  async reset(
+    key: SettingKey<R>,
+    actorId: string | null,
+    actorIp: string | null = null,
+  ): Promise<void> {
     const definition = this.definition(key);
     const cache = await this.load();
     const before = cache.get(key);
@@ -137,11 +146,13 @@ export class SettingsService<R extends SettingsRegistry = AppSettings> {
     await this.store.remove(key);
     cache.delete(key);
     await this.emit({
+      kind: 'reset',
       key,
       secret: definition.secret,
       oldValue: this.shown(key, before),
       newValue: definition.secret ? null : definition.default,
       actorId,
+      actorIp,
     });
   }
 

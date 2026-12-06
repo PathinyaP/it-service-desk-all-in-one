@@ -1,5 +1,5 @@
 // Boot order (docs/02-architecture.md): config → db → plugins → modules → jobs → listen.
-// Modules and jobs arrive in later milestones. Migrations are applied by `pnpm db:migrate`
+// Migrations are applied by `pnpm db:migrate`
 // (the Docker image runs it before start), not here.
 import { createDatabase, urlMatchesProvider } from '@itdesk/db';
 import { buildApp } from './app.ts';
@@ -42,6 +42,9 @@ async function main(): Promise<void> {
   process.once('SIGTERM', shutdown);
 
   await app.listen({ host: config.HOST, port: config.PORT });
+  // Jobs start after the server is up; onClose stops them before the DB disconnects.
+  app.services?.jobs.start();
+  app.services?.scheduler.start();
 }
 
 await main();

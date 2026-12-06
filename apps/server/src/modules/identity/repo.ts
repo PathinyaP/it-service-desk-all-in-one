@@ -149,6 +149,16 @@ export class IdentityRepository extends BaseRepository {
     });
   }
 
+  /** Housekeeping: sessions and reset links that ended before `before` are no longer needed. */
+  async deleteEndedSessionsAndTokens(before: Date): Promise<number> {
+    const sessions = await this.db.session.deleteMany({
+      where: { OR: [{ expiresAt: { lt: before } }, { revokedAt: { lt: before } }] },
+    });
+    const tokens = await this.db.passwordResetToken.deleteMany({
+      where: { expiresAt: { lt: before } },
+    });
+    return sessions.count + tokens.count;
+  }
   // --- MFA ---
 
   findConfirmedMfa(userId: string): Promise<MfaSecretRow | null> {

@@ -7,6 +7,35 @@ versions follow [SemVer](https://semver.org/).
 
 ### M2 — Core platform (in progress)
 
+#### Audit log, event bus, jobs, files (2026-12-06)
+- Event bus (`core/events`): typed `DomainEvents`, handlers awaited in order, a failing handler is logged
+  and does not stop the others. Settings changes (`settings.changed`) and auth events (`auth.event`)
+  are published on it.
+- Audit log (`modules/audit`): append-only `AuditLog` rows for settings changes (old/new value, secrets
+  masked) and all auth events (login success/failure, lockout, MFA, password, logout); secret-looking
+  keys in `details` are masked again before storing. `GET /api/v1/audit-log` (`auditlog.read`) with
+  date/actor/action-prefix/entity filters and cursor paging.
+- Settings API: `GET /api/v1/settings` (secrets masked), `PUT` / `DELETE /api/v1/settings/:key`. The key
+  area decides the permission: `general.*` / `branding.*` need `settings.write`; `security.*`,
+  `uploads.*` and any other area need `settings.security.write`.
+- Job queue in the DB (ADR-003, `core/jobs`): typed job types, portable atomic claim (no two workers
+  run the same job), 5-minute lease with reclaim, back-off 30 s … 1 h, `DEAD` after `maxAttempts`,
+  `PermanentJobError`. Scheduler for recurring jobs (no duplicate while one is pending). Built-in
+  cleanups: finished jobs (daily), ended sessions/tokens (hourly), unattached uploads (6-hourly).
+- Files (`modules/files`): local storage under random keys, `POST /api/v1/files` (multipart, field
+  `file`) and `GET /api/v1/files/:id`. Allowed-extension list and size limit from settings, magic-byte
+  check against the extension, optional virus-scanner hook, Thai/Japanese file names kept,
+  `Content-Disposition` with `filename*`, sandboxed CSP, `no-store`. Uploads stay private to the
+  uploader until a module attaches them; access per entity is registered by the owning module.
+- New dependency: `@fastify/multipart` 10.1.9 (ADR-001).
+- Tests: event bus, masking, file types; DB tests for settings API permissions, audit filters/paging,
+  upload/download/limits/cleanup and the job queue (on all three databases in CI).
+
+**Decisions made inside the design (Claude Code):**
+- Download access is deny-by-default; a file without a registered resolver answers 404.
+- Text files (`txt`, `log`, `csv`, `eml`) pass the content check when the first 512 bytes hold no NUL byte.
+- Only images are served inline; PDFs and everything else download as attachments.
+- `DEAD` jobs are kept until an admin deals with them (admin UI in a later milestone).
 #### RBAC (2026-12-06)
 - 49 permission constants in `packages/shared/src/permissions.ts` (tickets, approvals, KB, assets, reports,
   people/org, settings areas, API tokens, data export, audit log, IT-audit permissions from docs/11 §5) and

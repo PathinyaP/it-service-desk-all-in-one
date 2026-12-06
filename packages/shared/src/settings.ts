@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Permission } from './permissions.ts';
 
 /**
  * Settings registry: every business setting the app knows, with its Zod schema and default.
@@ -103,3 +104,20 @@ export const settingViewSchema = z.object({
   updatedBy: z.string().nullable(),
 });
 export type SettingView = z.infer<typeof settingViewSchema>;
+
+/**
+ * Permission needed to change a setting, by the key's area. Upload limits are security settings
+ * (FR-ADM-10). New areas must be added here; unknown areas fall back to the strictest.
+ */
+const AREA_WRITE_PERMISSION: Readonly<Record<string, Permission>> = {
+  general: 'settings.write',
+  branding: 'settings.write',
+  security: 'settings.security.write',
+  uploads: 'settings.security.write',
+};
+
+export function settingWritePermission(key: string): Permission {
+  return AREA_WRITE_PERMISSION[key.split('.')[0] ?? ''] ?? 'settings.security.write';
+}
+
+export const settingUpdateRequestSchema = z.object({ value: z.unknown() });
