@@ -28,7 +28,8 @@
     "db:migrate": "pnpm --filter @itdesk/db migrate",
     "db:migrate:dev": "pnpm --filter @itdesk/db migrate:dev",
     "db:migrate:status": "pnpm --filter @itdesk/db migrate:status",
-    "db:seed": "pnpm --filter @itdesk/db seed"
+    "db:seed": "pnpm --filter @itdesk/db seed",
+    "i18n:check": "node apps/server/scripts/i18n-check.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

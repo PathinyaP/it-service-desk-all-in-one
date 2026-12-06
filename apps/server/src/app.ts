@@ -5,13 +5,22 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import sensible from '@fastify/sensible';
 import { pingDatabase, type Database } from '@itdesk/db';
-import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import { parseAcceptLanguage, SOURCE_LOCALE } from '@itdesk/shared';
+import Fastify, {
+  type FastifyBaseLogger,
+  type FastifyInstance,
+  type FastifyRequest,
+} from 'fastify';
 import packageJson from '../package.json' with { type: 'json' };
 import type { AppConfig } from './config/env.ts';
 import { createSecretBox, deriveKey } from './core/crypto/secret-box.ts';
 import { AppError, registerErrorHandling } from './core/errors.ts';
 import { EventBus } from './core/events/bus.ts';
 import { registerHealthRoutes, type ReadinessCheck } from './core/health/routes.ts';
+import { EmailRenderer } from './core/i18n/email.ts';
+import { DEFAULT_LOCALES_PATH, loadLocaleFiles } from './core/i18n/files.ts';
+import { I18nRepository } from './core/i18n/repo.ts';
+import { I18nService } from './core/i18n/service.ts';
 import { storageReadinessCheck } from './core/health/storage-check.ts';
 import { registerCoreJobs } from './core/jobs/core-jobs.ts';
 import { JobRepository } from './core/jobs/repo.ts';
@@ -64,6 +73,8 @@ export interface AppServices {
   auth: AuthService;
   audit: AuditService;
   files: FileService;
+  /** Subject, text and HTML of built-in emails in the recipient's language. */
+  email: EmailRenderer;
   /** Started by main.ts (not in tests, which call `jobs.runOnce()`). */
   jobs: JobRunner;
   scheduler: Scheduler;
@@ -72,6 +83,9 @@ export interface AppServices {
 declare module 'fastify' {
   interface FastifyInstance {
     services: AppServices | null;
+    i18n: I18nService;
+    /** The caller's language: user preference → Accept-Language → org default → en. */
+    localeOf(request: FastifyRequest): Promise<string>;
   }
 }
 
@@ -110,12 +124,25 @@ export async function buildApp(
         retryAfterSeconds: Math.ceil(context.ttl / 1000),
       }),
   });
-  registerErrorHandling(app);
+  // Broken locale files stop the start-up with the file name (like a bad config).
+  const i18n = await I18nService.create(
+    loadLocaleFiles(config.LOCALES_PATH ?? DEFAULT_LOCALES_PATH),
+  );
+  app.decorate('i18n', i18n);
+  app.decorate('localeOf', async (request: FastifyRequest) =>
+    i18n.resolve(
+      [request.auth?.user.locale, ...parseAcceptLanguage(request.headers['accept-language'])],
+      await orgDefaultLocale(app),
+    ),
+  );
+  registerErrorHandling(app, async (request, code) =>
+    i18n.t(await app.localeOf(request), `errors:${code}`),
+  );
 
   const { database } = options;
   app.decorate('services', null);
   if (database) {
-    app.services = registerModules(app, config, database, options);
+    app.services = await registerModules(app, config, database, i18n, options);
     // Registered last so it runs after the job runner has stopped (onClose hooks run in order).
     app.addHook('onClose', () => database.disconnect());
   }
@@ -134,12 +161,24 @@ export async function buildApp(
   return app;
 }
 
-function registerModules(
+/** Organisation default language from settings; English without a database or on error. */
+async function orgDefaultLocale(app: FastifyInstance): Promise<string> {
+  const settings = app.services?.settings;
+  if (!settings) return SOURCE_LOCALE;
+  try {
+    return await settings.get('general.defaultLocale');
+  } catch {
+    return SOURCE_LOCALE;
+  }
+}
+
+async function registerModules(
   app: FastifyInstance,
   config: AppConfig,
   database: Database,
+  i18n: I18nService,
   options: BuildAppOptions,
-): AppServices {
+): Promise<AppServices> {
   const bus = new EventBus(app.log);
   const settings = new SettingsService({
     store: new SettingsRepository(database),
@@ -147,6 +186,13 @@ function registerModules(
     logger: app.log,
   });
   settings.onChange((change) => bus.emit('settings.changed', change));
+
+  await i18n.loadFromDatabase(new I18nRepository(database));
+  const email = new EmailRenderer({
+    i18n,
+    orgName: () => settings.get('general.orgName'),
+    orgDefaultLocale: () => settings.get('general.defaultLocale'),
+  });
 
   const audit = new AuditService(new AuditRepository(database));
   subscribeAudit(bus, audit);
@@ -193,8 +239,9 @@ function registerModules(
   registerSettingsRoutes(app, settings);
   registerAuditRoutes(app, audit);
   registerFileRoutes(app, files);
-  return { bus, settings, auth, audit, files, jobs, scheduler };
+  return { bus, settings, auth, audit, files, email, jobs, scheduler };
 }
+
 function emailNotConfigured(log: FastifyBaseLogger): PasswordResetMailer {
   return () => {
     // Never log the link: it is a credential.

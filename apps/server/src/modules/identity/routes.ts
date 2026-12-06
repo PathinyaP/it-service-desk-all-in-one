@@ -46,7 +46,9 @@ export function requireAuth(
 ): AuthContext {
   const ctx = request.auth;
   if (!ctx) throw new UnauthenticatedError();
-  if (!allowed.includes(ctx.status)) throw new ForbiddenError(ctx.status, 'Finish signing in');
+  if (!allowed.includes(ctx.status)) {
+    throw new ForbiddenError(ctx.status === 'ok' ? 'forbidden' : ctx.status, 'Finish signing in');
+  }
   return ctx;
 }
 

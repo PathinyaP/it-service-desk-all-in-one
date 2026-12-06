@@ -50,7 +50,8 @@ pnpm i18n:check
 
 ## Style
 - TypeScript strict, ESM, named exports, no default exports except React route files if the router needs them.
-- Errors: throw typed `AppError` subclasses; HTTP layer maps to RFC 9457 problem+json.
+- Errors: throw typed `AppError` subclasses; HTTP layer maps to RFC 9457 problem+json. A new error code goes into `ERROR_CODES` (`packages/shared/src/errors.ts`) **and** `locales/en/errors.json` (`pnpm i18n:check` fails otherwise).
+- Translation keys in code are full literals `'ns:key'` (e.g. `t('email:passwordReset.subject')`) so `pnpm i18n:check` can find them.
 - Tests next to code (`*.test.ts`); integration tests in `apps/server/test`.
 - Conventional Commits (`feat(tickets): …`, `fix(sla): …`).
 

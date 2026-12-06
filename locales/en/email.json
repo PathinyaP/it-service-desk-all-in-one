@@ -1,0 +1,15 @@
+{
+  "layout": {
+    "footer": "This email was sent by {{orgName}}.",
+    "doNotReply": "Please do not reply to this automatic message.",
+    "linkFallback": "If the button does not work, copy this link into your browser:"
+  },
+  "passwordReset": {
+    "subject": "Reset your {{orgName}} password",
+    "greeting": "Hello {{name}},",
+    "intro": "We received a request to reset the password of your account.",
+    "action": "Reset password",
+    "expiry": "The link works for {{minutes}} minutes and only once.",
+    "ignore": "If you did not ask for this, you can ignore this email. Your password stays the same."
+  }
+}

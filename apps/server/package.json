@@ -22,6 +22,7 @@
     "@itdesk/shared": "workspace:*",
     "argon2": "0.45.2",
     "fastify": "5.12.8",
+    "i18next": "27.2.11",
     "otplib": "13.6.0",
     "pino": "10.4.0",
     "zod": "4.6.7"

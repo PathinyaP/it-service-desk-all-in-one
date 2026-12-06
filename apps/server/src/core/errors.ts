@@ -1,17 +1,18 @@
-import type { FastifyError, FastifyInstance } from 'fastify';
+import { isErrorCode, type ErrorCode } from '@itdesk/shared';
+import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
 
 /** Base for all expected application errors. The HTTP layer maps it to RFC 9457 problem+json. */
 export class AppError extends Error {
   override readonly name: string = 'AppError';
   readonly status: number;
-  /** Stable machine-readable code, also used as the i18n key suffix on the client. */
-  readonly code: string;
+  /** Stable machine-readable code (`ERROR_CODES`); `errors:<code>` in the locale files. */
+  readonly code: ErrorCode;
   /** RFC 9457 extension members (e.g. which password rules failed). Never secrets. */
   readonly extensions: Readonly<Record<string, unknown>> | undefined;
 
   constructor(
     status: number,
-    code: string,
+    code: ErrorCode,
     message: string,
     extensions?: Readonly<Record<string, unknown>>,
   ) {
@@ -73,10 +74,40 @@ function problemFor(error: FastifyError | AppError, url: string): ProblemDetails
   };
 }
 
-export function registerErrorHandling(app: FastifyInstance): void {
-  app.setErrorHandler<FastifyError | AppError>((error, request, reply) => {
+/** The `errors:<code>` text in the caller's language, or undefined to keep the English message. */
+export type ErrorTitleTranslator = (
+  request: FastifyRequest,
+  code: ErrorCode,
+) => Promise<string | undefined>;
+
+/**
+ * problem+json for every error. With a translator, `title` is in the caller's language
+ * (`errors:<code>`; plugin errors without a known code use `client_error`) and, for 4xx, the
+ * original English message moves to `detail`. 5xx never show details.
+ */
+export function registerErrorHandling(
+  app: FastifyInstance,
+  translate?: ErrorTitleTranslator,
+): void {
+  app.setErrorHandler<FastifyError | AppError>(async (error, request, reply) => {
     const problem = problemFor(error, request.url);
     if (problem.status >= 500) request.log.error({ err: error }, 'unhandled error');
+    if (translate) {
+      const code: ErrorCode = isErrorCode(problem.code)
+        ? problem.code
+        : problem.status >= 500
+          ? 'internal_error'
+          : 'client_error';
+      try {
+        const title = await translate(request, code);
+        if (title) {
+          if (problem.status < 500 && title !== problem.title) problem.detail = problem.title;
+          problem.title = title;
+        }
+      } catch (translateError) {
+        request.log.warn({ err: translateError }, 'could not translate an error title');
+      }
+    }
     return reply.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(problem);
   });
 }
@@ -103,7 +134,7 @@ export class UnauthenticatedError extends AppError {
 
 export class ForbiddenError extends AppError {
   override readonly name = 'ForbiddenError';
-  constructor(code = 'forbidden', message = 'Not allowed') {
+  constructor(code: ErrorCode = 'forbidden', message = 'Not allowed') {
     super(403, code, message);
   }
 }

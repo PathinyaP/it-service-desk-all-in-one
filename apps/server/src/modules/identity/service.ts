@@ -1,4 +1,4 @@
-import type { LOGIN_STATUSES } from '@itdesk/shared';
+import type { ErrorCode, LOGIN_STATUSES } from '@itdesk/shared';
 import type { SecretBox } from '../../core/crypto/secret-box.ts';
 import { AppError, ForbiddenError } from '../../core/errors.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
@@ -47,7 +47,7 @@ export class InvalidResetTokenError extends AppError {
 
 export class MfaStateError extends AppError {
   override readonly name = 'MfaStateError';
-  constructor(code: string, message: string) {
+  constructor(code: ErrorCode, message: string) {
     super(409, code, message);
   }
 }
@@ -465,7 +465,9 @@ export class AuthService {
   }
 
   private requireStatus(ctx: AuthContext, allowed: LoginStatus[]): void {
-    if (!allowed.includes(ctx.status)) throw new ForbiddenError(ctx.status, 'Finish signing in');
+    if (!allowed.includes(ctx.status)) {
+      throw new ForbiddenError(ctx.status === 'ok' ? 'forbidden' : ctx.status, 'Finish signing in');
+    }
   }
 }
 

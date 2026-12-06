@@ -21,6 +21,8 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   // Optional: where the built SPA lives. Defaults to apps/web/dist.
   WEB_DIST_PATH: z.string().min(1).optional(),
+  // Optional: translation files. Defaults to locales/ at the repository root.
+  LOCALES_PATH: z.string().min(1).optional(),
 });
 
 export type AppConfig = Readonly<z.infer<typeof envSchema>>;

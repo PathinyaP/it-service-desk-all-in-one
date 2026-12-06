@@ -7,6 +7,35 @@ versions follow [SemVer](https://semver.org/).
 
 ### M2 — Core platform (in progress)
 
+#### Server i18n, email templates, i18n:check (2026-12-06)
+- `core/i18n`: i18next loads `locales/<lang>/*.json` (+ `_meta.json`) at start-up, then enabled
+  `Language` rows and admin `UiMessage` overrides from the DB. Missing keys fall back to English.
+  New optional env `LOCALES_PATH`.
+- Request language: user preference → `Accept-Language` → `general.defaultLocale` → `en`
+  (`app.localeOf(request)`).
+- API errors: problem+json `title` is now in the caller's language (`errors:<code>`); for 4xx the
+  English message moves to `detail`. All error codes are listed in `ERROR_CODES`
+  (`packages/shared/src/errors.ts`) and `AppError` only accepts those; `locales/en/errors.json` has a
+  text for each.
+- Email: `EmailRenderer` (`services.email`) renders built-in emails (password reset first) as
+  subject + text + HTML in the recipient's language with a shared layout; all values HTML-escaped,
+  action links must be http(s). Texts in `locales/en/email.json`.
+- `pnpm i18n:check` (also in CI): fails on broken files, keys used in code but missing in English,
+  `errors.json` out of step with `ERROR_CODES`, different `{{variables}}` in a translation; warns on
+  untranslated, stale or unused keys.
+- Shared helpers (`packages/shared/src/i18n.ts`): catalogue flatten/compare, plural bases,
+  `Accept-Language` parsing, locale matching.
+- New dependency: `i18next` 27.2.11 (ADR-001).
+- Tests: shared helpers, service (fallback, plurals, DB overrides, RTL), email (escaping, Thai,
+  fallback, link scheme), the check script, and error titles over HTTP with a Thai language in the DB.
+
+**Decisions made inside the design (Claude Code):**
+- Error `title` is translated on the server as well as by code on the client, so API users and
+  logs get readable text; `code` stays the stable contract.
+- `i18n:check` treats untranslated and unused keys as warnings, not failures (missing text falls
+  back to English; V1 ships English only).
+- The password-reset mail still only logs a warning until the email channel arrives (M10); the
+  rendered template is ready for it.
 #### Audit log, event bus, jobs, files (2026-12-06)
 - Event bus (`core/events`): typed `DomainEvents`, handlers awaited in order, a failing handler is logged
   and does not stop the others. Settings changes (`settings.changed`) and auth events (`auth.event`)
