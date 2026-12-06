@@ -1,8 +1,7 @@
-import { join } from 'node:path';
 import { createDatabase } from '@itdesk/db';
 import { healthResponseSchema, readyResponseSchema } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, inject, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { testConfig } from './helpers.ts';
 
@@ -60,13 +59,8 @@ describe('health endpoints', () => {
 
 describe('database readiness', () => {
   it('GET /ready pings the configured database', async () => {
-    const config = testConfig();
-    const dbUrl =
-      config.DATABASE_PROVIDER === 'sqlite'
-        ? `file:${join(config.FILE_STORAGE_PATH, '..', 'ready.db').replaceAll('\\', '/')}`
-        : config.DATABASE_URL;
-    const database = await createDatabase({ provider: config.DATABASE_PROVIDER, url: dbUrl });
-    app = await buildApp(config, { database });
+    const database = await createDatabase({ provider: inject('dbProvider'), url: inject('dbUrl') });
+    app = await buildApp(testConfig(), { database });
     const res = await app.inject({ method: 'GET', url: '/ready' });
     expect(res.statusCode).toBe(200);
     expect(readyResponseSchema.parse(res.json()).checks.database).toEqual({ status: 'ok' });

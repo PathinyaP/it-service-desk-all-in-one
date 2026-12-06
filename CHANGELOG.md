@@ -5,6 +5,26 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### M2 — Core platform (in progress)
+
+#### Settings service (2026-12-06)
+- Settings registry `SETTINGS` in `packages/shared/src/settings.ts`: key → Zod schema, default, `secret` flag.
+  V1 keys: org name, default locale, time zone, brand colours, security policy (password length, lockout,
+  idle timeouts, MFA-required roles — "Standard" profile defaults from docs/06), upload size/types.
+- `SettingsService` (`apps/server/src/core/settings/`): typed `get` (default when unset), validated `set`
+  (same value = no-op), `reset`, masked `list()` for APIs, `onChange` events (old/new value, secrets as
+  `********`), in-memory cache loaded once and updated on write.
+- `core/crypto/secret-box.ts`: AES-256-GCM, key from `APP_SECRET` via HKDF-SHA256 per purpose, setting key as
+  associated data (a ciphertext moved to another key fails), versioned `v1.` envelope.
+- `@itdesk/db/testing` → `setupTestDatabase()`; the server tests now share one migrated test database
+  (SQLite temp file locally, CI containers per provider), so server integration tests run on all three DBs.
+
+**Decisions made inside the design (Claude Code):**
+- A stored secret that cannot be decrypted (changed `APP_SECRET`) makes `get()` throw `SecretDecryptError`
+  instead of silently using the default; `list()` still shows it as set; saving it again repairs it.
+- A stored value that no longer fits its schema falls back to the default with a warning (no crash at boot).
+- No settings HTTP routes yet: they need RBAC (next tasks) and come with the admin UI.
+
 ### M1 — Database foundation (2026-12-06)
 - Prisma **7.10.1** (pinned) with driver adapters for SQLite (`better-sqlite3`), SQL Server (`mssql`) and PostgreSQL (`pg`).
 - All V1 models in `packages/db/prisma/models/*.prisma` (identity, rbac/org, tickets, catalogue/approvals,

@@ -24,7 +24,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [x] Integration test suite runs on all three DBs. _(CI run 47602334836: SQLite, SQL Server 2022, PostgreSQL 17 green.)_
 
 ## M2 — Core platform (2–3 days)
-- [ ] Settings service (typed registry, cache, encryption for secrets, change events).
+- [x] Settings service (typed registry, cache, encryption for secrets, change events). _(Audit-log subscription is wired when the audit service lands.)_
 - [ ] Auth: local login, argon2id, sessions, CSRF, lockout, rate limits, password reset, TOTP + recovery codes.
 - [ ] RBAC: permission constants, roles seed, route guards, scope helpers + allow/deny tests.
 - [ ] Audit log service. Event bus. Job runner + scheduler. File storage (local) + upload/download routes.

@@ -1,0 +1,105 @@
+import { z } from 'zod';
+
+/**
+ * Settings registry: every business setting the app knows, with its Zod schema and default.
+ * Values live in the DB `Setting` table (JSON text); a key without a row uses its default.
+ * Bootstrap config (DB URL, APP_SECRET, port) stays in `.env` — never here (docs/02 §8).
+ *
+ * `secret: true` → stored encrypted (AES-256-GCM) and never returned by APIs (masked).
+ * Add a key here, then read it with `settings.get(key)` on the server. The admin UI (M3+) renders
+ * forms from the same definitions.
+ */
+export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
+  readonly schema: S;
+  readonly default: z.infer<S>;
+  readonly secret: boolean;
+}
+
+/** Keys are `area.name` (lowercase, dots, camelCase segments). */
+export const SETTING_KEY_PATTERN = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
+
+export type SettingsRegistry = Readonly<Record<string, SettingDefinition>>;
+
+export function defineSetting<S extends z.ZodType>(
+  schema: S,
+  defaultValue: z.infer<S>,
+  options: { secret?: boolean } = {},
+): SettingDefinition<S> {
+  return { schema, default: defaultValue, secret: options.secret ?? false };
+}
+
+const shortText = (max = 200) => z.string().trim().max(max);
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a #RRGGBB colour');
+
+/**
+ * V1 settings. Security defaults are the "Standard" profile in docs/06-security.md §1; the
+ * profile switch (M12) only changes these values.
+ */
+export const SETTINGS = {
+  'general.orgName': defineSetting(shortText().min(1), 'IT Desk'),
+  'general.defaultLocale': defineSetting(z.string().min(2).max(35), 'en'),
+  'general.timeZone': defineSetting(z.string().min(1).max(64), 'Asia/Bangkok'),
+
+  'branding.primaryColor': defineSetting(hexColor, '#2563eb'),
+  'branding.accentColor': defineSetting(hexColor, '#f59e0b'),
+
+  'security.password.minLength': defineSetting(z.number().int().min(8).max(128), 12),
+  'security.lockout.maxFailures': defineSetting(z.number().int().min(3).max(100), 10),
+  'security.lockout.minutes': defineSetting(z.number().int().min(1).max(1440), 15),
+  'security.session.agentIdleMinutes': defineSetting(z.number().int().min(5).max(43_200), 480),
+  'security.session.portalIdleMinutes': defineSetting(z.number().int().min(5).max(129_600), 43_200),
+  /** Role keys whose members must enrol TOTP. */
+  'security.mfa.requiredRoles': defineSetting(z.array(z.string().min(1).max(64)).max(50), [
+    'admin',
+  ]),
+
+  'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
+  'uploads.allowedExtensions': defineSetting(
+    z
+      .array(
+        z
+          .string()
+          .regex(/^[a-z0-9]{1,10}$/)
+          .max(10),
+      )
+      .max(200),
+    [
+      'png',
+      'jpg',
+      'jpeg',
+      'gif',
+      'webp',
+      'pdf',
+      'txt',
+      'csv',
+      'log',
+      'docx',
+      'xlsx',
+      'pptx',
+      'zip',
+      'eml',
+      'msg',
+    ],
+  ),
+} as const satisfies SettingsRegistry;
+
+export type AppSettings = typeof SETTINGS;
+export type SettingKey<R extends SettingsRegistry = AppSettings> = Extract<keyof R, string>;
+export type SettingValue<
+  K extends SettingKey<R>,
+  R extends SettingsRegistry = AppSettings,
+> = z.infer<R[K]['schema']>;
+
+/** What APIs return for a setting: secrets never leave the server, only whether one is set. */
+export const settingViewSchema = z.object({
+  key: z.string(),
+  secret: z.boolean(),
+  isDefault: z.boolean(),
+  /** `null` for secrets. */
+  value: z.unknown(),
+  /** Secrets only: a value is stored. */
+  isSet: z.boolean().optional(),
+  updatedAt: z.iso.datetime().nullable(),
+  updatedBy: z.string().nullable(),
+});
+export type SettingView = z.infer<typeof settingViewSchema>;

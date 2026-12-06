@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Prisma 7 models, per-provider schemas and migrations, client factory, repository base",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "generate": "node scripts/generate.ts",
