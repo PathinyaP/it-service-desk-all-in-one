@@ -1,0 +1,105 @@
+// Modules: rbac (roles, permissions) and org (departments, locations, teams).
+
+model Role {
+  id          String    @id
+  key         String    @unique // e.g. "admin", "agent", "auditor"
+  name        String
+  description String?   // @long
+  isSystem    Boolean   @default(false) // seeded roles cannot be deleted
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+/// Permission keys are code constants (packages/shared); this table mirrors them for the admin UI.
+model Permission {
+  key         String @id // e.g. "ticket.read.all"
+  module      String
+  description String?
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId        String
+  permissionKey String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionKey], references: [key])
+
+  @@id([roleId, permissionKey])
+  @@index([permissionKey])
+}
+
+model UserRole {
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model Department {
+  id        String    @id
+  name      String
+  code      String?
+  parentId  String?
+  managerId String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  parent   Department?  @relation("DepartmentTree", fields: [parentId], references: [id])
+  children Department[] @relation("DepartmentTree")
+  users    User[]
+
+  @@index([parentId])
+}
+
+model Location {
+  id         String    @id
+  name       String
+  code       String?
+  address    String?   // @long
+  timeZone   String    @default("Asia/Bangkok")
+  calendarId String? // business calendar for SLA (module sla)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  users User[]
+}
+
+model Team {
+  id          String    @id
+  name        String
+  email       String?
+  description String?   // @long
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  members TeamMember[]
+  tickets Ticket[]
+}
+
+model TeamMember {
+  teamId    String
+  userId    String
+  isLead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([teamId, userId])
+  @@index([userId])
+}

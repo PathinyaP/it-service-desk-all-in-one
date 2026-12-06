@@ -26,14 +26,17 @@ pnpm test                # unit + integration (SQLite)
 pnpm test:db:all         # integration on SQLite, SQL Server, PostgreSQL (needs Docker)
 pnpm e2e                 # Playwright
 pnpm lint && pnpm typecheck
+pnpm db:generate         # provider schemas + Prisma clients (run after install and after model edits)
+pnpm db:check            # model lint + schemas up to date + migrations match models
 pnpm db:switch <sqlite|sqlserver|postgresql>
+pnpm db:migrate          # apply migrations to DATABASE_URL;  pnpm db:seed — first-run defaults
 pnpm db:migrate:dev --name <change>   # creates migrations for ALL providers
 pnpm i18n:check
 ```
 
 ## Hard rules
 - **Prisma is pinned to 7.x.** Never upgrade to Prisma 8 or `latest` without a new ADR.
-- **Portable schema:** no Prisma `enum`, no arrays, no `@unique` on nullable fields, `onDelete/onUpdate: NoAction`, IDs are UUIDv7 strings, JSON only for opaque data. Run `pnpm db:lint`.
+- **Portable schema:** no Prisma `enum`, no arrays, no `@unique` on nullable fields, `onDelete/onUpdate: NoAction`, IDs are UUIDv7 strings, JSON only for opaque data and stored as `String // @long` text (no `Json` type: SQL Server). Short strings ≤ 450 chars. Run `pnpm db:lint`; details in `packages/db/README.md`.
 - Modules access the DB **only through their repository** (`modules/<x>/repo.ts` → `packages/db`). No Prisma Client imports elsewhere.
 - Every route declares a permission; services check row scope. Add an allow test and a deny test for new permissions.
 - Validate all input with Zod schemas from `packages/shared`.

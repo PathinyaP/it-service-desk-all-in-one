@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { createDatabase } from '@itdesk/db';
 import { healthResponseSchema, readyResponseSchema } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -53,5 +55,20 @@ describe('health endpoints', () => {
     expect(res.statusCode).toBe(404);
     expect(res.headers['content-type']).toContain('application/problem+json');
     expect(res.json()).toMatchObject({ status: 404, code: 'not_found' });
+  });
+});
+
+describe('database readiness', () => {
+  it('GET /ready pings the configured database', async () => {
+    const config = testConfig();
+    const dbUrl =
+      config.DATABASE_PROVIDER === 'sqlite'
+        ? `file:${join(config.FILE_STORAGE_PATH, '..', 'ready.db').replaceAll('\\', '/')}`
+        : config.DATABASE_URL;
+    const database = await createDatabase({ provider: config.DATABASE_PROVIDER, url: dbUrl });
+    app = await buildApp(config, { database });
+    const res = await app.inject({ method: 'GET', url: '/ready' });
+    expect(res.statusCode).toBe(200);
+    expect(readyResponseSchema.parse(res.json()).checks.database).toEqual({ status: 'ok' });
   });
 });

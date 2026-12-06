@@ -1,0 +1,253 @@
+// Module: tickets — tickets, statuses, comments, history, links, tags, views, counters, custom fields.
+// Cross-module references (category, service, catalogue item, location, asset, …) are plain id
+// columns: modules talk through services, not through each other's tables.
+
+model Ticket {
+  id                     String    @id
+  number                 String    @unique // e.g. INC-2026-00042 (from Counter)
+  type                   String // TICKET_TYPES
+  title                  String
+  descriptionHtml        String // @long — sanitised HTML
+  statusId               String
+  statusCategory         String // STATUS_CATEGORIES, denormalised from Status for fast filters
+  impact                 String
+  urgency                String
+  priority               String
+  priorityOverrideReason String?
+  source                 String
+  requesterId            String
+  onBehalfOfId           String?
+  assigneeId             String?
+  teamId                 String?
+  categoryId             String?
+  serviceId              String?
+  catalogItemId          String?
+  locationId             String?
+  formAnswers            String? // @long — catalogue form data (opaque JSON text)
+  isMajorIncident        Boolean   @default(false)
+  firstRespondedAt       DateTime?
+  resolvedAt             DateTime?
+  closedAt               DateTime?
+  resolutionCode         String?
+  resolutionNote         String? // @long
+  parentId               String?
+  mergedIntoId           String?
+  emailThreadKey         String? // Message-ID root for email threading
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  deletedAt              DateTime?
+
+  requester  User      @relation("Requester", fields: [requesterId], references: [id])
+  assignee   User?     @relation("Assignee", fields: [assigneeId], references: [id])
+  status     Status    @relation(fields: [statusId], references: [id])
+  team       Team?     @relation(fields: [teamId], references: [id])
+  parent     Ticket?   @relation("TicketParent", fields: [parentId], references: [id])
+  children   Ticket[]  @relation("TicketParent")
+  mergedInto Ticket?   @relation("TicketMerge", fields: [mergedIntoId], references: [id])
+  mergedFrom Ticket[]  @relation("TicketMerge")
+  comments   TicketComment[]
+  events     TicketEvent[]
+  slaClocks  SlaClock[]
+  linksFrom  TicketLink[] @relation("LinkFrom")
+  linksTo    TicketLink[] @relation("LinkTo")
+  assets     TicketAsset[]
+  tags       TicketTag[]
+  watchers   TicketWatcher[]
+  timeEntries TimeEntry[]
+
+  @@index([statusCategory, teamId])
+  @@index([assigneeId, statusCategory])
+  @@index([requesterId, createdAt])
+  @@index([createdAt])
+  @@index([parentId])
+  @@index([emailThreadKey])
+}
+
+model Status {
+  id        String  @id
+  key       String  @unique // e.g. "in_progress"
+  category  String // STATUS_CATEGORIES
+  sortOrder Int
+  isDefault Boolean @default(false)
+  isActive  Boolean @default(true)
+  // label translations live in Translation(entity="Status", field="label"); English label below
+  label     String
+
+  tickets Ticket[]
+}
+
+model TicketComment {
+  id         String    @id
+  ticketId   String
+  authorId   String? // null = system
+  visibility String // PUBLIC | INTERNAL
+  bodyHtml   String // @long
+  channel    String // PORTAL, EMAIL, AGENT, LINE...
+  externalId String? // email Message-ID / LINE message id
+  createdAt  DateTime  @default(now())
+  editedAt   DateTime?
+  deletedAt  DateTime?
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId, createdAt])
+  @@index([externalId])
+}
+
+/// Field-level history.
+model TicketEvent {
+  id        String   @id
+  ticketId  String
+  actorId   String?
+  kind      String // CREATED, FIELD_CHANGED, ASSIGNED, SLA_BREACHED, ...
+  field     String?
+  oldValue  String? // @long
+  newValue  String? // @long
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketLink {
+  id           String   @id
+  fromTicketId String
+  toTicketId   String
+  kind         String // TICKET_LINK_KINDS
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  fromTicket Ticket @relation("LinkFrom", fields: [fromTicketId], references: [id])
+  toTicket   Ticket @relation("LinkTo", fields: [toTicketId], references: [id])
+
+  @@unique([fromTicketId, toTicketId, kind])
+  @@index([toTicketId])
+}
+
+model TicketAsset {
+  ticketId  String
+  assetId   String
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+  asset  Asset  @relation(fields: [assetId], references: [id])
+
+  @@id([ticketId, assetId])
+  @@index([assetId])
+}
+
+model Tag {
+  id             String @id
+  name           String
+  nameNormalized String @unique
+
+  tickets TicketTag[]
+}
+
+model TicketTag {
+  ticketId String
+  tagId    String
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+  tag    Tag    @relation(fields: [tagId], references: [id])
+
+  @@id([ticketId, tagId])
+  @@index([tagId])
+}
+
+model TicketWatcher {
+  ticketId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@id([ticketId, userId])
+  @@index([userId])
+}
+
+/// Saved filters for the agent workspace.
+model SavedView {
+  id        String    @id
+  name      String
+  scope     String // PERSONAL | TEAM | GLOBAL
+  ownerId   String?
+  teamId    String?
+  filters   String // @long — JSON text
+  sort      String?
+  columns   String? // @long — JSON text
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([ownerId])
+}
+
+model CannedResponse {
+  id         String    @id
+  title      String
+  bodyHtml   String // @long
+  ownerId    String?
+  teamId     String?
+  isShared   Boolean   @default(false)
+  categoryId String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  @@index([ownerId])
+}
+
+/// Human-friendly numbers. Incremented in a transaction by the counter repository.
+model Counter {
+  key   String @id // "ticket:INCIDENT:2026"
+  value Int
+}
+
+model CustomFieldDef {
+  id         String    @id
+  entity     String // "Ticket", "Asset", ...
+  key        String
+  label      String
+  fieldType  String // TEXT, LONG_TEXT, NUMBER, DATE, SELECT, MULTI_SELECT, CHECKBOX, USER
+  options    String? // @long — JSON text
+  isRequired Boolean   @default(false)
+  sortOrder  Int       @default(0)
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  values CustomFieldValue[]
+
+  @@unique([entity, key])
+}
+
+model CustomFieldValue {
+  id        String   @id
+  defId     String
+  entityId  String
+  value     String // @long — JSON text
+  updatedAt DateTime @updatedAt
+
+  def CustomFieldDef @relation(fields: [defId], references: [id])
+
+  @@unique([defId, entityId])
+  @@index([entityId])
+}
+
+model TimeEntry {
+  id        String   @id
+  ticketId  String
+  userId    String
+  minutes   Int
+  note      String? // @long
+  workedAt  DateTime
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId])
+  @@index([userId, workedAt])
+}

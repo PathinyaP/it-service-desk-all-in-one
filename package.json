@@ -18,9 +18,17 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "test:db": "pnpm --filter @itdesk/server test:db",
+    "test:db": "pnpm --filter @itdesk/db test:db && pnpm --filter @itdesk/server test:db",
     "e2e": "pnpm --filter @itdesk/web e2e",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:generate": "pnpm --filter @itdesk/db generate",
+    "db:lint": "pnpm --filter @itdesk/db lint:schema",
+    "db:check": "pnpm --filter @itdesk/db lint:schema && pnpm --filter @itdesk/db gen-schema:check && pnpm --filter @itdesk/db migrate:check",
+    "db:switch": "pnpm --filter @itdesk/db switch",
+    "db:migrate": "pnpm --filter @itdesk/db migrate",
+    "db:migrate:dev": "pnpm --filter @itdesk/db migrate:dev",
+    "db:migrate:status": "pnpm --filter @itdesk/db migrate:status",
+    "db:seed": "pnpm --filter @itdesk/db seed"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,5 +1,7 @@
 // Boot order (docs/02-architecture.md): config → db → plugins → modules → jobs → listen.
-// M0 covers config, plugins and listen; db/modules/jobs arrive in later milestones.
+// Modules and jobs arrive in later milestones. Migrations are applied by `pnpm db:migrate`
+// (the Docker image runs it before start), not here.
+import { createDatabase, urlMatchesProvider } from '@itdesk/db';
 import { buildApp } from './app.ts';
 import { ConfigError, loadConfig } from './config/env.ts';
 
@@ -7,6 +9,11 @@ async function main(): Promise<void> {
   let config;
   try {
     config = loadConfig();
+    if (!urlMatchesProvider(config.DATABASE_PROVIDER, config.DATABASE_URL)) {
+      throw new ConfigError(
+        `DATABASE_URL does not match DATABASE_PROVIDER=${config.DATABASE_PROVIDER} (see .env.example)`,
+      );
+    }
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error(error.message);
@@ -15,7 +22,11 @@ async function main(): Promise<void> {
     throw error;
   }
 
-  const app = await buildApp(config);
+  const database = await createDatabase({
+    provider: config.DATABASE_PROVIDER,
+    url: config.DATABASE_URL,
+  });
+  const app = await buildApp(config, { database });
 
   const shutdown = (signal: string): void => {
     app.log.info({ signal }, 'shutting down');

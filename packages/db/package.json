@@ -3,15 +3,32 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Prisma 7 schema, migrations per provider, repositories (filled in M1)",
+  "description": "Prisma 7 models, per-provider schemas and migrations, client factory, repository base",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "generate": "node scripts/generate.ts",
+    "gen-schema": "node scripts/gen-schema.ts",
+    "gen-schema:check": "node scripts/gen-schema.ts --check",
+    "lint:schema": "node scripts/lint-schema.ts",
+    "migrate": "node --env-file-if-exists=../../.env scripts/migrate.ts deploy",
+    "migrate:status": "node --env-file-if-exists=../../.env scripts/migrate.ts status",
+    "migrate:dev": "node scripts/migrate.ts dev",
+    "migrate:check": "node scripts/migrate.ts check",
+    "seed": "node --env-file-if-exists=../../.env scripts/seed.ts",
+    "switch": "node scripts/switch.ts",
+    "typecheck": "node scripts/generate.ts --if-missing && tsc -p tsconfig.json",
+    "test": "node scripts/generate.ts --if-missing && vitest run",
+    "test:db": "node scripts/generate.ts --if-missing && vitest run --config vitest.db.config.ts"
   },
   "dependencies": {
-    "@itdesk/shared": "workspace:*"
+    "@itdesk/shared": "workspace:*",
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/adapter-mssql": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "prisma": "7.10.1",
+    "zod": "4.6.7"
   }
 }

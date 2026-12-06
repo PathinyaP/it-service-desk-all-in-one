@@ -31,6 +31,10 @@ jobs:
       # Corepack is not shipped from Node 25 on, so pnpm is installed with npm (AGENTS.md).
       - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
       - run: pnpm install --frozen-lockfile
+      # Prisma clients for all three providers (generated, not committed).
+      - run: pnpm db:generate
+      # Portable-model lint, provider schemas up to date, no model change without a migration.
+      - run: pnpm db:check
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
@@ -58,6 +62,9 @@ jobs:
           ACCEPT_EULA: 'Y'
           MSSQL_SA_PASSWORD: Ci_Passw0rd!
         ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Ci_Passw0rd!' -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12
       postgres:
         image: postgres:17
         env:
@@ -71,6 +78,8 @@ jobs:
     env:
       DATABASE_PROVIDER: ${{ matrix.provider }}
       DATABASE_URL: ${{ matrix.url }}
+      # The service databases are throwaway: allow the tests to write to them.
+      ITDESK_DB_TESTS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,6 +87,13 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
       - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Create SQL Server database
+        if: matrix.provider == 'sqlserver'
+        run: >-
+          docker exec ${{ job.services.mssql.id }} /opt/mssql-tools18/bin/sqlcmd
+          -S localhost -U sa -P 'Ci_Passw0rd!' -C -Q "IF DB_ID('itdesk') IS NULL CREATE DATABASE itdesk"
+      # Applies every migration of this provider, then runs the repository + server tests.
       - run: pnpm test:db
 
   docker:

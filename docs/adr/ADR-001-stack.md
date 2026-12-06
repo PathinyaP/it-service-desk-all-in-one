@@ -31,9 +31,9 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | @fastify/helmet / sensible / static | 13.2.1 / 6.0.8 / 11.0.0 | |
 | pino / pino-pretty | 10.4.0 / 13.2.0 | |
 | zod | 4.6.7 | |
-| prisma / @prisma/client | **7.10.1** | Installed in M1. Never 8.x (ADR-002) |
+| prisma / @prisma/client | **7.10.1** | M1. Never 8.x (ADR-002). `prisma` is a runtime dependency: the Docker image runs `migrate deploy` on start |
 | @prisma/adapter-better-sqlite3 / -mssql / -pg | 7.10.1 | M1 |
-| better-sqlite3 | 13.2.0 | M1 |
+| better-sqlite3 | 12.11.1 (via adapter) | M1. Not a direct dependency: `@prisma/adapter-better-sqlite3@7.10.1` requires `^12.6.0`; adding 13.x would install and build two copies |
 | react / react-dom | 19.3.1 | |
 | @types/react / @types/react-dom | 19.3.3 / 19.3.0 | |
 | vite / @vitejs/plugin-react | 8.4.1 / 6.3.1 | Vite 8 bundles with Rolldown (no esbuild install script) |
@@ -43,6 +43,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | eslint-plugin-react-hooks / globals / eslint-config-prettier | 7.1.1 / 17.15.0 / 10.1.9 | |
 | prettier | 3.10.2 | |
 | husky / lint-staged | 9.1.7 / 17.6.3 | Pre-commit runs lint-staged |
+| UUIDv7 | own code (`packages/db/src/ids.ts`) | ~40 lines, tested; no dependency needed |
 
 Tailwind, shadcn/ui, TanStack, i18next, argon2 etc. are pinned when their milestone adds them (M2/M3) and added to this table.
 

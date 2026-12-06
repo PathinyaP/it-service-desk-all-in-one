@@ -1,0 +1,183 @@
+// Integration tests for the data layer. Run on SQLite locally and on SQLite, SQL Server and
+// PostgreSQL in CI (`pnpm test:db`). Rows use unique keys so reruns on a shared server do not clash.
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import {
+  BaseRepository,
+  CounterRepository,
+  createDatabase,
+  isUniqueViolation,
+  newId,
+  notDeleted,
+  pingDatabase,
+  withTransaction,
+  type Database,
+} from '../src/index.ts';
+import { seedDefaults } from '../src/seed.ts';
+
+let database: Database;
+const run = newId().slice(-12); // unique per test run
+
+class TeamRepository extends BaseRepository {
+  create(name: string) {
+    return this.db.team.create({ data: { id: this.newId(), name } });
+  }
+  findByName(term: string) {
+    return this.db.team.findMany({
+      where: { ...notDeleted, ...this.search(['name'], term) },
+      orderBy: { id: 'asc' },
+    });
+  }
+  softDelete(id: string) {
+    return this.db.team.update({ where: { id }, data: { deletedAt: new Date() } });
+  }
+}
+
+beforeAll(async () => {
+  database = await createDatabase({ provider: inject('dbProvider'), url: inject('dbUrl') });
+});
+
+afterAll(async () => {
+  await database.disconnect();
+});
+
+describe(`database (${inject('dbProvider')})`, () => {
+  it('answers the readiness ping', async () => {
+    await expect(pingDatabase(database)).resolves.toBeUndefined();
+  });
+
+  it('seeds defaults once and is idempotent', async () => {
+    await seedDefaults(database);
+    const second = await seedDefaults(database);
+    expect(second).toEqual({
+      statuses: 0,
+      priorityMatrix: 0,
+      languages: 0,
+      categories: 0,
+      calendars: 0,
+    });
+
+    const db = database.client;
+    expect(await db.status.count()).toBeGreaterThanOrEqual(8);
+    const p1 = await db.priorityMatrix.findUnique({
+      where: { impact_urgency: { impact: 'HIGH', urgency: 'HIGH' } },
+    });
+    expect(p1?.priority).toBe('P1');
+    expect((await db.language.findUnique({ where: { code: 'en' } }))?.isDefault).toBe(true);
+  });
+});
+
+describe('CounterRepository', () => {
+  it('counts up from 1 per key', async () => {
+    const counters = new CounterRepository(database);
+    const key = `test:seq:${run}`;
+    expect(await counters.next(key)).toBe(1);
+    expect(await counters.next(key)).toBe(2);
+    expect(await counters.next(key)).toBe(3);
+    expect(await counters.current(key)).toBe(3);
+  });
+
+  it('never hands out the same number to concurrent callers', async () => {
+    const counters = new CounterRepository(database);
+    const key = `test:concurrent:${run}`;
+    const values = await Promise.all(Array.from({ length: 20 }, () => counters.next(key)));
+    expect([...values].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  });
+
+  it('rolls the number back with the surrounding transaction', async () => {
+    const counters = new CounterRepository(database);
+    const key = `test:rollback:${run}`;
+    await counters.next(key);
+    await expect(
+      withTransaction(database, async (tx) => {
+        await counters.nextInTransaction(tx, key);
+        throw new Error('abort');
+      }),
+    ).rejects.toThrow('abort');
+    expect(await counters.current(key)).toBe(1);
+  });
+});
+
+describe('BaseRepository helpers', () => {
+  it('finds text case-insensitively, including Thai and Japanese', async () => {
+    const teams = new TeamRepository(database);
+    const tag = `x${run}`;
+    await teams.create(`Network Support ${tag} ทีมเครือข่าย`);
+    await teams.create(`Desktop ${tag} デスクトップ`);
+
+    expect((await teams.findByName(`network support ${tag}`)).length).toBe(1);
+    expect((await teams.findByName(`NETWORK SUPPORT ${tag.toUpperCase()}`)).length).toBe(1);
+    expect((await teams.findByName(`${tag} ทีมเครือข่าย`)).length).toBe(1);
+    expect((await teams.findByName(`${tag} デスクトップ`)).length).toBe(1);
+  });
+
+  it('treats % and _ in a search term as plain text (SQLite: superset, see escapeLikeWildcards)', async () => {
+    const teams = new TeamRepository(database);
+    await teams.create(`Budget 100% ${run}`);
+    await teams.create(`Budget 1000 ${run}`);
+    const names = (await teams.findByName(`100% ${run}`)).map((t) => t.name);
+    expect(names).toContain(`Budget 100% ${run}`);
+    if (database.provider !== 'sqlite') expect(names).toEqual([`Budget 100% ${run}`]);
+  });
+
+  it('hides soft-deleted rows', async () => {
+    const teams = new TeamRepository(database);
+    const team = await teams.create(`Soft ${run}`);
+    await teams.softDelete(team.id);
+    expect(await teams.findByName(`Soft ${run}`)).toEqual([]);
+  });
+
+  it('UUIDv7 ids sort in creation order', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const row = await database.client.auditLog.create({
+        data: { id: newId(), action: `test.order.${run}` },
+      });
+      ids.push(row.id);
+    }
+    const rows = await database.client.auditLog.findMany({
+      where: { action: `test.order.${run}` },
+      orderBy: { id: 'asc' },
+    });
+    expect(rows.map((r) => r.id)).toEqual(ids);
+  });
+});
+
+describe('portable column behaviour', () => {
+  it('round-trips long Thai/Japanese text and 450-char strings', async () => {
+    const body = 'ภาษาไทย 日本語 '.repeat(800); // ~10k chars: needs NVARCHAR(MAX) on SQL Server
+    const title = 'ก'.repeat(450);
+    const article = await database.client.kbArticle.create({
+      data: { id: newId(), slug: `long-${run}`, title, bodyHtml: body },
+    });
+    const read = await database.client.kbArticle.findUniqueOrThrow({ where: { id: article.id } });
+    expect(read.bodyHtml).toBe(body);
+    expect(read.title).toBe(title);
+  });
+
+  it('stores dates in UTC to the millisecond', async () => {
+    const at = new Date('2026-04-13T01:02:03.456Z');
+    const row = await database.client.auditLog.create({
+      data: { id: newId(), action: `test.date.${run}`, at },
+    });
+    const read = await database.client.auditLog.findUniqueOrThrow({ where: { id: row.id } });
+    expect(read.at.toISOString()).toBe(at.toISOString());
+  });
+
+  it('enforces foreign keys', async () => {
+    const team = await database.client.team.create({ data: { id: newId(), name: `FK ${run}` } });
+    await expect(
+      database.client.teamMember.create({ data: { teamId: team.id, userId: newId() } }),
+    ).rejects.toThrow();
+  });
+
+  it('reports unique violations through isUniqueViolation()', async () => {
+    const nameNormalized = `tag-${run}`;
+    await database.client.tag.create({
+      data: { id: newId(), name: nameNormalized, nameNormalized },
+    });
+    const error: unknown = await database.client.tag
+      .create({ data: { id: newId(), name: nameNormalized, nameNormalized } })
+      .catch((e: unknown) => e);
+    expect(isUniqueViolation(error)).toBe(true);
+  });
+});

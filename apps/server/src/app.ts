@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import helmet from '@fastify/helmet';
 import sensible from '@fastify/sensible';
+import { pingDatabase, type Database } from '@itdesk/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import packageJson from '../package.json' with { type: 'json' };
 import type { AppConfig } from './config/env.ts';
@@ -10,7 +11,9 @@ import { storageReadinessCheck } from './core/health/storage-check.ts';
 import { registerStaticWeb } from './core/static-web.ts';
 
 export interface BuildAppOptions {
-  /** Extra readiness checks (the database check is added in M1). */
+  /** The database (created in main.ts). The app pings it in /ready and disconnects it on close. */
+  database?: Database;
+  /** Extra readiness checks (tests). */
   readinessChecks?: Readonly<Record<string, ReadinessCheck>>;
 }
 
@@ -35,10 +38,16 @@ export async function buildApp(
   await app.register(sensible);
   registerErrorHandling(app);
 
+  const { database } = options;
+  if (database) {
+    app.addHook('onClose', () => database.disconnect());
+  }
+
   registerHealthRoutes(app, {
     version: packageJson.version,
     readinessChecks: {
       storage: storageReadinessCheck(config.FILE_STORAGE_PATH),
+      ...(database ? { database: () => pingDatabase(database) } : {}),
       ...options.readinessChecks,
     },
   });

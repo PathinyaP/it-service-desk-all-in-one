@@ -1,0 +1,118 @@
+// Modules: catalog (categories, services, catalogue items) and approvals.
+// Names in other languages live in Translation / CatalogItemTranslation.
+
+model Category {
+  id            String    @id
+  parentId      String?
+  name          String
+  description   String? // @long
+  icon          String?
+  defaultTeamId String?
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  parent       Category?     @relation("CategoryTree", fields: [parentId], references: [id])
+  children     Category[]    @relation("CategoryTree")
+  catalogItems CatalogItem[]
+
+  @@index([parentId])
+}
+
+model Service {
+  id          String    @id
+  name        String
+  description String? // @long
+  ownerTeamId String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  catalogItems CatalogItem[]
+}
+
+model CatalogItem {
+  id              String    @id
+  serviceId       String?
+  categoryId      String?
+  name            String
+  description     String? // @long
+  icon            String?
+  ticketType      String    @default("SERVICE_REQUEST") // TICKET_TYPES
+  formSchema      String? // @long — form builder JSON
+  approvalChainId String?
+  defaultTeamId   String?
+  sortOrder       Int       @default(0)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  service       Service?                 @relation(fields: [serviceId], references: [id])
+  category      Category?                @relation(fields: [categoryId], references: [id])
+  approvalChain ApprovalChain?           @relation(fields: [approvalChainId], references: [id])
+  translations  CatalogItemTranslation[]
+
+  @@index([serviceId])
+  @@index([categoryId])
+}
+
+model CatalogItemTranslation {
+  id            String  @id
+  catalogItemId String
+  locale        String
+  name          String
+  description   String? // @long
+  formLabels    String? // @long — JSON text: field key → label/help in this locale
+
+  catalogItem CatalogItem @relation(fields: [catalogItemId], references: [id])
+
+  @@unique([catalogItemId, locale])
+}
+
+model ApprovalChain {
+  id          String    @id
+  name        String
+  description String? // @long
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  steps        ApprovalStep[]
+  catalogItems CatalogItem[]
+}
+
+model ApprovalStep {
+  id           String @id
+  chainId      String
+  sortOrder    Int
+  approverType String // USER, ROLE, TEAM, REQUESTER_MANAGER, SYSTEM_OWNER
+  approverRef  String? // user/role/team id, depending on approverType
+  rule         String @default("ANY") // ANY | ALL
+
+  chain ApprovalChain @relation(fields: [chainId], references: [id])
+
+  @@index([chainId, sortOrder])
+}
+
+model Approval {
+  id         String    @id
+  ticketId   String
+  chainId    String?
+  stepId     String?
+  stepOrder  Int
+  approverId String
+  status     String    @default("PENDING") // APPROVAL_STATUS
+  comment    String? // @long
+  decidedAt  DateTime?
+  decidedVia String? // PORTAL, EMAIL_LINK, TEAMS
+  createdAt  DateTime  @default(now())
+
+  @@index([ticketId])
+  @@index([approverId, status])
+}

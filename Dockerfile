@@ -23,7 +23,8 @@ RUN pnpm pkg delete scripts.prepare
 FROM base AS build
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm pkg delete scripts.prepare && pnpm build
+# Prisma clients for all providers are generated here (not committed), then copied to runtime.
+RUN pnpm pkg delete scripts.prepare && pnpm db:generate && pnpm build
 
 # ---- prod-deps: production dependencies only
 FROM base AS prod-deps
@@ -42,6 +43,7 @@ COPY --from=prod-deps --chown=node:node /app ./
 COPY --chown=node:node locales ./locales
 COPY --chown=node:node packages ./packages
 COPY --chown=node:node apps/server ./apps/server
+COPY --from=build --chown=node:node /app/packages/db/generated ./packages/db/generated
 COPY --from=build --chown=node:node /app/apps/web/dist ./apps/web/dist
 RUN mkdir -p /data/files && chown -R node:node /data
 USER node
@@ -50,4 +52,5 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 WORKDIR /app/apps/server
-CMD ["node", "src/main.ts"]
+# Apply pending migrations and first-run defaults (both idempotent), then start.
+CMD ["sh", "-c", "node ../../packages/db/scripts/migrate.ts deploy && node ../../packages/db/scripts/seed.ts && exec node src/main.ts"]

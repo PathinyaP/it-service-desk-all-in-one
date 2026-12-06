@@ -1,0 +1,237 @@
+// Modules: sla (calendars, policies, clocks), kb (knowledge base), assets.
+
+model BusinessCalendar {
+  id           String    @id
+  name         String
+  timeZone     String    @default("Asia/Bangkok")
+  workingHours String // @long — JSON text: weekday → [{start:"08:30", end:"17:30"}]
+  isDefault    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  holidays Holiday[]
+  policies SlaPolicy[]
+}
+
+model Holiday {
+  id         String   @id
+  calendarId String
+  date       DateTime // midnight UTC of the local calendar date
+  name       String
+
+  calendar BusinessCalendar @relation(fields: [calendarId], references: [id])
+
+  @@unique([calendarId, date])
+}
+
+model SlaPolicy {
+  id         String    @id
+  name       String
+  sortOrder  Int // first matching policy wins
+  conditions String // @long — JSON text: type, priority, category, service, VIP, location
+  calendarId String
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  calendar BusinessCalendar @relation(fields: [calendarId], references: [id])
+  targets  SlaTarget[]
+  clocks   SlaClock[]
+}
+
+model SlaTarget {
+  id            String @id
+  policyId      String
+  priority      String // PRIORITY
+  metric        String // SLA_METRIC
+  targetMinutes Int // business minutes
+  warnPercent   Int    @default(80)
+
+  policy SlaPolicy @relation(fields: [policyId], references: [id])
+
+  @@unique([policyId, priority, metric])
+}
+
+model SlaClock {
+  id            String    @id
+  ticketId      String
+  policyId      String
+  metric        String // SLA_METRIC
+  targetMinutes Int // business minutes
+  startedAt     DateTime
+  pausedAt      DateTime?
+  pausedMinutes Int       @default(0)
+  dueAt         DateTime // recalculated on pause/resume
+  stoppedAt     DateTime?
+  breached      Boolean   @default(false)
+  warnedAt      DateTime?
+
+  ticket Ticket    @relation(fields: [ticketId], references: [id])
+  policy SlaPolicy @relation(fields: [policyId], references: [id])
+
+  @@index([stoppedAt, dueAt])
+  @@index([ticketId])
+}
+
+model PriorityMatrix {
+  id       String @id
+  impact   String // IMPACT
+  urgency  String // URGENCY
+  priority String // PRIORITY
+
+  @@unique([impact, urgency])
+}
+
+model KbCategory {
+  id        String    @id
+  parentId  String?
+  name      String
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  parent   KbCategory?  @relation("KbCategoryTree", fields: [parentId], references: [id])
+  children KbCategory[] @relation("KbCategoryTree")
+  articles KbArticle[]
+}
+
+/// Article in the default language; other languages in KbTranslation.
+model KbArticle {
+  id              String    @id
+  slug            String    @unique
+  categoryId      String?
+  title           String
+  bodyHtml        String // @long — sanitised HTML
+  status          String    @default("DRAFT") // KB_STATUS
+  audience        String    @default("PUBLIC") // KB_AUDIENCE
+  locale          String    @default("en")
+  version         Int       @default(1)
+  authorId        String?
+  ownerId         String?
+  sourceTicketId  String?
+  publishedAt     DateTime?
+  reviewDueAt     DateTime?
+  viewCount       Int       @default(0)
+  helpfulCount    Int       @default(0)
+  notHelpfulCount Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  category     KbCategory?        @relation(fields: [categoryId], references: [id])
+  versions     KbArticleVersion[]
+  translations KbTranslation[]
+  feedback     KbFeedback[]
+
+  @@index([status, audience])
+  @@index([categoryId])
+}
+
+model KbArticleVersion {
+  id         String   @id
+  articleId  String
+  locale     String
+  version    Int
+  title      String
+  bodyHtml   String // @long
+  changeNote String?
+  authorId   String?
+  createdAt  DateTime @default(now())
+
+  article KbArticle @relation(fields: [articleId], references: [id])
+
+  @@unique([articleId, locale, version])
+}
+
+model KbTranslation {
+  id        String   @id
+  articleId String
+  locale    String
+  title     String
+  bodyHtml  String // @long
+  status    String   @default("DRAFT") // KB_STATUS
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  article KbArticle @relation(fields: [articleId], references: [id])
+
+  @@unique([articleId, locale])
+}
+
+model KbFeedback {
+  id        String   @id
+  articleId String
+  userId    String?
+  helpful   Boolean
+  comment   String? // @long
+  createdAt DateTime @default(now())
+
+  article KbArticle @relation(fields: [articleId], references: [id])
+
+  @@index([articleId])
+}
+
+model AssetType {
+  id           String    @id
+  key          String    @unique
+  name         String
+  icon         String?
+  fieldSchema  String? // @long — custom field definitions (JSON text)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  assets Asset[]
+}
+
+model Asset {
+  id           String    @id
+  assetTag     String    @unique
+  name         String
+  typeId       String
+  manufacturer String?
+  model        String?
+  serialNumber String?
+  status       String // ASSET_STATUS
+  assignedToId String?
+  locationId   String?
+  purchaseDate DateTime?
+  warrantyEnd  DateTime?
+  vendor       String?
+  cost         Decimal?
+  currency     String?   @default("THB")
+  customFields String? // @long — JSON text
+  notes        String? // @long
+  deviceId     String? // V2 link to discovered device
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  type    AssetType     @relation(fields: [typeId], references: [id])
+  events  AssetEvent[]
+  tickets TicketAsset[]
+
+  @@index([serialNumber])
+  @@index([assignedToId])
+  @@index([typeId])
+}
+
+model AssetEvent {
+  id        String   @id
+  assetId   String
+  actorId   String?
+  kind      String // CREATED, ASSIGNED, RETURNED, STATUS_CHANGED, FIELD_CHANGED
+  field     String?
+  oldValue  String? // @long
+  newValue  String? // @long
+  note      String? // @long
+  createdAt DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id])
+
+  @@index([assetId, createdAt])
+}

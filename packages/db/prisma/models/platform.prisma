@@ -1,0 +1,242 @@
+// Platform modules: notify, automation, survey, settings, audit, files, jobs, i18n.
+
+model NotificationTemplate {
+  id        String   @id
+  event     String // e.g. "ticket.created"
+  channel   String // EMAIL, IN_APP, TEAMS
+  locale    String
+  subject   String?
+  bodyHtml  String // @long
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@unique([event, channel, locale])
+}
+
+model NotificationRule {
+  id            String    @id
+  name          String
+  event         String
+  recipientType String // REQUESTER, ASSIGNEE, TEAM, WATCHERS, APPROVER, ROLE, USER
+  recipientRef  String?
+  channel       String
+  conditions    String? // @long — JSON text
+  isActive      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  @@index([event])
+}
+
+/// In-app notification centre.
+model Notification {
+  id        String    @id
+  userId    String
+  kind      String
+  title     String
+  body      String? // @long
+  link      String?
+  entity    String?
+  entityId  String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model DeliveryLog {
+  id                String    @id
+  channel           String
+  recipient         String
+  event             String?
+  templateId        String?
+  notificationId    String?
+  status            String // QUEUED, SENT, FAILED, SKIPPED
+  attempts          Int       @default(0)
+  providerMessageId String?
+  error             String? // @long
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+/// Channel connection settings (SMTP, IMAP, Graph, Teams). Secrets inside `config` are encrypted.
+model ChannelConfig {
+  id        String    @id
+  kind      String // SMTP, IMAP, GRAPH_MAIL, TEAMS_WORKFLOW
+  name      String
+  direction String // OUT, IN, BOTH
+  isEnabled Boolean   @default(false)
+  config    String // @long — JSON text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  inbound InboundMessage[]
+}
+
+model InboundMessage {
+  id              String    @id
+  channelConfigId String
+  externalId      String // provider message id (email Message-ID); dedupe key
+  threadKey       String?
+  fromAddress     String
+  subject         String? // @long
+  rawRef          String? // storage key of the raw message (.eml)
+  status          String    @default("RECEIVED") // RECEIVED, PROCESSED, IGNORED, HELD, FAILED
+  ticketId        String?
+  error           String? // @long
+  receivedAt      DateTime
+  createdAt       DateTime  @default(now())
+
+  channelConfig ChannelConfig @relation(fields: [channelConfigId], references: [id])
+
+  @@unique([channelConfigId, externalId])
+  @@index([status, createdAt])
+}
+
+model AutomationRule {
+  id          String    @id
+  name        String
+  trigger     String // e.g. "ticket.created"
+  conditions  String // @long — JSON text
+  actions     String // @long — JSON text (max 10 actions)
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  runs AutomationRun[]
+
+  @@index([trigger, isActive])
+}
+
+model AutomationRun {
+  id         String    @id
+  ruleId     String
+  trigger    String
+  entity     String?
+  entityId   String?
+  status     String // MATCHED, SKIPPED, DONE, FAILED
+  log        String? // @long
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  rule AutomationRule @relation(fields: [ruleId], references: [id])
+
+  @@index([ruleId, startedAt])
+}
+
+/// CSAT survey, one per resolved ticket.
+model Survey {
+  id          String    @id
+  ticketId    String    @unique
+  requesterId String
+  rating      Int? // 1–5
+  comment     String? // @long
+  sentAt      DateTime  @default(now())
+  respondedAt DateTime?
+}
+
+model Setting {
+  key       String   @id // e.g. "branding.primaryColor"
+  value     String // @long — JSON text, typed by Zod schema in the settings registry
+  isSecret  Boolean  @default(false) // value encrypted (AES-256-GCM)
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+/// Append-only.
+model AuditLog {
+  id       String   @id
+  at       DateTime @default(now())
+  actorId  String?
+  actorIp  String?
+  action   String // "user.login", "settings.update", ...
+  entity   String?
+  entityId String?
+  details  String? // @long — JSON text, secrets masked
+
+  @@index([at])
+  @@index([entity, entityId])
+  @@index([actorId, at])
+}
+
+/// File metadata; bytes live in the storage provider.
+model Attachment {
+  id           String    @id
+  entity       String // "Ticket", "TicketComment", "KbArticle", ...
+  entityId     String
+  fileName     String
+  contentType  String
+  sizeBytes    Int
+  storageKey   String    @unique
+  sha256       String
+  isInline     Boolean   @default(false)
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  @@index([entity, entityId])
+}
+
+model Job {
+  id          String    @id
+  type        String
+  payload     String // @long — JSON text
+  status      String    @default("QUEUED") // JOB_STATUS
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  lockedBy    String?
+  lockedUntil DateTime?
+  lastError   String? // @long
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAt])
+}
+
+/// Generic data translations (entity, entityId, field, locale).
+model Translation {
+  id       String @id
+  entity   String // "Category", "CatalogItem", "Status", ...
+  entityId String
+  field    String // "name", "description", "label"
+  locale   String // "th", "ja"
+  value    String // @long
+
+  @@unique([entity, entityId, field, locale])
+}
+
+model Language {
+  code        String   @id // BCP 47, e.g. "en", "th"
+  nativeName  String
+  englishName String
+  direction   String   @default("ltr")
+  isEnabled   Boolean  @default(false)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// Admin-added UI text; overrides/extends locales/<code>/*.json.
+model UiMessage {
+  id        String   @id
+  locale    String
+  namespace String
+  key       String
+  value     String // @long
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@unique([locale, namespace, key])
+}

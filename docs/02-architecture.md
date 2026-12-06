@@ -128,8 +128,8 @@ Goal: **one codebase, three databases**, with the same behaviour.
    - IDs: `String @id` with app-generated **UUIDv7** (sortable, no DB-specific sequences). Human ticket numbers come from a `Counter` table updated in a transaction.
    - No UNIQUE on nullable columns (SQL Server allows only one NULL). Use a non-null normalised column or a filtered index added by raw migration.
    - Referential actions: `NoAction` everywhere; deletes are soft (`deletedAt`) and handled in services. Avoids SQL Server "multiple cascade paths".
-   - `Json` columns only for opaque data (form answers, settings values, channel config); never filter on JSON in SQL.
-   - Long text: `@db.NVarChar(Max)` on SQL Server for Thai/Japanese → generated per provider by the schema script (native type attributes differ). Default string length rules documented in the script.
+   - JSON only for opaque data (form answers, settings values, channel config), stored as long text (`String // @long`) because Prisma has no `Json` on SQL Server; (de)serialised + Zod-validated in repositories. Never filter on JSON in SQL.
+   - Long text: `@db.NVarChar(Max)` on SQL Server for Thai/Japanese → generated per provider by the schema script (native type attributes differ). Plain `String` is `NVARCHAR(450)` on SQL Server (indexable), so short strings are ≤ 450 chars on every provider (Zod). See `packages/db/README.md`.
    - Case-insensitive search goes through `repo.search()` helpers (PostgreSQL `mode: 'insensitive'`, SQLite/SQL Server collation).
    - Dates stored in UTC; time zone handling in app.
 3. **Search:** V1 uses `LIKE`-style search on title/description/number + KB title/body. V3 adds per-provider full-text (SQLite FTS5, SQL Server Full-Text, PostgreSQL tsvector) behind a `SearchProvider` interface.

@@ -1,0 +1,139 @@
+// Module: identity — users, sessions, MFA, password reset, API tokens.
+// Portable rules: see packages/db/README.md. `// @long` marks long text (NVARCHAR(MAX) on SQL Server).
+
+model User {
+  id              String    @id // UUIDv7
+  email           String? // not unique at DB level (nullable); uniqueness via emailNormalized
+  emailNormalized String    @unique // lower-case email, or "u:<id>" when no email
+  username        String?
+  employeeId      String? // HR/employee number; used to match imported system accounts
+  displayName     String
+  firstName       String?
+  lastName        String?
+  jobTitle        String?
+  phone           String?
+  locale          String    @default("en")
+  timeZone        String    @default("Asia/Bangkok")
+  passwordHash    String? // argon2id; null for SSO-only / magic-link users
+  isActive        Boolean   @default(true)
+  isVip           Boolean   @default(false)
+  departmentId    String?
+  locationId      String?
+  managerId       String? // used by approval step "requester's manager"
+  lastLoginAt     DateTime?
+  failedLogins    Int       @default(0)
+  lockedUntil     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  department    Department?         @relation(fields: [departmentId], references: [id])
+  location      Location?           @relation(fields: [locationId], references: [id])
+  manager       User?               @relation("UserManager", fields: [managerId], references: [id])
+  reports       User[]              @relation("UserManager")
+  roles         UserRole[]
+  teams         TeamMember[]
+  requested     Ticket[]            @relation("Requester")
+  assigned      Ticket[]            @relation("Assignee")
+  sessions      Session[]
+  mfaSecrets    MfaSecret[]
+  recoveryCodes MfaRecoveryCode[]
+  resetTokens   PasswordResetToken[]
+  apiTokens     ApiToken[]
+  preferences   UserPreference[]
+
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([employeeId])
+}
+
+/// Server-side session; only the token hash is stored (docs/06-security.md).
+model Session {
+  id          String    @id
+  userId      String
+  tokenHash   String    @unique
+  mfaVerified Boolean   @default(false)
+  rememberMe  Boolean   @default(false)
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// TOTP secret (encrypted with the app key). One active row per user; old rows kept for audit.
+model MfaSecret {
+  id              String    @id
+  userId          String
+  secretEncrypted String
+  confirmedAt     DateTime?
+  disabledAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+/// Single-use recovery codes, hashed.
+model MfaRecoveryCode {
+  id        String    @id
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+/// Bearer tokens for integrations: scoped, hashed, optional expiry.
+model ApiToken {
+  id         String    @id
+  userId     String
+  name       String
+  prefix     String // first chars shown in UI to identify the token
+  tokenHash  String    @unique
+  scopes     String // @long — comma-separated permission keys
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model UserPreference {
+  id        String   @id
+  userId    String
+  key       String // e.g. "notify.email.ticketAssigned"
+  value     String // @long — JSON text, validated by Zod in the service
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, key])
+}

@@ -88,7 +88,8 @@ Default priority matrix (editable):
 
 ## 4. Draft Prisma models (core subset, provider-neutral)
 
-> Draft for the build. Provider-specific `@db.*` attributes are added by the schema-generation script. All relations use `onDelete: NoAction, onUpdate: NoAction` (omitted below for brevity — the script/lint enforces it).
+> Draft for the build — the built models are in `packages/db/prisma/models/*.prisma` (M1). `Json` below became `String // @long` JSON text (no `Json` on SQL Server).
+> Provider-specific `@db.*` attributes are added by the schema-generation script. All relations use `onDelete: NoAction, onUpdate: NoAction` (omitted below for brevity — the script/lint enforces it).
 
 ```prisma
 model User {

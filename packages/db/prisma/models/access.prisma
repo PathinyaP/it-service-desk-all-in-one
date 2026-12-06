@@ -1,0 +1,157 @@
+// Module: access — IT audit & access governance (docs/11-it-audit.md §2).
+// AccessGrant and AccessReviewItem are append-only in practice: no hard delete.
+
+model System {
+  id                         String    @id
+  name                       String
+  code                       String    @unique
+  category                   String // ERP, EMAIL, FILE_SHARE, VPN, SAAS, NETWORK_DEVICE, DATABASE, IN_HOUSE, OTHER
+  businessOwnerId            String?
+  technicalTeamId            String?
+  criticality                String    @default("MEDIUM") // SYSTEM_CRITICALITY
+  dataClassification         String?
+  hosting                    String? // ON_PREM, SAAS, CLOUD
+  authentication             String? // LOCAL, AD, ENTRA_SSO, OTHER
+  reviewFrequencyMonths      Int       @default(12)
+  privilegedReviewFrequencyMonths Int  @default(6)
+  status                     String    @default("ACTIVE") // ACTIVE, RETIRED
+  notes                      String? // @long
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+  deletedAt                  DateTime?
+
+  roles    SystemRole[]
+  accounts SystemAccount[]
+  imports  AccessImport[]
+}
+
+model SystemRole {
+  id           String    @id
+  systemId     String
+  name         String
+  description  String? // @long
+  isPrivileged Boolean   @default(false)
+  riskLevel    String    @default("LOW") // LOW, MEDIUM, HIGH
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  system System        @relation(fields: [systemId], references: [id])
+  grants AccessGrant[]
+
+  @@index([systemId])
+}
+
+model SystemAccount {
+  id          String    @id
+  systemId    String
+  accountName String
+  type        String // SYSTEM_ACCOUNT_TYPES
+  userId      String? // null for shared/service accounts
+  ownerUserId String? // required for non-personal accounts (service rule)
+  status      String    @default("ACTIVE") // SYSTEM_ACCOUNT_STATUS
+  lastLoginAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  system System        @relation(fields: [systemId], references: [id])
+  grants AccessGrant[]
+
+  @@index([systemId, accountName])
+  @@index([userId])
+}
+
+model AccessGrant {
+  id              String    @id
+  accountId       String
+  roleId          String
+  grantedAt       DateTime
+  grantedById     String?
+  requestTicketId String? // approval evidence
+  validUntil      DateTime? // temporary access
+  revokedAt       DateTime?
+  revokedById     String?
+  revokeTicketId  String?
+  reason          String? // @long
+  createdAt       DateTime  @default(now())
+
+  account SystemAccount @relation(fields: [accountId], references: [id])
+  role    SystemRole    @relation(fields: [roleId], references: [id])
+
+  @@index([accountId, revokedAt])
+  @@index([roleId])
+}
+
+model AccessReviewCampaign {
+  id           String    @id
+  name         String
+  scope        String // @long — JSON text: systems / roles / privilegedOnly
+  reviewerRule String // SYSTEM_OWNER, USER_MANAGER, NAMED
+  reviewerId   String? // when reviewerRule = NAMED
+  startAt      DateTime
+  dueAt        DateTime
+  status       String    @default("DRAFT") // DRAFT, OPEN, CLOSED, CANCELLED
+  reminders    String? // @long — JSON text: reminder schedule
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  closedAt     DateTime?
+
+  items AccessReviewItem[]
+}
+
+/// Snapshot of a grant at campaign start, plus the reviewer's decision.
+model AccessReviewItem {
+  id               String    @id
+  campaignId       String
+  grantId          String
+  userId           String?
+  systemId         String
+  roleId           String
+  accountName      String
+  reviewerId       String
+  decision         String? // ACCESS_REVIEW_DECISIONS; null until decided
+  comment          String? // @long
+  decidedAt        DateTime?
+  followUpTicketId String?
+  createdAt        DateTime  @default(now())
+
+  campaign AccessReviewCampaign @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId, reviewerId])
+  @@index([grantId])
+}
+
+model AccessImport {
+  id           String   @id
+  systemId     String
+  source       String // CSV, XLSX, ENTRA_ID, AD_EXPORT, BOX_REPORT, M365_REPORT
+  fileName     String?
+  importedById String?
+  importedAt   DateTime @default(now())
+  stats        String? // @long — JSON text
+  diff         String? // @long — JSON text
+  status       String   @default("DRY_RUN") // DRY_RUN, APPLIED, DISCARDED
+
+  system System @relation(fields: [systemId], references: [id])
+
+  @@index([systemId, importedAt])
+}
+
+/// Accepted exception to an access rule (e.g. shared account kept with owner sign-off).
+model AccessException {
+  id          String    @id
+  systemId    String?
+  accountId   String?
+  grantId     String?
+  rule        String // e.g. "SHARED_ACCOUNT", "NO_APPROVAL", "LEAVER_ACCESS"
+  reason      String // @long
+  approvedById String?
+  validUntil  DateTime?
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([systemId])
+}

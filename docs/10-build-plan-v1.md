@@ -15,13 +15,13 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [x] `CONTRIBUTING.md`, `SECURITY.md`.
 
 ## M1 — Database foundation (1–2 days)
-- [ ] Models in `packages/db/prisma/models/*.prisma` per [03-data-model](03-data-model.md).
-- [ ] `scripts/gen-schema.ts`: builds provider schemas (adds provider header + native types like `@db.NVarChar(Max)` for SQL Server long text).
-- [ ] `scripts/lint-schema.ts`: fails on `enum`, arrays, nullable `@unique`, cascade actions.
-- [ ] Migrations per provider; `pnpm db:switch <provider>`, `pnpm db:migrate`, `pnpm db:seed`.
-- [ ] Prisma client factory choosing adapter by `DATABASE_PROVIDER`.
-- [ ] Repository base: UUIDv7 ids, soft delete, `search()` helper, transaction helper, `Counter.next()`.
-- [ ] Integration test suite runs on all three DBs.
+- [x] Models in `packages/db/prisma/models/*.prisma` per [03-data-model](03-data-model.md).
+- [x] `scripts/gen-schema.ts`: builds provider schemas (adds provider header + native types like `@db.NVarChar(Max)` for SQL Server long text).
+- [x] `scripts/lint-schema.ts`: fails on `enum`, arrays, nullable `@unique`, cascade actions.
+- [x] Migrations per provider; `pnpm db:switch <provider>`, `pnpm db:migrate`, `pnpm db:seed`.
+- [x] Prisma client factory choosing adapter by `DATABASE_PROVIDER`.
+- [x] Repository base: UUIDv7 ids, soft delete, `search()` helper, transaction helper, `Counter.next()`.
+- [ ] Integration test suite runs on all three DBs. _(Built and wired into the CI matrix; green on SQLite locally. Tick after the first CI run passes on SQL Server + PostgreSQL.)_
 
 ## M2 — Core platform (2–3 days)
 - [ ] Settings service (typed registry, cache, encryption for secrets, change events).
