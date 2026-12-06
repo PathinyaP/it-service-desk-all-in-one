@@ -165,7 +165,7 @@ Goal: **one codebase, three databases**, with the same behaviour.
 TLS: terminate at reverse proxy (Caddy auto-HTTPS example) or Fastify HTTPS with provided certs.
 
 ## 10. API
-- REST, JSON, `/api/v1/...`, OpenAPI 3.1 generated from Zod; Swagger UI at `/api/docs` (admin only in production).
+- REST, JSON, `/api/v1/...`, OpenAPI 3.1 generated from Zod (route `config.docs`); Swagger UI at `/api/docs`, spec at `/api/docs/json` and in the repo as `docs/api/openapi.json`. Admin only in production (permission `apitoken.manage`).
 - Auth: session cookie for web; Bearer API tokens (scoped, hashed in DB) for integrations; agent tokens (V2).
 - Pagination: cursor based. Errors: RFC 9457 problem+json.
 - Webhooks out (S): signed with HMAC-SHA256.

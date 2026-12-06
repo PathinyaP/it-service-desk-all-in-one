@@ -5,11 +5,15 @@ import {
   passwordConfirmRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
+  recoveryCodesResponseSchema,
+  mfaSetupResponseSchema,
+  sessionInfoSchema,
   type SessionInfo,
 } from '@itdesk/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ForbiddenError, UnauthenticatedError } from '../../core/errors.ts';
+import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { parseInput } from '../../core/validation.ts';
 import type { AuthContext, AuthService, LoginStatus, RequestMeta } from './service.ts';
 import { csrfTokenFor, safeEqual } from './tokens.ts';
@@ -38,6 +42,19 @@ export interface IdentityRoutesOptions {
 }
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+const mfaSetupBodySchema = z.object({
+  /** Needed when MFA is already on (re-enrolment); not during a forced first setup. */
+  password: z.string().max(256).optional(),
+});
+const mfaSetupConfirmResponseSchema = z.object({
+  codes: recoveryCodesResponseSchema.shape.codes,
+  session: sessionInfoSchema,
+});
+
+const session = { description: 'Session info; the cookie is set', schema: sessionInfoSchema };
+const done = { description: 'Done' };
+const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['auth'], ...docs });
 
 /** Throws unless the request has a session in one of the allowed states (default: fully signed in). */
 export function requireAuth(
@@ -119,7 +136,20 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/login',
-    { config: { access: 'public', csrf: false, ...loginLimit } },
+    {
+      config: {
+        access: 'public',
+        csrf: false,
+        ...loginLimit,
+        docs: doc({
+          summary: 'Sign in',
+          description:
+            'With MFA on, `status` is `mfa_required` (or `mfa_setup_required`): finish with `/auth/mfa/verify` (or `/auth/mfa/setup`).',
+          body: loginRequestSchema,
+          responses: { 200: session },
+        }),
+      },
+    },
     async (request, reply) => {
       const body = parseInput(loginRequestSchema, request.body);
       const ctx = await auth.login(body, meta(request));
@@ -128,20 +158,50 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
     },
   );
 
-  app.get(base + '/session', { config: { access: 'session' } }, (request) => {
-    return info(requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']));
-  });
+  app.get(
+    base + '/session',
+    {
+      config: {
+        access: 'session',
+        docs: doc({
+          summary: 'Current session',
+          responses: { 200: { description: 'Session info', schema: sessionInfoSchema } },
+        }),
+      },
+    },
+    (request) => {
+      return info(requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']));
+    },
+  );
 
-  app.post(base + '/logout', { config: { access: 'session' } }, async (request, reply) => {
-    const ctx = requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']);
-    await auth.logout(ctx, meta(request));
-    clearSessionCookie(reply);
-    return reply.status(204).send();
-  });
+  app.post(
+    base + '/logout',
+    {
+      config: {
+        access: 'session',
+        docs: doc({ summary: 'Sign out', responses: { 204: { description: 'Signed out' } } }),
+      },
+    },
+    async (request, reply) => {
+      const ctx = requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']);
+      await auth.logout(ctx, meta(request));
+      clearSessionCookie(reply);
+      return reply.status(204).send();
+    },
+  );
 
   app.post(
     base + '/logout-all',
-    { config: { access: 'authenticated' } },
+    {
+      config: {
+        access: 'authenticated',
+        docs: doc({
+          summary: 'Sign out everywhere',
+          description: 'Ends all of your sessions, this one included.',
+          responses: { 204: { description: 'All sessions ended' } },
+        }),
+      },
+    },
     async (request, reply) => {
       await auth.logoutEverywhere(requireAuth(request), meta(request));
       clearSessionCookie(reply);
@@ -151,7 +211,18 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/mfa/verify',
-    { config: { access: 'session', ...loginLimit } },
+    {
+      config: {
+        access: 'session',
+        ...loginLimit,
+        docs: doc({
+          summary: 'Finish sign-in with an MFA code',
+          description: 'A 6-digit TOTP code or a one-time recovery code.',
+          body: mfaCodeRequestSchema,
+          responses: { 200: session },
+        }),
+      },
+    },
     async (request, reply) => {
       const ctx = requireAuth(request, ['mfa_required']);
       const { code } = parseInput(mfaCodeRequestSchema, request.body);
@@ -161,18 +232,45 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
     },
   );
 
-  app.post(base + '/mfa/setup', { config: { access: 'session' } }, async (request) => {
-    const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
-    const { password } = parseInput(
-      z.object({ password: z.string().max(256).optional() }),
-      request.body,
-    );
-    return auth.startMfaSetup(ctx, password);
-  });
+  app.post(
+    base + '/mfa/setup',
+    {
+      config: {
+        access: 'session',
+        docs: doc({
+          summary: 'Start MFA enrolment',
+          description: 'Returns a new TOTP secret; confirm it with `/auth/mfa/setup/confirm`.',
+          body: mfaSetupBodySchema,
+          responses: { 200: { description: 'New secret', schema: mfaSetupResponseSchema } },
+        }),
+      },
+    },
+    async (request) => {
+      const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
+      const { password } = parseInput(mfaSetupBodySchema, request.body);
+      return auth.startMfaSetup(ctx, password);
+    },
+  );
 
   app.post(
     base + '/mfa/setup/confirm',
-    { config: { access: 'session', ...loginLimit } },
+    {
+      config: {
+        access: 'session',
+        ...loginLimit,
+        docs: doc({
+          summary: 'Confirm MFA enrolment',
+          description: 'Turns MFA on and returns recovery codes (shown once).',
+          body: mfaCodeRequestSchema,
+          responses: {
+            200: {
+              description: 'Recovery codes and session',
+              schema: mfaSetupConfirmResponseSchema,
+            },
+          },
+        }),
+      },
+    },
     async (request, reply) => {
       const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
       const { code } = parseInput(mfaCodeRequestSchema, request.body);
@@ -184,7 +282,17 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/mfa/disable',
-    { config: { access: 'authenticated' } },
+    {
+      config: {
+        access: 'authenticated',
+        docs: doc({
+          summary: 'Turn MFA off',
+          description: 'Refused when your role requires MFA.',
+          body: passwordConfirmRequestSchema,
+          responses: { 204: { description: 'MFA is off' } },
+        }),
+      },
+    },
     async (request, reply) => {
       const { password } = parseInput(passwordConfirmRequestSchema, request.body);
       await auth.disableMfa(requireAuth(request), password, meta(request));
@@ -194,7 +302,17 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/mfa/recovery-codes',
-    { config: { access: 'authenticated' } },
+    {
+      config: {
+        access: 'authenticated',
+        docs: doc({
+          summary: 'New recovery codes',
+          description: 'Replaces all earlier recovery codes.',
+          body: passwordConfirmRequestSchema,
+          responses: { 200: { description: 'New codes', schema: recoveryCodesResponseSchema } },
+        }),
+      },
+    },
     async (request) => {
       const { password } = parseInput(passwordConfirmRequestSchema, request.body);
       return {
@@ -205,7 +323,17 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/password/change',
-    { config: { access: 'authenticated' } },
+    {
+      config: {
+        access: 'authenticated',
+        docs: doc({
+          summary: 'Change your password',
+          description: 'Other sessions are signed out. A weak password gives 400 `weak_password`.',
+          body: passwordChangeRequestSchema,
+          responses: { 204: { description: 'Password changed' } },
+        }),
+      },
+    },
     async (request, reply) => {
       const body = parseInput(passwordChangeRequestSchema, request.body);
       await auth.changePassword(
@@ -220,7 +348,19 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/password/forgot',
-    { config: { access: 'public', csrf: false, ...resetLimit } },
+    {
+      config: {
+        access: 'public',
+        csrf: false,
+        ...resetLimit,
+        docs: doc({
+          summary: 'Request a password reset link',
+          description: 'Always 202, whether or not the address is known.',
+          body: passwordForgotRequestSchema,
+          responses: { 202: { description: 'Accepted' } },
+        }),
+      },
+    },
     async (request, reply) => {
       const { email } = parseInput(passwordForgotRequestSchema, request.body);
       await auth.requestPasswordReset(email, meta(request));
@@ -230,7 +370,19 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
 
   app.post(
     base + '/password/reset',
-    { config: { access: 'public', csrf: false, ...resetLimit } },
+    {
+      config: {
+        access: 'public',
+        csrf: false,
+        ...resetLimit,
+        docs: doc({
+          summary: 'Set a new password with a reset token',
+          description: 'Signs out every session of the user.',
+          body: passwordResetRequestSchema,
+          responses: { 204: done },
+        }),
+      },
+    },
     async (request, reply) => {
       const body = parseInput(passwordResetRequestSchema, request.body);
       await auth.resetPassword(body.token, body.newPassword, meta(request));

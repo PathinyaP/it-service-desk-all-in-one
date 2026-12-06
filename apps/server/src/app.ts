@@ -19,6 +19,12 @@ import { EventBus } from './core/events/bus.ts';
 import { registerHealthRoutes, type ReadinessCheck } from './core/health/routes.ts';
 import { EmailRenderer } from './core/i18n/email.ts';
 import { DEFAULT_LOCALES_PATH, loadLocaleFiles } from './core/i18n/files.ts';
+import {
+  API_DOCS_PREFIX,
+  apiDocsAccess,
+  registerApiDocsUi,
+  registerOpenApi,
+} from './core/openapi/plugin.ts';
 import { I18nRepository } from './core/i18n/repo.ts';
 import { I18nService } from './core/i18n/service.ts';
 import { storageReadinessCheck } from './core/health/storage-check.ts';
@@ -179,6 +185,9 @@ async function registerModules(
   i18n: I18nService,
   options: BuildAppOptions,
 ): Promise<AppServices> {
+  // First: the spec collects routes as they are added.
+  await registerOpenApi(app, packageJson.version);
+
   const bus = new EventBus(app.log);
   const settings = new SettingsService({
     store: new SettingsRepository(database),
@@ -229,7 +238,9 @@ async function registerModules(
   });
 
   // Before any route: API routes without config.access fail at startup.
-  registerAccessControl(app, new RbacRepository(database));
+  registerAccessControl(app, new RbacRepository(database), [
+    { prefix: API_DOCS_PREFIX, access: apiDocsAccess(config.NODE_ENV === 'production') },
+  ]);
   registerIdentityRoutes(app, {
     auth,
     csrfKey: deriveKey(config.APP_SECRET, 'csrf'),
@@ -239,6 +250,7 @@ async function registerModules(
   registerSettingsRoutes(app, settings);
   registerAuditRoutes(app, audit);
   registerFileRoutes(app, files);
+  await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler };
 }
 

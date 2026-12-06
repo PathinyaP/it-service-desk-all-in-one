@@ -1,4 +1,5 @@
 import type { Readable } from 'node:stream';
+import type { FileView } from '@itdesk/shared';
 import { AppError, NotFoundError } from '../../core/errors.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
 import type { Principal } from '../rbac/principal.ts';
@@ -38,12 +39,8 @@ export type AttachmentAccess = (
 /** Optional virus-scan hook (ClamAV etc., docs/06-security.md). Returns false for infected. */
 export type FileScanner = (open: () => Readable) => Promise<boolean>;
 
-export interface FileView {
-  id: string;
-  fileName: string;
-  contentType: string;
-  sizeBytes: number;
-}
+/** The API contract lives in packages/shared (`fileViewSchema`). */
+export type { FileView };
 
 export class FileService {
   private readonly repo: AttachmentRepository;

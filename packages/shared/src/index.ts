@@ -7,3 +7,4 @@ export * from './permissions.ts';
 export * from './audit.ts';
 export * from './errors.ts';
 export * from './i18n.ts';
+export * from './files.ts';

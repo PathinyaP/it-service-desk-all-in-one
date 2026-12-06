@@ -29,7 +29,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [x] RBAC: permission constants, roles seed, route guards, scope helpers + allow/deny tests.
 - [x] Audit log service. Event bus. Job runner + scheduler. File storage (local) + upload/download routes.
 - [x] i18n server side (email/templates) + `pnpm i18n:check`.
-- [ ] OpenAPI generation + `/api/docs`.
+- [x] OpenAPI generation + `/api/docs`. _(Spec committed as `docs/api/openapi.json`; Swagger UI needs `apitoken.manage` in production.)_
 
 ## M3 — Web shell (2 days)
 - [ ] Vite + React + TanStack Router/Query + Tailwind + shadcn/ui; theme tokens from settings; dark mode.

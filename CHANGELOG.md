@@ -7,6 +7,27 @@ versions follow [SemVer](https://semver.org/).
 
 ### M2 — Core platform (in progress)
 
+#### OpenAPI spec and `/api/docs` (2026-12-06)
+- OpenAPI 3.1 generated from the routes: each `/api/v1/` route declares `config.docs` (summary, tag,
+  Zod schemas from `packages/shared`); the server refuses to start when one is missing. Access line,
+  `security` (session cookie, CSRF header on unsafe methods), `x-access` and a problem+json `default`
+  response are added from the route config.
+- Swagger UI at `/api/docs/`, spec at `/api/docs/json` and `/yaml`. Open in development/test; in
+  production it needs `apitoken.manage`. The UI's online validator stays off (no outside calls).
+- The spec is committed as `docs/api/openapi.json`; a test fails (also in CI) when it is stale.
+- Shared schemas added: `problemDetailsSchema`, `fileViewSchema`. The access guard can now give all
+  routes under a prefix one access rule (used for the docs UI plugin).
+- New dependencies: `@fastify/swagger` 9.9.5, `@fastify/swagger-ui` 6.1.5 (ADR-001).
+- Tests: the docs helpers, spec contents and security per route, the committed file, the startup
+  check, and docs access in production.
+
+**Decisions made inside the design (Claude Code):**
+- "Admin only" for the docs in production means the `apitoken.manage` permission (admins and API
+  integrators); development and test keep them open.
+- Route docs live in `config.docs`, not Fastify's `schema`, so Zod in the handlers stays the only
+  validation and responses are not reshaped by a serializer.
+- Zod 4's built-in `z.toJSONSchema` converts the schemas instead of an extra converter package.
+
 #### Server i18n, email templates, i18n:check (2026-12-06)
 - `core/i18n`: i18next loads `locales/<lang>/*.json` (+ `_meta.json`) at start-up, then enabled
   `Language` rows and admin `UiMessage` overrides from the DB. Missing keys fall back to English.

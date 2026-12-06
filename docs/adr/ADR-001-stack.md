@@ -48,6 +48,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | @fastify/cookie / @fastify/rate-limit | 11.1.5 / 11.3.0 | M2. Session cookie; per-route rate limits |
 | @fastify/multipart | 10.1.9 | M2. Streaming file uploads (busboy); size limit enforced while streaming |
 | i18next | 27.2.11 | M2. Server-side translation (web adds react-i18next in M3); MIT, no dependencies |
+| @fastify/swagger / @fastify/swagger-ui | 9.9.5 / 6.1.5 | M2. OpenAPI 3.1 document and Swagger UI at `/api/docs`; MIT. Zod 4's own `z.toJSONSchema` converts the schemas (no converter dependency). The UI's validator is off, so it makes no outside calls |
 | UUIDv7 | own code (`packages/db/src/ids.ts`) | ~40 lines, tested; no dependency needed |
 
 Tailwind, shadcn/ui, TanStack, i18next etc. are pinned when their milestone adds them (M2/M3) and added to this table.

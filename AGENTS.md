@@ -39,6 +39,7 @@ pnpm i18n:check
 - **Portable schema:** no Prisma `enum`, no arrays, no `@unique` on nullable fields, `onDelete/onUpdate: NoAction`, IDs are UUIDv7 strings, JSON only for opaque data and stored as `String // @long` text (no `Json` type: SQL Server). Short strings ≤ 450 chars. Run `pnpm db:lint`; details in `packages/db/README.md`.
 - Modules access the DB **only through their repository** (`modules/<x>/repo.ts` → `packages/db`). No Prisma Client imports elsewhere.
 - Every route declares `config.access` (`'public'`, `'session'`, `'authenticated'` or a permission key from `packages/shared/src/permissions.ts`) — the server refuses to start otherwise. Services check row scope with `Principal.assertCanReach()` (404 on miss). New permissions get allow/deny tests automatically in `apps/server/test/rbac.test.ts`; add route-level tests for scope.
+- Every `/api/v1/` route also declares `config.docs` (summary, tag, Zod schemas from `packages/shared` for params/query/body/responses) — the server refuses to start otherwise. It feeds the OpenAPI spec only; handlers still validate with `parseInput()` (route `schema` is not used). After an API change run `pnpm --filter @itdesk/server exec vitest run test/openapi.test.ts -u` and commit `docs/api/openapi.json` (CI fails when it is stale).
 - Validate all input with Zod schemas from `packages/shared`.
 - User-visible text = i18n keys. Add keys to `locales/en` (V1 ships English only; never hard-code UI text, so other languages can be added later).
 - Sanitise any HTML on the server before storing and before emailing.

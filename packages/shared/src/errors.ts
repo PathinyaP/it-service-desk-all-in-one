@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /**
  * Every `code` the API can answer with (RFC 9457 problem+json `code`). The web app shows
  * `errors:<code>` from `locales/<lang>/errors.json`; `pnpm i18n:check` keeps the two in step.
@@ -42,3 +44,20 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 export function isErrorCode(code: string): code is ErrorCode {
   return (ERROR_CODES as readonly string[]).includes(code);
 }
+
+/**
+ * Every error response (`application/problem+json`, RFC 9457). `title` is in the caller's
+ * language; for 4xx `detail` keeps the English message. Some codes add members (e.g. `issues`).
+ */
+export const problemDetailsSchema = z
+  .object({
+    type: z.string(),
+    title: z.string(),
+    status: z.number().int(),
+    /** One of `ERROR_CODES`; plugin errors may send other lower-case codes. */
+    code: z.string(),
+    detail: z.string().optional(),
+    instance: z.string().optional(),
+  })
+  .loose();
+export type Problem = z.infer<typeof problemDetailsSchema>;

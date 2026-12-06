@@ -26,6 +26,12 @@ declare module 'fastify' {
   }
 }
 
+/** All routes under `prefix` (a plugin such as the API docs UI) get `access`. */
+export interface AccessMount {
+  prefix: string;
+  access: RouteAccess;
+}
+
 export class MissingRouteAccessError extends Error {
   override readonly name = 'MissingRouteAccessError';
 }
@@ -48,12 +54,24 @@ declare module 'fastify' {
  * Must be registered before any API route: routes under `/api/` without `config.access` make the
  * app fail at startup (deny by default — a forgotten declaration never ships open).
  */
-export function registerAccessControl(app: FastifyInstance, repo: RbacRepository): void {
+export function registerAccessControl(
+  app: FastifyInstance,
+  repo: RbacRepository,
+  mounts: readonly AccessMount[] = [],
+): void {
   app.decorate('rbacRepo', repo);
   app.decorateRequest('principalPromise', null);
 
   app.addHook('onRoute', (route) => {
     if (!route.url.startsWith('/api/')) return;
+    const mount = mounts.find(
+      (m) => route.url === m.prefix || route.url.startsWith(m.prefix + '/'),
+    );
+    if (mount) {
+      // Third-party plugin routes cannot set config; the mount decides (and cannot be overridden).
+      route.config = { ...route.config, access: mount.access };
+      return;
+    }
     if (route.config?.access === undefined) {
       throw new MissingRouteAccessError(
         `Route ${String(route.method)} ${route.url} must declare config.access`,

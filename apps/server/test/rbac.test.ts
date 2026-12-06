@@ -4,6 +4,7 @@ import { createDatabase, newId, seedDefaults, type Database } from '@itdesk/db';
 import { PERMISSION_KEYS, sessionInfoSchema, type Permission } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import type { RouteDocs } from '../src/core/openapi/docs.ts';
 import { buildApp } from '../src/app.ts';
 import { NotFoundError } from '../src/core/errors.ts';
 import { hashPassword } from '../src/modules/identity/password.ts';
@@ -81,6 +82,8 @@ function get(url: string, cookie?: string) {
 }
 
 const permUrl = (key: string) => `/api/v1/zztest/perm/${key}`;
+// Test-only routes still need docs (the server refuses undocumented /api/v1 routes).
+const docs: RouteDocs = { summary: 'Test route', tags: ['health'], responses: {} };
 
 beforeAll(async () => {
   database = await createDatabase({ provider: inject('dbProvider'), url: inject('dbUrl') });
@@ -88,16 +91,20 @@ beforeAll(async () => {
   passwordHash = await hashPassword(PASSWORD);
   app = await makeApp((built) => {
     for (const key of PERMISSION_KEYS) {
-      built.get(permUrl(key), { config: { access: key } }, () => ({ ok: true }));
+      built.get(permUrl(key), { config: { access: key, docs } }, () => ({ ok: true }));
     }
     built.get(
       '/api/v1/zztest/any',
-      { config: { access: { anyOf: ['report.read.team', 'report.read.all'] } } },
+      { config: { access: { anyOf: ['report.read.team', 'report.read.all'] }, docs } },
       () => ({ ok: true }),
     );
-    built.get('/api/v1/zztest/authenticated', { config: { access: 'authenticated' } }, () => ({
-      ok: true,
-    }));
+    built.get(
+      '/api/v1/zztest/authenticated',
+      { config: { access: 'authenticated', docs } },
+      () => ({
+        ok: true,
+      }),
+    );
   });
 });
 
@@ -110,7 +117,8 @@ describe('route declarations', () => {
   it('the app refuses to start with an API route that declares no access', async () => {
     await expect(
       makeApp((built) => {
-        built.get('/api/v1/zztest/undeclared', () => ({ open: true }));
+        // Documented, so only the missing access is wrong.
+        built.get('/api/v1/zztest/undeclared', { config: { docs } }, () => ({ open: true }));
       }),
     ).rejects.toThrow(/must declare config\.access/);
   });
