@@ -41,8 +41,8 @@ versions follow [SemVer](https://semver.org/).
 - Added tables that follow the rules: `MfaRecoveryCode`; `Status.label` (English label).
 - Roles/permissions seed moves to M2 (needs the permission constants), Thai holidays to M6.
 
-**Known limits / not tested locally:** SQL Server and PostgreSQL run only in CI (no Docker on the dev PC) — the
-"all three DBs" item stays open until the first CI run passes. On SQLite, `%`/`_` typed in a search still act as
+**Known limits / not tested locally:** SQL Server and PostgreSQL run only in CI (no Docker on the dev PC); all three
+passed in CI after fixing the SQL Server `migration_lock.toml` (Prisma expects `mssql`). On SQLite, `%`/`_` typed in a search still act as
 wildcards (wider results). Docker image build not run locally. `FILE_STORAGE_PATH` still resolves against the
 server's working directory (unlike the SQLite path). Commit made with git hooks skipped (hooks cannot run on this PC);
 lint, format, typecheck and tests were run by hand.
