@@ -2,8 +2,11 @@ import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-qu
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
 import { ApiError } from './lib/api.ts';
-import { SESSION_KEY } from './lib/session.ts';
+import { i18n, loadUiText } from './lib/i18n.ts';
+import { chooseLocale, directionOf, languagesQuery, storedLocale } from './lib/languages.ts';
+import { SESSION_KEY, sessionQuery } from './lib/session.ts';
 import { ThemeProvider } from './lib/theme-provider.tsx';
 import { createAppRouter } from './router.tsx';
 import './styles.css';
@@ -25,12 +28,31 @@ const queryClient: QueryClient = new QueryClient({
 });
 const router = createAppRouter(queryClient);
 
-createRoot(root).render(
-  <StrictMode>
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
-);
+/** Pick the UI language and load its text before the first render (no English flash). */
+async function prepareLanguage(): Promise<void> {
+  const [languages, session] = await Promise.all([
+    queryClient.query(languagesQuery),
+    queryClient.query(sessionQuery).catch(() => null),
+  ]);
+  const locale = chooseLocale(
+    { stored: storedLocale(), userLocale: session?.user.locale, browser: navigator.languages },
+    languages,
+  );
+  await loadUiText(locale);
+  document.documentElement.lang = locale;
+  document.documentElement.dir = directionOf(locale, languages);
+}
+
+void prepareLanguage().finally(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
+        </ThemeProvider>
+      </I18nextProvider>
+    </StrictMode>,
+  );
+});

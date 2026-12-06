@@ -34,7 +34,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 ## M3 — Web shell (2 days)
 - [x] Vite + React + TanStack Router/Query + Tailwind + shadcn/ui; theme tokens from settings; dark mode. _(Brand colours via public `GET /api/v1/branding`; Playwright smoke updated but not run yet: no Playwright browser on the dev PC and no e2e job in CI; checked by hand in a browser.)_
 - [x] Login, MFA, password reset screens. Layouts for portal / agent / admin. Language switcher. Command palette shell. _(Session info now lists effective `permissions`; workspaces and landing page follow them. Language switcher stays hidden with one language — DB languages come with the next task.)_
-- [ ] i18next with `locales/en` + DB-backed overrides/extra languages (`Language`, `UiMessage`); language switcher hidden when only one language.
+- [x] i18next with `locales/en` + DB-backed overrides/extra languages (`Language`, `UiMessage`); language switcher hidden when only one language. _(Public `GET /api/v1/i18n/languages` and `/api/v1/i18n/{locale}/{namespace}`; web uses i18next + react-i18next with English bundled. DB changes reach the server on restart until Admin → Languages (M13) reloads them.)_
 - [ ] Setup wizard (first run).
 
 ## M4 — Org & people (1–2 days)

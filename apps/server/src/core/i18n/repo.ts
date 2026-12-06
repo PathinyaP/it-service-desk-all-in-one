@@ -7,12 +7,20 @@ export interface UiMessageRow {
   value: string;
 }
 
+export interface EnabledLanguageRow {
+  code: string;
+  nativeName: string;
+  englishName: string;
+  direction: string;
+  isDefault: boolean;
+}
+
 /** `Language` and `UiMessage`: languages and UI text an admin added (docs/07-i18n.md §3). */
 export class I18nRepository extends BaseRepository {
-  async enabledLanguages(): Promise<{ code: string; isDefault: boolean }[]> {
+  async enabledLanguages(): Promise<EnabledLanguageRow[]> {
     return this.db.language.findMany({
       where: { isEnabled: true },
-      select: { code: true, isDefault: true },
+      select: { code: true, nativeName: true, englishName: true, direction: true, isDefault: true },
       orderBy: { code: 'asc' },
     });
   }

@@ -1,21 +1,19 @@
+import { useQuery } from '@tanstack/react-query';
 import { Languages } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { t } from '@/lib/i18n';
-import {
-  bundledLanguages,
-  LOCALE_STORAGE_KEY,
-  showLanguageSwitcher,
-  storedLocale,
-} from '@/lib/languages';
+import { languagesQuery, showLanguageSwitcher, storeLocale } from '@/lib/languages';
 
 /**
- * UI language picker. Hidden while only one language is enabled. Saving reloads the page so
- * every text is rendered in the new language (i18next switches in place from the next task).
+ * UI language picker. Hidden while only one language is available. The choice is saved on this
+ * device and the page reloads, so every text (and `<html lang/dir>`) follows the new language.
  */
 export function LanguageSwitcher() {
-  const languages = bundledLanguages();
-  const [locale, setLocale] = useState(() => storedLocale(languages));
+  const { data } = useQuery(languagesQuery);
+  const { i18n } = useTranslation();
   const id = useId();
+  const languages = data?.languages ?? [];
   if (!showLanguageSwitcher(languages)) return null;
   return (
     <div className="flex items-center gap-1">
@@ -25,15 +23,10 @@ export function LanguageSwitcher() {
       <Languages className="size-4 text-muted-foreground" aria-hidden="true" />
       <select
         id={id}
-        value={locale}
+        value={i18n.language}
         className="h-8 rounded-md border bg-background px-2 text-sm"
         onChange={(event) => {
-          setLocale(event.target.value);
-          try {
-            localStorage.setItem(LOCALE_STORAGE_KEY, event.target.value);
-          } catch {
-            // not saved; applies until reload
-          }
+          storeLocale(event.target.value);
           window.location.reload();
         }}
       >

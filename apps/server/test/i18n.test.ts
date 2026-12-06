@@ -3,7 +3,9 @@
 import { createDatabase, newId, seedDefaults, type Database } from '@itdesk/db';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { languageListSchema } from '@itdesk/shared';
 import { buildApp } from '../src/app.ts';
+import { I18nRepository } from '../src/core/i18n/repo.ts';
 import { Actors, as, type Actor } from './actors.ts';
 import { testConfig } from './helpers.ts';
 
@@ -113,5 +115,47 @@ describe('error titles', () => {
     const body = badJson.json<{ code: string; title: string; detail: string }>();
     expect(body.title).toBe('The request could not be processed.');
     expect(body.detail).toBeTruthy();
+  });
+});
+
+describe('UI text for the web app', () => {
+  it('lists English and enabled languages, without a session', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/i18n/languages' });
+    expect(res.statusCode).toBe(200);
+    const body = languageListSchema.parse(res.json());
+    expect(body.defaultLocale).toBe('en');
+    expect(body.languages.map((l) => l.code)).toEqual(['en', 'th']);
+    expect(body.languages[1]).toEqual({
+      code: 'th',
+      nativeName: 'ไทย',
+      englishName: 'Thai',
+      direction: 'ltr',
+    });
+  });
+
+  it('serves a namespace with admin-added text; untranslated keys are left to the client', async () => {
+    const th = await app.inject({ method: 'GET', url: '/api/v1/i18n/th/errors' });
+    expect(th.statusCode).toBe(200);
+    expect(th.json()).toEqual({ unauthenticated: TH_UNAUTHENTICATED, forbidden: TH_FORBIDDEN });
+
+    const en = await app.inject({ method: 'GET', url: '/api/v1/i18n/en/common' });
+    expect(en.statusCode).toBe(200);
+    expect(en.json<{ app: { name: string } }>().app.name).toBe('IT Desk');
+  });
+
+  it('nested admin text (a.b.c keys) arrives as nested objects', async () => {
+    await database.client.uiMessage.create({
+      data: { id: newId(), locale: 'th', namespace: 'common', key: 'app.name', value: 'ไอทีเดสก์' },
+    });
+    await app.i18n.loadFromDatabase(new I18nRepository(database));
+    const res = await app.inject({ method: 'GET', url: '/api/v1/i18n/TH/common' });
+    expect(res.json()).toEqual({ app: { name: 'ไอทีเดสก์' } });
+  });
+
+  it('404 for a language that is not available, 400 for an unknown namespace', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/v1/i18n/fr/common' })).statusCode).toBe(
+      404,
+    );
+    expect((await app.inject({ method: 'GET', url: '/api/v1/i18n/en/nope' })).statusCode).toBe(400);
   });
 });

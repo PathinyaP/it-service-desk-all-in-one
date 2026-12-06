@@ -13,8 +13,11 @@ Structure: `src/router.tsx` (routes + guards), `src/pages/auth/*` (sign-in, MFA,
 (shared header, command palette). Which workspaces a user sees follows the `permissions` in the
 session (`src/lib/workspaces.ts`); the API checks every call again.
 
-i18next (with DB-backed languages) follows in the next M3 task; until then `t('ns:key')` in
-`src/lib/i18n.ts` reads `locales/en`.
+UI text: i18next + react-i18next (`src/lib/i18n.ts`). English (`locales/en`) is bundled; before the
+first render `main.tsx` picks the language (choice on this device → user's profile → browser →
+organisation default → English, `src/lib/languages.ts`) and loads it, with admin-added text, from
+`GET /api/v1/i18n/{locale}/{namespace}`. Write keys as full literals: `t('common:auth.login.title')`.
+Add a namespace to `WEB_NAMESPACES` when its pages arrive.
 
 - `pnpm dev` — Vite on http://localhost:5173, proxies `/api`, `/health`, `/ready` to the server (:8080).
 - `pnpm build` — outputs `dist/`, which the server serves in production.

@@ -2,6 +2,7 @@
  * Pure helpers for translation catalogues (docs/07-i18n.md), shared by the server, the web app and
  * `pnpm i18n:check`. A catalogue is one namespace file: nested objects of strings.
  */
+import { z } from 'zod';
 
 export const SOURCE_LOCALE = 'en';
 
@@ -23,6 +24,23 @@ export interface LanguageMeta {
   englishName: string;
   direction: 'ltr' | 'rtl';
 }
+
+export const languageMetaSchema = z.object({
+  code: z.string(),
+  nativeName: z.string(),
+  englishName: z.string(),
+  direction: z.enum(['ltr', 'rtl']),
+});
+
+/** `GET /api/v1/i18n/languages`: languages users may pick, and the organisation default. */
+export const languageListSchema = z.object({
+  languages: z.array(languageMetaSchema),
+  defaultLocale: z.string(),
+});
+export type LanguageList = z.infer<typeof languageListSchema>;
+
+/** One namespace of UI text (nested objects of strings), as `GET /api/v1/i18n/{locale}/{namespace}` returns it. */
+export const catalogueSchema = z.record(z.string(), z.unknown());
 
 export type Catalogue = { readonly [key: string]: string | Catalogue };
 

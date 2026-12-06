@@ -1241,6 +1241,145 @@
         }
       }
     },
+    "/api/v1/i18n/languages": {
+      "get": {
+        "summary": "List languages",
+        "tags": [
+          "i18n"
+        ],
+        "description": "Languages users may pick (English, languages shipped in `locales/`, and languages an admin enabled), and the organisation default. The web app hides its language switcher while there is only one.\n\n**Access:** public, no session needed.",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "Languages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "nativeName": {
+                            "type": "string"
+                          },
+                          "englishName": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "ltr",
+                              "rtl"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "nativeName",
+                          "englishName",
+                          "direction"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "defaultLocale": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "languages",
+                    "defaultLocale"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/i18n/{locale}/{namespace}": {
+      "get": {
+        "summary": "Get UI text",
+        "tags": [
+          "i18n"
+        ],
+        "description": "One namespace of UI text in one language: nested objects of strings, i18next JSON v4. Admin-added text overrides the shipped files. Keys not translated are left out; clients fall back to English (`en`). 404 `not_found` for a language that is not available.\n\n**Access:** public, no session needed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "locale",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "common",
+                "portal",
+                "agent",
+                "admin",
+                "email",
+                "errors",
+                "validation"
+              ]
+            },
+            "in": "path",
+            "name": "namespace",
+            "required": true
+          }
+        ],
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "UI text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit-log": {
       "get": {
         "summary": "Search the audit log",
@@ -1738,6 +1877,10 @@
     {
       "name": "settings",
       "description": "Settings registry (admin)"
+    },
+    {
+      "name": "i18n",
+      "description": "Languages and UI text for the web app (no session)"
     },
     {
       "name": "audit",

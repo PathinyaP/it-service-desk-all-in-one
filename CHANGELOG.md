@@ -7,6 +7,29 @@ versions follow [SemVer](https://semver.org/).
 
 ### M3 — Web shell (in progress)
 
+#### Web i18n with database languages (2026-12-06)
+- Web app uses i18next 27.2.11 + react-i18next 18.0.3 (ADR-001). English is bundled, so the app
+  still works if the API cannot be reached; `t('ns:key')` keeps its signature.
+- Before the first render the app picks the UI language — choice on this device → user's profile
+  language → browser → organisation default → English — and loads its text. `<html lang dir>`
+  follow it. A saved choice for a language that is no longer available is ignored.
+- New public endpoints: `GET /api/v1/i18n/languages` (English, languages in `locales/`, and
+  languages enabled in the `Language` table, with the organisation default) and
+  `GET /api/v1/i18n/{locale}/{namespace}` (file text merged with admin-added `UiMessage` rows;
+  untranslated keys fall back to English in the client). Cached by browsers for 60 s. Spec updated.
+- Language switcher lists the API languages and stays hidden while only one is available.
+- Tests: languages list, Thai bundle from the DB, nested admin keys, 404/400 (server); language
+  choice order, fallback to English, admin override of English, API failure (web). Checked by hand
+  with a temporary Thai language in the dev database (switcher appears, Thai label shows,
+  untranslated text in English; after removing it the page is English and the switcher hidden).
+
+**Decisions made inside the design (Claude Code):**
+- The switcher's choice is stored on the device (localStorage) and wins over the profile language
+  until profiles can be edited (M4); then the choice will be saved to the profile.
+- Changing language reloads the page (simple, and every text and `<html dir>` follows).
+- Language and UI-text answers may be cached for 60 s; admin changes made in the database reach the
+  server on restart until Admin → Languages (M13) reloads them.
+
 #### Sign-in screens, workspace layouts, language switcher, command palette (2026-12-06)
 - Sign-in pages: sign in (remember me), two-step code (TOTP or recovery code), forced MFA
   enrolment (QR code + manual key, recovery codes shown once), forgot password (same answer for

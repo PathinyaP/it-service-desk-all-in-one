@@ -26,6 +26,7 @@ import {
   registerOpenApi,
 } from './core/openapi/plugin.ts';
 import { I18nRepository } from './core/i18n/repo.ts';
+import { registerI18nRoutes } from './core/i18n/routes.ts';
 import { I18nService } from './core/i18n/service.ts';
 import { storageReadinessCheck } from './core/health/storage-check.ts';
 import { registerCoreJobs } from './core/jobs/core-jobs.ts';
@@ -248,6 +249,7 @@ async function registerModules(
     ...(options.authRateLimits ? { rateLimits: options.authRateLimits } : {}),
   });
   registerSettingsRoutes(app, settings);
+  registerI18nRoutes(app, i18n, () => settings.get('general.defaultLocale'));
   registerAuditRoutes(app, audit);
   registerFileRoutes(app, files);
   await registerApiDocsUi(app);

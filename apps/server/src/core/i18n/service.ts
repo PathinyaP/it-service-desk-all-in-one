@@ -1,4 +1,10 @@
-import { matchLocale, SOURCE_LOCALE, type I18nNamespace, type LanguageMeta } from '@itdesk/shared';
+import {
+  matchLocale,
+  SOURCE_LOCALE,
+  type Catalogue,
+  type I18nNamespace,
+  type LanguageMeta,
+} from '@itdesk/shared';
 import { createInstance, type i18n as I18next } from 'i18next';
 import type { LocaleFiles } from './files.ts';
 import type { I18nRepository } from './repo.ts';
@@ -16,7 +22,7 @@ export type MessageVars = Readonly<Record<string, string | number>>;
 export class I18nService {
   private readonly i18next: I18next;
   private readonly fileLanguages: LanguageMeta[];
-  private dbLanguages: string[] = [];
+  private dbLanguages: LanguageMeta[] = [];
 
   private constructor(i18next: I18next, fileLanguages: LanguageMeta[]) {
     this.i18next = i18next;
@@ -44,7 +50,12 @@ export class I18nService {
   /** Load admin-added languages and UI text; call again after an admin changes them. */
   async loadFromDatabase(repo: I18nRepository): Promise<void> {
     const [languages, messages] = await Promise.all([repo.enabledLanguages(), repo.uiMessages()]);
-    this.dbLanguages = languages.map((language) => language.code);
+    this.dbLanguages = languages.map((language) => ({
+      code: language.code,
+      nativeName: language.nativeName,
+      englishName: language.englishName,
+      direction: language.direction === 'rtl' ? 'rtl' : 'ltr',
+    }));
     for (const message of messages) {
       this.i18next.addResource(message.locale, message.namespace, message.key, message.value);
     }
@@ -53,13 +64,35 @@ export class I18nService {
   /** Languages that can be chosen: English, the file languages, and enabled DB languages. */
   available(): string[] {
     const codes = new Set([SOURCE_LOCALE, ...this.fileLanguages.map((l) => l.code)]);
-    for (const code of this.dbLanguages) codes.add(code);
+    for (const language of this.dbLanguages) codes.add(language.code);
     return [...codes];
   }
 
-  /** Text direction for `<html dir>` (files say `rtl` for Arabic/Hebrew; default `ltr`). */
+  /** Available languages with their names, for the language switcher (English first). */
+  languages(): LanguageMeta[] {
+    return this.available().map(
+      (code) =>
+        this.fileLanguages.find((l) => l.code === code) ??
+        this.dbLanguages.find((l) => l.code === code) ?? {
+          code,
+          nativeName: code === SOURCE_LOCALE ? 'English' : code,
+          englishName: code === SOURCE_LOCALE ? 'English' : code,
+          direction: 'ltr',
+        },
+    );
+  }
+
+  /**
+   * UI text of one namespace in one language: the file merged with admin-added text. Keys missing
+   * here are not filled from English; the client falls back itself (i18next `fallbackLng`).
+   */
+  bundle(locale: string, namespace: I18nNamespace): Catalogue {
+    return (this.i18next.getResourceBundle(locale, namespace) as Catalogue | undefined) ?? {};
+  }
+
+  /** Text direction for `<html dir>` (`rtl` for Arabic/Hebrew; default `ltr`). */
   direction(locale: string): 'ltr' | 'rtl' {
-    return this.fileLanguages.find((l) => l.code === locale)?.direction ?? 'ltr';
+    return this.languages().find((l) => l.code === locale)?.direction ?? 'ltr';
   }
 
   /**
