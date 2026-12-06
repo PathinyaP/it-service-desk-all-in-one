@@ -55,6 +55,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | shadcn/ui support: radix-ui / class-variance-authority / clsx / tailwind-merge / tw-animate-css | 1.8.2 / 0.7.1 / 2.1.1 / 3.7.3 / 1.4.0 | M3. shadcn/ui components are copied into `apps/web/src/components/ui` (not a dependency); `components.json` for the CLI. Licences MIT, CVA Apache-2.0 |
 | lucide-react | 1.88.0 | M3. Icons; ISC |
 | zod (web) | 4.6.7 | M3. Same version as server/shared |
+| uqr | 0.1.3 | M3. QR code for MFA enrolment, drawn as SVG in the browser (the TOTP secret is never sent to an image service); MIT, no dependencies |
 
 react-i18next is pinned when the web i18n task adds it (M3).
 

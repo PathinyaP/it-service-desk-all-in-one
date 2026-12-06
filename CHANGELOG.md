@@ -7,6 +7,41 @@ versions follow [SemVer](https://semver.org/).
 
 ### M3 — Web shell (in progress)
 
+#### Sign-in screens, workspace layouts, language switcher, command palette (2026-12-06)
+- Sign-in pages: sign in (remember me), two-step code (TOTP or recovery code), forced MFA
+  enrolment (QR code + manual key, recovery codes shown once), forgot password (same answer for
+  known and unknown addresses), reset password from the email link (`/reset-password#token=…`;
+  the token is removed from the address bar on load; failed password rules are listed).
+- Route guards: signed-out visits go to `/login?redirect=…` and come back after sign-in (same-site
+  paths only); half-finished sign-ins go to the MFA step; `/` opens the user's landing page.
+  A 401 from any later call drops the cached session and returns to sign-in.
+- Layouts: portal (16 px base, centred), agent (14 px, left rail for views), admin (14 px, section
+  list). Header with organisation name, workspace switch (only workspaces the user may use), theme,
+  language and sign-out; skip-to-content link; friendly error page instead of a stack trace.
+- Workspaces follow permissions, not role names (roles are editable): agent = any ticket
+  read/update team/all; admin = settings, user, role or org management; everyone gets the portal.
+  Landing: agent → admin → portal.
+- `GET /api/v1/auth/session` (and login / MFA answers) now include `permissions`: the user's
+  effective permission keys, empty until the sign-in is complete. Spec updated.
+- Command palette shell (Ctrl+K / Cmd+K, agent and admin): search box with keyboard list
+  (combobox/listbox pattern), commands: go to workspace, change theme. Matching is substring per
+  word, so Thai and Japanese work.
+- Language switcher: lists languages from `locales/_meta.json`, hidden while only one is enabled.
+- Web `t()` now takes full `'ns:key'` literals (`common`, `errors`), so `pnpm i18n:check` sees
+  web keys (0 warnings). Unused M0 keys removed.
+- shadcn/ui components added: Input, Label, Card, Dialog. New dependency `uqr` 0.1.3 (ADR-001).
+- Tests: workspace/landing rules for every seeded role, open-redirect guard, palette filter and
+  shortcut, i18n lookup, session permissions (server). Playwright smoke now mocks the API
+  (sign-in round trip, workspace redirect, theme, not-found) — still not run here (no Playwright
+  browser on the dev PC). All flows, including MFA enrolment and verify, were checked by hand
+  against a local SQLite server.
+
+**Decisions made inside the design (Claude Code):**
+- The command palette is for agents and admins only (docs/05 §1.4 "keyboard-first for agents");
+  the portal keeps a simple header.
+- Admin navigation shows its sections as plain text until each page exists (no dead links).
+- The MFA QR code is generated in the browser (`uqr`), not by a server or online service.
+
 #### Web stack, theme tokens and dark mode (2026-12-06)
 - `apps/web` now uses TanStack Router (code-based routes) and TanStack Query, Tailwind CSS 4 and
   shadcn/ui (`components.json`, first component: `Button`). `@/` import alias = `src`.

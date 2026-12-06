@@ -16,6 +16,7 @@ import { ForbiddenError, UnauthenticatedError } from '../../core/errors.ts';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { parseInput } from '../../core/validation.ts';
 import type { AuthContext, AuthService, LoginStatus, RequestMeta } from './service.ts';
+import { loadPrincipal } from '../rbac/principal.ts';
 import { csrfTokenFor, safeEqual } from './tokens.ts';
 
 export const SESSION_COOKIE = 'itdesk_session';
@@ -99,7 +100,8 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
   const clearSessionCookie = (reply: FastifyReply): void => {
     reply.clearCookie(SESSION_COOKIE, cookieOptions);
   };
-  const info = (ctx: AuthContext): SessionInfo => ({
+  /** Permissions are only listed for a fully signed-in session (the SPA picks workspaces by them). */
+  const info = async (ctx: AuthContext): Promise<SessionInfo> => ({
     status: ctx.status,
     user: {
       id: ctx.user.id,
@@ -110,6 +112,10 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
       roles: ctx.user.roles,
     },
     mfaEnrolled: ctx.mfaEnrolled,
+    permissions:
+      ctx.status === 'ok'
+        ? [...(await loadPrincipal(app.rbacRepo, ctx.user.id)).permissions].sort()
+        : [],
     expiresAt: ctx.session.expiresAt.toISOString(),
     csrfToken: csrfTokenFor(ctx.token, csrfKey),
   });
@@ -154,7 +160,7 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
       const body = parseInput(loginRequestSchema, request.body);
       const ctx = await auth.login(body, meta(request));
       setSessionCookie(reply, ctx);
-      return info(ctx);
+      return await info(ctx);
     },
   );
 
@@ -169,8 +175,8 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
         }),
       },
     },
-    (request) => {
-      return info(requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']));
+    async (request) => {
+      return await info(requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']));
     },
   );
 
@@ -228,7 +234,7 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
       const { code } = parseInput(mfaCodeRequestSchema, request.body);
       const next = await auth.verifyMfa(ctx, code, meta(request));
       setSessionCookie(reply, next);
-      return info(next);
+      return await info(next);
     },
   );
 
@@ -276,7 +282,7 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
       const { code } = parseInput(mfaCodeRequestSchema, request.body);
       const result = await auth.confirmMfaSetup(ctx, code, meta(request));
       setSessionCookie(reply, result.ctx);
-      return { codes: result.codes, session: info(result.ctx) };
+      return { codes: result.codes, session: await info(result.ctx) };
     },
   );
 

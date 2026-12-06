@@ -163,6 +163,22 @@ describe('every permission has an allow and a deny test', () => {
   });
 });
 
+describe('session info lists effective permissions', () => {
+  it('unions the roles and skips deleted roles', async () => {
+    const user = await createUser([
+      await createRole(['ticket.create', 'kb.write']),
+      await createRole(['kb.write', 'settings.read']),
+      await createRole(['user.manage'], true),
+    ]);
+    const res = await get('/api/v1/auth/session', await loginAs(user.email));
+    expect(sessionInfoSchema.parse(res.json()).permissions).toEqual([
+      'kb.write',
+      'settings.read',
+      'ticket.create',
+    ]);
+  });
+});
+
 describe('seeded roles and row scopes', () => {
   async function roleId(key: string) {
     return (await database.client.role.findUniqueOrThrow({ where: { key } })).id;

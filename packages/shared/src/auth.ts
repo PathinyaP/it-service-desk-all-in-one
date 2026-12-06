@@ -33,6 +33,8 @@ export const sessionInfoSchema = z.object({
   status: z.enum(LOGIN_STATUSES),
   user: authUserSchema,
   mfaEnrolled: z.boolean(),
+  /** Effective permission keys (from the user's roles); empty until `status` is `ok`. */
+  permissions: z.array(z.string()),
   expiresAt: z.iso.datetime(),
   /** Send back in the `x-csrf-token` header on every POST/PUT/PATCH/DELETE. */
   csrfToken: z.string(),

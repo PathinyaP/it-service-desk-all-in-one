@@ -1,28 +1,67 @@
 import type { z } from 'zod';
 
-/** A failed API call. `problem` is the RFC 9457 body when the server sent one. */
+/** A failed API call, from the server's RFC 9457 problem+json body when there is one. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
+  /** Extra problem fields, e.g. `issues` of `weak_password`. */
+  readonly extensions: Readonly<Record<string, unknown>>;
 
-  constructor(status: number, code: string | undefined, message: string) {
+  constructor(
+    status: number,
+    code: string | undefined,
+    message: string,
+    extensions: Readonly<Record<string, unknown>> = {},
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.extensions = extensions;
   }
 }
 
-async function problemOf(res: Response): Promise<{ code?: string; title?: string }> {
+// Session CSRF token (signed double submit): sent on every unsafe request. Set from session info.
+let csrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
+
+async function toApiError(res: Response): Promise<ApiError> {
+  let body: Record<string, unknown> = {};
   try {
-    const body = (await res.json()) as { code?: unknown; title?: unknown };
-    return {
-      ...(typeof body.code === 'string' ? { code: body.code } : {}),
-      ...(typeof body.title === 'string' ? { title: body.title } : {}),
-    };
+    body = (await res.json()) as Record<string, unknown>;
   } catch {
-    return {};
+    // Not JSON (proxy error page …): status text only.
   }
+  const { code, title, ...rest } = body;
+  return new ApiError(
+    res.status,
+    typeof code === 'string' ? code : undefined,
+    typeof title === 'string' ? title : res.statusText,
+    rest,
+  );
+}
+
+async function request(
+  method: string,
+  path: string,
+  body: unknown,
+  signal: AbortSignal | undefined,
+): Promise<Response> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (method !== 'GET' && csrfToken) headers['x-csrf-token'] = csrfToken;
+  const res = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok) throw await toApiError(res);
+  return res;
 }
 
 /** GET a JSON resource and validate it with the shared Zod schema. */
@@ -31,14 +70,18 @@ export async function apiGet<S extends z.ZodType>(
   schema: S,
   signal?: AbortSignal,
 ): Promise<z.infer<S>> {
-  const res = await fetch(path, {
-    credentials: 'same-origin',
-    headers: { accept: 'application/json' },
-    ...(signal ? { signal } : {}),
-  });
-  if (!res.ok) {
-    const problem = await problemOf(res);
-    throw new ApiError(res.status, problem.code, problem.title ?? res.statusText);
-  }
+  const res = await request('GET', path, undefined, signal);
+  return schema.parse(await res.json());
+}
+
+/** POST/PUT/DELETE with a JSON body; validates the response when a schema is given. */
+export async function apiSend<S extends z.ZodType>(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  schema?: S,
+): Promise<z.infer<S>> {
+  const res = await request(method, path, body ?? {}, undefined);
+  if (!schema) return undefined as z.infer<S>;
   return schema.parse(await res.json());
 }

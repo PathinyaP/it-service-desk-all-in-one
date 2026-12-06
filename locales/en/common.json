@@ -1,12 +1,18 @@
 {
   "app": {
-    "name": "IT Desk",
-    "tagline": "Self-hosted IT service desk",
-    "status": {
-      "checking": "Checking server…",
-      "ok": "Server is running (version {{version}})",
-      "fail": "Server is not reachable"
-    }
+    "name": "IT Desk"
+  },
+  "action": {
+    "close": "Close"
+  },
+  "status": {
+    "loading": "Loading…"
+  },
+  "error": {
+    "network": "Could not reach the server. Check your connection and try again."
+  },
+  "language": {
+    "label": "Language"
   },
   "shell": {
     "workspaces": "Workspaces",
@@ -15,10 +21,51 @@
       "agent": "Agent workspace",
       "admin": "Administration"
     },
+    "skipToContent": "Skip to content",
+    "welcome": "Welcome, {{name}}.",
     "comingSoon": "This area is being built.",
+    "error": {
+      "title": "Something went wrong",
+      "description": "The page could not be loaded. The server may be restarting — try again in a moment.",
+      "retry": "Try again"
+    },
     "notFound": {
       "title": "Page not found",
-      "back": "Go to the portal"
+      "back": "Go to the start page"
+    }
+  },
+  "agent": {
+    "views": "Views",
+    "noViews": "No views yet."
+  },
+  "admin": {
+    "navigation": "Administration",
+    "section": {
+      "organisation": "Organisation",
+      "people": "People",
+      "serviceDesk": "Service desk",
+      "channels": "Channels",
+      "templates": "Templates",
+      "knowledge": "Knowledge",
+      "assets": "Assets",
+      "security": "Security",
+      "languages": "Languages",
+      "data": "Data & backup",
+      "system": "System"
+    }
+  },
+  "palette": {
+    "title": "Command palette",
+    "description": "Type to search, use the arrow keys to choose and Enter to run.",
+    "open": "Search or jump to…",
+    "placeholder": "Type a command or page…",
+    "empty": "Nothing found.",
+    "group": {
+      "goTo": "Go to",
+      "preferences": "Preferences"
+    },
+    "command": {
+      "toggleTheme": "Change theme"
     }
   },
   "theme": {
@@ -26,5 +73,62 @@
     "dark": "Dark",
     "system": "System",
     "toggle": "Theme: {{theme}}. Select to change."
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "passwordRules": {
+      "hint": "Use a long passphrase. Very common passwords and your own name are not accepted.",
+      "issue": {
+        "tooShort": "The password is too short.",
+        "tooLong": "The password is too long.",
+        "tooCommon": "The password is too common.",
+        "containsIdentity": "The password must not contain your name or email."
+      }
+    },
+    "signOut": "Sign out",
+    "cancel": "Cancel and sign out",
+    "backToLogin": "Back to sign-in",
+    "login": {
+      "title": "Sign in",
+      "rememberMe": "Keep me signed in",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "submitting": "Signing in…"
+    },
+    "mfa": {
+      "title": "Two-step sign-in",
+      "description": "Enter the 6-digit code from your authenticator app.",
+      "code": "Code",
+      "recoveryHint": "No phone? Enter one of your recovery codes instead.",
+      "submit": "Verify"
+    },
+    "mfaSetup": {
+      "title": "Set up two-step sign-in",
+      "description": "Your role requires a second step. Scan the code with an authenticator app (for example Microsoft Authenticator or Google Authenticator).",
+      "qrLabel": "QR code for your authenticator app",
+      "manual": "Can't scan? Enter this key:",
+      "code": "Code from the app",
+      "submit": "Turn on",
+      "codesTitle": "Save your recovery codes",
+      "codesDescription": "Each code works once if you lose your phone. They are shown only now: print them or keep them in a safe place.",
+      "codesDone": "I have saved them — continue"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "description": "Enter your email and we will send you a link to set a new password.",
+      "submit": "Send link",
+      "sent": "If an account exists for this address, a reset link is on its way. Check your inbox."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "description": "Signing in again will be needed on all your devices.",
+      "newPassword": "New password",
+      "repeat": "Repeat new password",
+      "mismatch": "The two passwords are not the same.",
+      "submit": "Save password",
+      "done": "Your password is changed. You can sign in now.",
+      "requestNew": "Request a new link"
+    }
   }
 }

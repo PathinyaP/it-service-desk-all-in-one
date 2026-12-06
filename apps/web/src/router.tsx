@@ -1,113 +1,190 @@
-import { healthResponseSchema } from '@itdesk/shared';
-import { useQuery } from '@tanstack/react-query';
+import type { SessionInfo } from '@itdesk/shared';
+import type { QueryClient } from '@tanstack/react-query';
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
-  Link,
   Outlet,
   redirect,
+  useSearch,
 } from '@tanstack/react-router';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Button } from '@/components/ui/button';
-import { apiGet } from '@/lib/api';
+import { z } from 'zod';
 import { useApplyBranding, useBranding } from '@/lib/branding';
-import { t } from '@/lib/i18n';
+import { sessionQuery } from '@/lib/session';
+import { canUseWorkspace, landingFor, type Workspace } from '@/lib/workspaces';
+import { LoginPage, nextStepFor } from '@/pages/auth/login';
+import { MfaPage } from '@/pages/auth/mfa';
+import { MfaSetupPage } from '@/pages/auth/mfa-setup';
+import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
+import {
+  AdminHome,
+  AdminLayout,
+  AgentHome,
+  AgentLayout,
+  ErrorPage,
+  NotFoundPage,
+  PortalHome,
+  PortalLayout,
+} from '@/pages/workspaces';
 
-// Code-based routes (no generator step). The portal / agent / admin layouts, login and
-// role-based landing replace these placeholders in the next M3 tasks.
+// Code-based routes (no generator step). Guards run in `beforeLoad` from the cached session;
+// the API checks every call again — these only decide what the user sees.
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
+
+/* eslint-disable @typescript-eslint/only-throw-error -- TanStack Router redirects are thrown */
 
 function RootLayout() {
-  const branding = useBranding();
-  useApplyBranding(branding);
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center gap-3 border-b px-4 py-2">
-        <span className="size-3 rounded-full bg-primary" aria-hidden="true" />
-        <span className="font-semibold">{branding?.orgName ?? t('app.name')}</span>
-        <nav aria-label={t('shell.workspaces')} className="ml-4 flex gap-1">
-          {(['portal', 'agent', 'admin'] as const).map((workspace) => (
-            <Button key={workspace} variant="ghost" size="sm" asChild>
-              <Link to={`/${workspace}`} activeProps={{ 'aria-current': 'page' }}>
-                {t(`shell.workspace.${workspace}`)}
-              </Link>
-            </Button>
-          ))}
-        </nav>
-        <div className="ml-auto">
-          <ThemeToggle />
-        </div>
-      </header>
-      <main className="flex-1 p-6">
-        <Outlet />
-      </main>
-      <ServerStatus />
-    </div>
-  );
+  useApplyBranding(useBranding());
+  return <Outlet />;
 }
 
-function ServerStatus() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: ({ signal }) => apiGet('/health', healthResponseSchema, signal),
-    retry: false,
-  });
-  return (
-    <footer role="status" className="border-t px-4 py-2 text-sm text-muted-foreground">
-      {health.isPending
-        ? t('app.status.checking')
-        : health.isSuccess
-          ? t('app.status.ok', { version: health.data.version })
-          : t('app.status.fail')}
-    </footer>
-  );
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: RootLayout,
+  notFoundComponent: NotFoundPage,
+  errorComponent: ErrorPage,
+});
+
+const loadSession = (context: RouterContext): Promise<SessionInfo | null> =>
+  context.queryClient.query(sessionQuery);
+
+/** `?redirect=` of the sign-in pages (validated by each route; checked again by afterSignIn). */
+function useRedirectSearch(): string | undefined {
+  const search: { redirect?: string } = useSearch({ strict: false });
+  return search.redirect;
 }
 
-function WorkspacePlaceholder({ workspace }: { workspace: 'portal' | 'agent' | 'admin' }) {
-  return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">{t(`shell.workspace.${workspace}`)}</h1>
-      <p className="text-muted-foreground">{t('shell.comingSoon')}</p>
-    </section>
-  );
-}
-
-function NotFound() {
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('shell.notFound.title')}</h1>
-      <Button asChild>
-        <Link to="/portal">{t('shell.notFound.back')}</Link>
-      </Button>
-    </section>
-  );
-}
-
-const rootRoute = createRootRoute({ component: RootLayout, notFoundComponent: NotFound });
+const redirectSearch = z.object({ redirect: z.string().max(2000).optional() });
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  beforeLoad: () => {
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects are thrown
-    throw redirect({ to: '/portal' });
+  beforeLoad: async ({ context }) => {
+    const session = await loadSession(context);
+    throw redirect({ to: session ? nextStepFor(session, undefined) : '/login' });
   },
 });
 
-const workspaceRoutes = (['portal', 'agent', 'admin'] as const).map((workspace) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
+// --- sign-in pages ---
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  validateSearch: redirectSearch,
+  beforeLoad: async ({ context, search }) => {
+    const session = await loadSession(context);
+    if (session) throw redirect({ to: nextStepFor(session, search.redirect), search });
+  },
+  component: function Login() {
+    return <LoginPage redirect={useRedirectSearch()} />;
+  },
+});
+
+/** MFA pages only make sense in their session state; anything else goes to the right step. */
+function requireStatus(status: SessionInfo['status']) {
+  return async ({ context, search }: { context: RouterContext; search: { redirect?: string } }) => {
+    const session = await loadSession(context);
+    if (!session) throw redirect({ to: '/login', search });
+    if (session.status !== status)
+      throw redirect({ to: nextStepFor(session, search.redirect), search });
+  };
+}
+
+const mfaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login/mfa',
+  validateSearch: redirectSearch,
+  beforeLoad: requireStatus('mfa_required'),
+  component: function Mfa() {
+    return <MfaPage redirect={useRedirectSearch()} />;
+  },
+});
+
+const mfaSetupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login/mfa-setup',
+  validateSearch: redirectSearch,
+  beforeLoad: requireStatus('mfa_setup_required'),
+  component: function MfaSetup() {
+    return <MfaSetupPage redirect={useRedirectSearch()} />;
+  },
+});
+
+const forgotRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: ForgotPasswordPage,
+});
+
+// Path fixed by the reset email (`/reset-password#token=…`, identity service).
+const resetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: ResetPasswordPage,
+});
+
+// --- signed-in workspaces ---
+
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  beforeLoad: async ({ context, location }) => {
+    const session = await loadSession(context);
+    const search = { redirect: location.href };
+    if (!session) throw redirect({ to: '/login', search });
+    if (session.status !== 'ok')
+      throw redirect({ to: nextStepFor(session, location.href), search });
+    return { session };
+  },
+  component: Outlet,
+});
+
+function workspaceRoute(workspace: Workspace, layout: () => React.JSX.Element) {
+  return createRoute({
+    getParentRoute: () => appRoute,
     path: `/${workspace}`,
-    component: () => <WorkspacePlaceholder workspace={workspace} />,
-  }),
-);
+    beforeLoad: ({ context }) => {
+      // No access → the user's own landing page instead of an error.
+      if (!canUseWorkspace(workspace, context.session.permissions)) {
+        throw redirect({ to: landingFor(context.session.permissions) });
+      }
+    },
+    component: layout,
+  });
+}
 
-const routeTree = rootRoute.addChildren([indexRoute, ...workspaceRoutes]);
+const portalRoute = workspaceRoute('portal', PortalLayout);
+const agentRoute = workspaceRoute('agent', AgentLayout);
+const adminRoute = workspaceRoute('admin', AdminLayout);
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' });
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  loginRoute,
+  mfaRoute,
+  mfaSetupRoute,
+  forgotRoute,
+  resetRoute,
+  appRoute.addChildren([
+    portalRoute.addChildren([
+      createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHome }),
+    ]),
+    agentRoute.addChildren([
+      createRoute({ getParentRoute: () => agentRoute, path: '/', component: AgentHome }),
+    ]),
+    adminRoute.addChildren([
+      createRoute({ getParentRoute: () => adminRoute, path: '/', component: AdminHome }),
+    ]),
+  ]),
+]);
+
+export function createAppRouter(queryClient: QueryClient) {
+  return createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent' });
+}
 
 declare module '@tanstack/react-router' {
   interface Register {
-    router: typeof router;
+    router: ReturnType<typeof createAppRouter>;
   }
 }
