@@ -368,6 +368,8 @@ model MfaSecret {
   id              String    @id
   userId          String
   secretEncrypted String
+  /// Last accepted TOTP time step: a code is never accepted twice (replay).
+  lastUsedStep    Int?
   confirmedAt     DateTime?
   disabledAt      DateTime?
   createdAt       DateTime  @default(now())

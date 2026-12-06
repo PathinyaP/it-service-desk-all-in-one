@@ -25,9 +25,14 @@ export interface SecretBox {
   decrypt(envelope: string, context: string): string;
 }
 
+/** A 256-bit key for one purpose, derived from APP_SECRET (HKDF-SHA256). */
+export function deriveKey(appSecret: string, purpose: string): Buffer {
+  return Buffer.from(hkdfSync('sha256', appSecret, 'itdesk', `itdesk/${purpose}/v1`, 32));
+}
+
 /** `purpose` separates keys for different uses derived from the one APP_SECRET. */
 export function createSecretBox(appSecret: string, purpose: string): SecretBox {
-  const key = Buffer.from(hkdfSync('sha256', appSecret, 'itdesk', `itdesk/${purpose}/v1`, 32));
+  const key = deriveKey(appSecret, purpose);
 
   return {
     encrypt(plaintext, context) {

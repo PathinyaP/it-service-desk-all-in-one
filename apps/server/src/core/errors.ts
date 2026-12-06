@@ -6,11 +6,19 @@ export class AppError extends Error {
   readonly status: number;
   /** Stable machine-readable code, also used as the i18n key suffix on the client. */
   readonly code: string;
+  /** RFC 9457 extension members (e.g. which password rules failed). Never secrets. */
+  readonly extensions: Readonly<Record<string, unknown>> | undefined;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    extensions?: Readonly<Record<string, unknown>>,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.extensions = extensions;
   }
 }
 
@@ -28,6 +36,7 @@ export interface ProblemDetails {
   code: string;
   detail?: string;
   instance?: string;
+  [extension: string]: unknown;
 }
 
 const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
@@ -35,6 +44,7 @@ const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
 function problemFor(error: FastifyError | AppError, url: string): ProblemDetails {
   if (error instanceof AppError) {
     return {
+      ...error.extensions,
       type: 'about:blank',
       title: error.message,
       status: error.status,
@@ -49,7 +59,8 @@ function problemFor(error: FastifyError | AppError, url: string): ProblemDetails
       type: 'about:blank',
       title: error.message,
       status,
-      code: error.code.toLowerCase(),
+      // Plugins do not always set a code.
+      code: typeof error.code === 'string' ? error.code.toLowerCase() : 'client_error',
       instance: url,
     };
   }
@@ -75,3 +86,24 @@ export function sendNotFound(url: string): ProblemDetails {
 }
 
 export { PROBLEM_CONTENT_TYPE };
+
+export class ValidationError extends AppError {
+  override readonly name = 'ValidationError';
+  constructor(issues: readonly { path: string; message: string }[]) {
+    super(400, 'validation_error', 'Request validation failed', { issues });
+  }
+}
+
+export class UnauthenticatedError extends AppError {
+  override readonly name = 'UnauthenticatedError';
+  constructor() {
+    super(401, 'unauthenticated', 'Sign in required');
+  }
+}
+
+export class ForbiddenError extends AppError {
+  override readonly name = 'ForbiddenError';
+  constructor(code = 'forbidden', message = 'Not allowed') {
+    super(403, code, message);
+  }
+}

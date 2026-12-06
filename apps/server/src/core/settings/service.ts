@@ -24,7 +24,7 @@ export class InvalidSettingError extends AppError {
   override readonly name = 'InvalidSettingError';
   readonly issues: readonly { path: string; message: string }[];
   constructor(key: string, issues: readonly { path: string; message: string }[]) {
-    super(400, 'invalid_setting', `Invalid value for setting: ${key}`);
+    super(400, 'invalid_setting', `Invalid value for setting: ${key}`, { issues });
     this.issues = issues;
   }
 }

@@ -1,0 +1,41 @@
+# modules/identity
+
+Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
+
+| File | Role |
+|---|---|
+| `service.ts` | `AuthService`: login, sessions, MFA, password change/reset, lockout, security events |
+| `routes.ts` | `/api/v1/auth/*`, the session hook (`request.auth`), CSRF check, `requireAuth()` |
+| `repo.ts` | `IdentityRepository` — the module's only DB access |
+| `password.ts` | argon2id hash/verify/rehash, password policy (length, common list, identity) |
+| `totp.ts` | RFC 6238 TOTP via `otplib` (±1 step, replay refused) |
+| `tokens.ts` | random tokens, SHA-256 token hashes, recovery codes, CSRF token |
+
+## Flow
+1. `POST /auth/login` → cookie `itdesk_session` (httpOnly, SameSite=Lax, Secure on https) and a
+   `SessionInfo` with `status`:
+   - `ok` — signed in.
+   - `mfa_required` — TOTP or recovery code → `POST /auth/mfa/verify`.
+   - `mfa_setup_required` — a role in `security.mfa.requiredRoles` needs MFA: `POST /auth/mfa/setup`
+     then `/auth/mfa/setup/confirm` (returns 10 recovery codes once).
+   Until `ok`, `requireAuth()` refuses every other endpoint with 403 `<status>`.
+2. Every POST/PUT/PATCH/DELETE with a session cookie sends `x-csrf-token` (from `SessionInfo.csrfToken`;
+   HMAC of the session token, so nothing extra is stored). Endpoints used before a session exists set
+   `config.csrf: false`.
+3. The session token rotates after the second factor and after enrolling MFA. Password change ends the
+   other sessions; password reset ends all of them.
+
+## Rules worth knowing
+- Same `invalid_credentials` answer for unknown email, wrong password, inactive and locked accounts;
+  unknown emails still run an argon2 verify (timing).
+- Lockout counts wrong passwords **and** wrong MFA codes (`security.lockout.*` settings).
+- Idle timeout slides (written at most once a minute). "Remember me" → `security.session.portalIdleMinutes`
+  (persistent cookie), otherwise `agentIdleMinutes` (browser-session cookie).
+- Reset links are `APP_BASE_URL/reset-password#token=…` — in the fragment, so the token never reaches
+  server or proxy logs. 30 min, single use, a new link cancels older ones. The policy is checked before
+  the token is used up.
+- TOTP secrets are encrypted (secret box purpose `mfa`, user id as associated data); recovery codes and
+  all tokens are stored as SHA-256 hashes (they are random, so no slow hash is needed).
+- Rate limits per IP: login, MFA verify/confirm 10/min; forgot/reset 5 per 15 min (`rate_limited` 429).
+- Security events (`AuthEvent`) go to a log line for now; the audit service subscribes to them (M2).
+- Password reset email needs the email channel (M10); until then a warning is logged (never the link).

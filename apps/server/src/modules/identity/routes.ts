@@ -1,0 +1,211 @@
+import {
+  loginRequestSchema,
+  mfaCodeRequestSchema,
+  passwordChangeRequestSchema,
+  passwordConfirmRequestSchema,
+  passwordForgotRequestSchema,
+  passwordResetRequestSchema,
+  type SessionInfo,
+} from '@itdesk/shared';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { ForbiddenError, UnauthenticatedError } from '../../core/errors.ts';
+import { parseInput } from '../../core/validation.ts';
+import type { AuthContext, AuthService, LoginStatus, RequestMeta } from './service.ts';
+import { csrfTokenFor, safeEqual } from './tokens.ts';
+
+export const SESSION_COOKIE = 'itdesk_session';
+export const CSRF_HEADER = 'x-csrf-token';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Set by the session hook; null when there is no valid session. */
+    auth: AuthContext | null;
+  }
+  interface FastifyContextConfig {
+    /** `false` for endpoints used before a session exists (login, password reset). */
+    csrf?: boolean;
+  }
+}
+
+export interface IdentityRoutesOptions {
+  auth: AuthService;
+  csrfKey: Buffer;
+  /** Secure cookies when the app is served over https (APP_BASE_URL). */
+  secureCookies: boolean;
+  /** Requests per IP: login/MFA per minute, password reset per 15 minutes. */
+  rateLimits?: { login: number; reset: number };
+}
+
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/** Throws unless the request has a session in one of the allowed states (default: fully signed in). */
+export function requireAuth(
+  request: FastifyRequest,
+  allowed: readonly LoginStatus[] = ['ok'],
+): AuthContext {
+  const ctx = request.auth;
+  if (!ctx) throw new UnauthenticatedError();
+  if (!allowed.includes(ctx.status)) throw new ForbiddenError(ctx.status, 'Finish signing in');
+  return ctx;
+}
+
+function meta(request: FastifyRequest): RequestMeta {
+  const agent = request.headers['user-agent'];
+  return { ip: request.ip, userAgent: typeof agent === 'string' ? agent : null };
+}
+
+/**
+ * Session hook + `/api/v1/auth/*`. Every API request gets `request.auth`; unsafe methods with a
+ * session must carry the session's CSRF token in `x-csrf-token` (signed double submit,
+ * docs/06-security.md). Requests without a session cookie have nothing to forge; JSON-only bodies
+ * plus SameSite=Lax cover login CSRF.
+ */
+export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRoutesOptions): void {
+  const { auth, csrfKey } = options;
+  const cookieOptions = {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: options.secureCookies,
+    path: '/',
+  };
+
+  const setSessionCookie = (reply: FastifyReply, ctx: AuthContext): void => {
+    // Browser cookie lives as long as the server session would if left idle.
+    reply.setCookie(SESSION_COOKIE, ctx.token, {
+      ...cookieOptions,
+      ...(ctx.session.rememberMe ? { expires: ctx.session.expiresAt } : {}),
+    });
+  };
+  const clearSessionCookie = (reply: FastifyReply): void => {
+    reply.clearCookie(SESSION_COOKIE, cookieOptions);
+  };
+  const info = (ctx: AuthContext): SessionInfo => ({
+    status: ctx.status,
+    user: {
+      id: ctx.user.id,
+      email: ctx.user.email,
+      displayName: ctx.user.displayName,
+      locale: ctx.user.locale,
+      timeZone: ctx.user.timeZone,
+      roles: ctx.user.roles,
+    },
+    mfaEnrolled: ctx.mfaEnrolled,
+    expiresAt: ctx.session.expiresAt.toISOString(),
+    csrfToken: csrfTokenFor(ctx.token, csrfKey),
+  });
+
+  app.decorateRequest('auth', null);
+  app.addHook('onRequest', async (request, reply) => {
+    if (!request.url.startsWith('/api/')) return;
+    const token = request.cookies[SESSION_COOKIE];
+    if (!token) return;
+    if (UNSAFE_METHODS.has(request.method) && request.routeOptions.config.csrf !== false) {
+      const sent = request.headers[CSRF_HEADER];
+      if (typeof sent !== 'string' || !safeEqual(sent, csrfTokenFor(token, csrfKey))) {
+        throw new ForbiddenError('csrf_failed', 'Missing or invalid CSRF token');
+      }
+    }
+    request.auth = await auth.authenticate(token);
+    if (!request.auth) clearSessionCookie(reply);
+  });
+
+  const base = '/api/v1/auth';
+  const limits = options.rateLimits ?? { login: 10, reset: 5 };
+  const loginLimit = { rateLimit: { max: limits.login, timeWindow: '1 minute' } };
+  const resetLimit = { rateLimit: { max: limits.reset, timeWindow: '15 minutes' } };
+
+  app.post(base + '/login', { config: { csrf: false, ...loginLimit } }, async (request, reply) => {
+    const body = parseInput(loginRequestSchema, request.body);
+    const ctx = await auth.login(body, meta(request));
+    setSessionCookie(reply, ctx);
+    return info(ctx);
+  });
+
+  app.get(base + '/session', (request) => {
+    return info(requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']));
+  });
+
+  app.post(base + '/logout', async (request, reply) => {
+    const ctx = requireAuth(request, ['ok', 'mfa_required', 'mfa_setup_required']);
+    await auth.logout(ctx, meta(request));
+    clearSessionCookie(reply);
+    return reply.status(204).send();
+  });
+
+  app.post(base + '/logout-all', async (request, reply) => {
+    await auth.logoutEverywhere(requireAuth(request), meta(request));
+    clearSessionCookie(reply);
+    return reply.status(204).send();
+  });
+
+  app.post(base + '/mfa/verify', { config: loginLimit }, async (request, reply) => {
+    const ctx = requireAuth(request, ['mfa_required']);
+    const { code } = parseInput(mfaCodeRequestSchema, request.body);
+    const next = await auth.verifyMfa(ctx, code, meta(request));
+    setSessionCookie(reply, next);
+    return info(next);
+  });
+
+  app.post(base + '/mfa/setup', async (request) => {
+    const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
+    const { password } = parseInput(
+      z.object({ password: z.string().max(256).optional() }),
+      request.body,
+    );
+    return auth.startMfaSetup(ctx, password);
+  });
+
+  app.post(base + '/mfa/setup/confirm', { config: loginLimit }, async (request, reply) => {
+    const ctx = requireAuth(request, ['ok', 'mfa_setup_required']);
+    const { code } = parseInput(mfaCodeRequestSchema, request.body);
+    const result = await auth.confirmMfaSetup(ctx, code, meta(request));
+    setSessionCookie(reply, result.ctx);
+    return { codes: result.codes, session: info(result.ctx) };
+  });
+
+  app.post(base + '/mfa/disable', async (request, reply) => {
+    const { password } = parseInput(passwordConfirmRequestSchema, request.body);
+    await auth.disableMfa(requireAuth(request), password, meta(request));
+    return reply.status(204).send();
+  });
+
+  app.post(base + '/mfa/recovery-codes', async (request) => {
+    const { password } = parseInput(passwordConfirmRequestSchema, request.body);
+    return {
+      codes: await auth.regenerateRecoveryCodes(requireAuth(request), password, meta(request)),
+    };
+  });
+
+  app.post(base + '/password/change', async (request, reply) => {
+    const body = parseInput(passwordChangeRequestSchema, request.body);
+    await auth.changePassword(
+      requireAuth(request),
+      body.currentPassword,
+      body.newPassword,
+      meta(request),
+    );
+    return reply.status(204).send();
+  });
+
+  app.post(
+    base + '/password/forgot',
+    { config: { csrf: false, ...resetLimit } },
+    async (request, reply) => {
+      const { email } = parseInput(passwordForgotRequestSchema, request.body);
+      await auth.requestPasswordReset(email, meta(request));
+      return reply.status(202).send();
+    },
+  );
+
+  app.post(
+    base + '/password/reset',
+    { config: { csrf: false, ...resetLimit } },
+    async (request, reply) => {
+      const body = parseInput(passwordResetRequestSchema, request.body);
+      await auth.resetPassword(body.token, body.newPassword, meta(request));
+      clearSessionCookie(reply);
+      return reply.status(204).send();
+    },
+  );
+}

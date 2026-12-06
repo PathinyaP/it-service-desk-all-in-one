@@ -7,6 +7,41 @@ versions follow [SemVer](https://semver.org/).
 
 ### M2 — Core platform (in progress)
 
+#### Auth (2026-12-06)
+- `/api/v1/auth`: `login`, `session`, `logout`, `logout-all`, `mfa/verify`, `mfa/setup`,
+  `mfa/setup/confirm`, `mfa/disable`, `mfa/recovery-codes`, `password/change`, `password/forgot`,
+  `password/reset`. Contracts (Zod) in `packages/shared/src/auth.ts`.
+- argon2id (OWASP baseline m=19 MiB, t=2, p=1; rehash on login when parameters change); policy = minimum
+  length from settings (code points, so Thai counts per character), short common-password list, no
+  email name / display name inside the password.
+- DB sessions (token hash only) in an httpOnly SameSite=Lax cookie (Secure on https), sliding idle
+  timeout from settings, rotation after MFA and MFA enrolment, logout everywhere; password change ends
+  other sessions, reset ends all.
+- CSRF: signed double submit — `x-csrf-token` = HMAC(session token) on every unsafe request with a session.
+- Lockout after `security.lockout.maxFailures` wrong passwords or MFA codes; identical
+  `invalid_credentials` answer and timing for unknown, inactive and locked accounts.
+- TOTP (otplib, ±30 s, a code is never accepted twice) with secrets encrypted at rest; 10 single-use
+  recovery codes (hashed); MFA required for roles in `security.mfa.requiredRoles` (default `admin`),
+  who must enrol before using the app and cannot disable it.
+- Password reset: 256-bit token, hashed, 30 min, single use, newest link only; same 202 answer whether
+  the account exists; mail is sent without waiting so timing does not tell either.
+- Per-IP rate limits (`@fastify/rate-limit`): login/MFA 10/min, forgot/reset 5 per 15 min → 429
+  `rate_limited` with `Retry-After`.
+- `AppError` carries RFC 9457 extension members (e.g. `issues`); new `ValidationError`,
+  `UnauthenticatedError`, `ForbiddenError`; `parseInput()` validates bodies with shared schemas.
+- New column `MfaSecret.lastUsedStep` (migration `mfa_last_used_step` for all three providers).
+- New dependencies (ADR-001): argon2 0.45.2 (on the build allow-list), otplib 13.6.0, @fastify/cookie 11.1.5,
+  @fastify/rate-limit 11.3.0.
+
+**Decisions made inside the design (Claude Code):**
+- Idle timeout by "remember me" (portal timeout, persistent cookie) vs not (agent timeout, browser cookie);
+  per-role timeouts need landing pages by role (M3).
+- A user whose role starts requiring MFA keeps an already-open session until it ends; the next login enforces it.
+- Changing an authenticator or disabling MFA, and new recovery codes, ask for the password again.
+- Reset link carries the token in the URL fragment (`#token=`) so it never reaches server/proxy logs.
+- Auth routes are public or "own session" only; permission declarations come with RBAC (next task).
+- Security events are logged as structured log lines until the audit service exists (next tasks).
+- Breached-password list (docs/06) not bundled yet: licence/data-source decision → **open question Q-001**.
 #### Settings service (2026-12-06)
 - Settings registry `SETTINGS` in `packages/shared/src/settings.ts`: key → Zod schema, default, `secret` flag.
   V1 keys: org name, default locale, time zone, brand colours, security policy (password length, lockout,

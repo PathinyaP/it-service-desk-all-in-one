@@ -43,13 +43,16 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 �
 | eslint-plugin-react-hooks / globals / eslint-config-prettier | 7.1.1 / 17.15.0 / 10.1.9 | |
 | prettier | 3.10.2 | |
 | husky / lint-staged | 9.1.7 / 17.6.3 | Pre-commit runs lint-staged |
+| argon2 | 0.45.2 | M2. Password hashing (argon2id); native build — on the `allowBuilds` list |
+| otplib | 13.6.0 | M2. TOTP (RFC 6238); pure JS (noble/scure) |
+| @fastify/cookie / @fastify/rate-limit | 11.1.5 / 11.3.0 | M2. Session cookie; per-route rate limits |
 | UUIDv7 | own code (`packages/db/src/ids.ts`) | ~40 lines, tested; no dependency needed |
 
-Tailwind, shadcn/ui, TanStack, i18next, argon2 etc. are pinned when their milestone adds them (M2/M3) and added to this table.
+Tailwind, shadcn/ui, TanStack, i18next etc. are pinned when their milestone adds them (M2/M3) and added to this table.
 
 ### Install scripts allow-list
 pnpm 12 runs no dependency install scripts unless allowed. `pnpm-workspace.yaml` → `allowBuilds` lists only:
-`better-sqlite3`, `prisma`, `@prisma/engines` (M1). `argon2` is added in M2. Do not allow all scripts.
+`better-sqlite3`, `prisma`, `@prisma/engines` (M1), `argon2` (M2). Do not allow all scripts.
 
 ### Server runs TypeScript without a build step
 The server (and workspace packages it imports) runs `.ts` directly with Node's built-in type stripping
