@@ -7,7 +7,8 @@ describe('newId (UUIDv7)', () => {
   });
 
   it('encodes the creation time', () => {
-    const at = Date.UTC(2026, 11, 6, 9, 30, 0, 123);
+    // Ids never go back in time (monotonic), so the time must be after every id made so far.
+    const at = Date.UTC(2099, 11, 6, 9, 30, 0, 123);
     expect(uuidV7Time(newId(at)).getTime()).toBe(at);
   });
 
