@@ -66,7 +66,18 @@ import { OrgService } from './modules/org/service.ts';
 import { registerAccessControl } from './modules/rbac/guard.ts';
 import { RbacRepository, RoleRepository } from './modules/rbac/repo.ts';
 import { registerRoleRoutes } from './modules/rbac/roles-routes.ts';
+import { CatalogRepository } from './modules/catalog/repo.ts';
+import { registerCatalogRoutes } from './modules/catalog/routes.ts';
+import { CategoryService } from './modules/catalog/service.ts';
+import { PriorityRepository, PriorityService } from './modules/sla/priority.ts';
+import { registerSlaRoutes } from './modules/sla/routes.ts';
+import { registerCommentRoutes } from './modules/tickets/comment-routes.ts';
+import { TicketFeed } from './modules/tickets/feed.ts';
+import { registerFeedRoutes } from './modules/tickets/feed-routes.ts';
+import { COMMENT_FILES, CommentService, TICKET_FILES } from './modules/tickets/comments.ts';
 import { TicketRepository } from './modules/tickets/repo.ts';
+import { registerStatusRoutes } from './modules/tickets/status-routes.ts';
+import { StatusService } from './modules/tickets/statuses.ts';
 import { registerTicketRoutes } from './modules/tickets/routes.ts';
 import { TicketService } from './modules/tickets/service.ts';
 import { RoleService } from './modules/rbac/roles-service.ts';
@@ -321,8 +332,22 @@ async function registerModules(
       locales: () => i18n.available(),
     }),
   );
-  const tickets = new TicketService({ repo: new TicketRepository(database), settings, bus });
+  const priorities = new PriorityService({ repo: new PriorityRepository(database), audit });
+  registerSlaRoutes(app, priorities);
+  const ticketRepo = new TicketRepository(database);
+  const tickets = new TicketService({ repo: ticketRepo, settings, bus, priorities, files });
   registerTicketRoutes(app, tickets);
+  const comments = new CommentService({ repo: ticketRepo, tickets, files, settings, bus });
+  for (const entity of [TICKET_FILES, COMMENT_FILES]) {
+    files.registerAccess(entity, (principal, file) => comments.canDownload(principal, file));
+  }
+  registerCommentRoutes(app, comments);
+  registerFeedRoutes(app, new TicketFeed({ repo: ticketRepo, bus }));
+  registerStatusRoutes(app, new StatusService({ repo: ticketRepo, audit }));
+  registerCatalogRoutes(
+    app,
+    new CategoryService({ repo: new CatalogRepository(database), audit }),
+  );
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets };
 }

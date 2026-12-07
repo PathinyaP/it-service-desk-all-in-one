@@ -74,6 +74,26 @@ export async function apiGet<S extends z.ZodType>(
   return schema.parse(await res.json());
 }
 
+/** Upload one file (multipart field `file`); the server keeps it pending until a record takes it. */
+export async function apiUpload<S extends z.ZodType>(
+  path: string,
+  file: File,
+  schema: S,
+): Promise<z.infer<S>> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (csrfToken) headers['x-csrf-token'] = csrfToken;
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers,
+    body: form,
+  });
+  if (!res.ok) throw await toApiError(res);
+  return schema.parse(await res.json());
+}
+
 /** POST/PUT/PATCH/DELETE with a JSON body; validates the response when a schema is given. */
 export async function apiSend<S extends z.ZodType>(
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',

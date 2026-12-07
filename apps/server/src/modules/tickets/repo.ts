@@ -40,6 +40,7 @@ export interface TicketRow {
   isMajorIncident: boolean;
   parentId: string | null;
   mergedIntoId: string | null;
+  firstRespondedAt: Date | null;
 }
 
 /** One history row to write (`TicketEvent`). */
@@ -87,6 +88,7 @@ export type TicketChanges = Partial<{
   serviceId: string | null;
   locationId: string | null;
   isMajorIncident: boolean;
+  firstRespondedAt: Date;
   resolvedAt: Date | null;
   closedAt: Date | null;
   resolutionCode: string | null;
@@ -95,10 +97,19 @@ export type TicketChanges = Partial<{
   mergedIntoId: string | null;
 }>;
 
+export interface CommentRow {
+  id: string;
+  visibility: 'PUBLIC' | 'INTERNAL';
+  bodyHtml: string;
+  author: { id: string; displayName: string } | null;
+  channel: string;
+  createdAt: Date;
+  editedAt: Date | null;
+}
+
 /** Who may be listed: `all`, or rows touching these users / teams. */
 export type ListScope =
-  | { kind: 'all' }
-  | { kind: 'rows'; userId: string; teamIds: readonly string[] };
+  { kind: 'all' } | { kind: 'rows'; userId: string; teamIds: readonly string[] };
 
 export interface TicketFilter {
   search?: string | undefined;
@@ -134,6 +145,7 @@ const rowSelect = {
   isMajorIncident: true,
   parentId: true,
   mergedIntoId: true,
+  firstRespondedAt: true,
 } as const;
 
 const person = { select: { id: true, displayName: true } } as const;
@@ -184,12 +196,51 @@ export class TicketRepository extends BaseRepository {
     return (await this.listStatuses()).find((s) => s.id === id) ?? null;
   }
 
-  /** Priority from the matrix (docs/03 §3); null when the cell is missing. */
-  async matrixPriority(impact: Impact, urgency: Urgency): Promise<Priority | null> {
-    const row = await this.db.priorityMatrix.findUnique({
-      where: { impact_urgency: { impact, urgency } },
+  async createStatus(data: {
+    key: string;
+    label: string;
+    category: StatusCategory;
+    isActive: boolean;
+    sortOrder: number;
+  }): Promise<string> {
+    const id = this.newId();
+    await this.db.status.create({ data: { id, ...data, isDefault: false } });
+    return id;
+  }
+
+  async updateStatus(
+    id: string,
+    data: { label: string; category: StatusCategory; isActive: boolean },
+  ): Promise<void> {
+    await this.db.status.update({ where: { id }, data });
+  }
+
+  /** Make `id` the only default status. */
+  async setDefaultStatus(id: string): Promise<void> {
+    await this.transaction(async (tx) => {
+      await tx.status.updateMany({ where: { id: { not: id } }, data: { isDefault: false } });
+      await tx.status.update({ where: { id }, data: { isDefault: true } });
     });
-    return (row?.priority as Priority | undefined) ?? null;
+  }
+
+  async reorderStatuses(ids: readonly string[]): Promise<void> {
+    await this.transaction(async (tx) => {
+      for (const [index, id] of ids.entries()) {
+        await tx.status.update({ where: { id }, data: { sortOrder: (index + 1) * 10 } });
+      }
+    });
+  }
+
+  async statusInUse(id: string): Promise<boolean> {
+    return (await this.db.ticket.count({ where: { statusId: id } })) > 0;
+  }
+
+  async deleteStatus(id: string): Promise<void> {
+    await this.db.status.delete({ where: { id } });
+  }
+
+  async statusKeyTaken(key: string): Promise<boolean> {
+    return (await this.db.status.count({ where: { key } })) > 0;
   }
 
   // --- references (other modules' rows, by id only) ---
@@ -302,7 +353,7 @@ export class TicketRepository extends BaseRepository {
     });
   }
 
-  async detail(id: string): Promise<TicketDetail | null> {
+  async detail(id: string): Promise<Omit<TicketDetail, 'attachments'> | null> {
     const row = await this.db.ticket.findFirst({
       where: { id, ...notDeleted },
       select: {
@@ -325,20 +376,14 @@ export class TicketRepository extends BaseRepository {
         mergedInto: ref,
         linksFrom: { select: { id: true, kind: true, toTicket: ref } },
         linksTo: { select: { id: true, kind: true, fromTicket: ref } },
+        watchers: { select: { userId: true } },
       },
     });
     if (!row) return null;
     const onBehalfOf = row.onBehalfOfId
       ? await this.db.user.findFirst({ where: { id: row.onBehalfOfId }, ...person })
       : null;
-    const {
-      linksFrom,
-      linksTo,
-      firstRespondedAt,
-      resolvedAt,
-      closedAt,
-      ...rest
-    } = row;
+    const { linksFrom, linksTo, watchers, firstRespondedAt, resolvedAt, closedAt, ...rest } = row;
     return {
       ...toSummary(rest),
       descriptionHtml: rest.descriptionHtml,
@@ -357,6 +402,7 @@ export class TicketRepository extends BaseRepository {
       parent: rest.parent,
       children: rest.children,
       mergedInto: rest.mergedInto,
+      watcherIds: watchers.map((w) => w.userId),
       links: [
         ...linksFrom.map((l) => ({
           id: l.id,
@@ -448,6 +494,78 @@ export class TicketRepository extends BaseRepository {
     return chain;
   }
 
+  // --- comments & watchers ---
+
+  async comments(ticketId: string, includeInternal: boolean): Promise<CommentRow[]> {
+    const rows = await this.db.ticketComment.findMany({
+      where: {
+        ticketId,
+        ...notDeleted,
+        ...(includeInternal ? {} : { visibility: 'PUBLIC' }),
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const authorIds = [...new Set(rows.flatMap((r) => (r.authorId ? [r.authorId] : [])))];
+    const authors = await this.db.user.findMany({ where: { id: { in: authorIds } }, ...person });
+    const byId = new Map(authors.map((a) => [a.id, a]));
+    return rows.map((r) => ({
+      id: r.id,
+      visibility: r.visibility as CommentRow['visibility'],
+      bodyHtml: r.bodyHtml,
+      author: r.authorId ? (byId.get(r.authorId) ?? null) : null,
+      channel: r.channel,
+      createdAt: r.createdAt,
+      editedAt: r.editedAt,
+    }));
+  }
+
+  findComment(id: string): Promise<{ id: string; ticketId: string; visibility: string } | null> {
+    return this.db.ticketComment.findFirst({
+      where: { id, ...notDeleted },
+      select: { id: true, ticketId: true, visibility: true },
+    });
+  }
+
+  /**
+   * Insert a comment and, in the same transaction, the ticket changes it causes (first response,
+   * status moves) with their history, plus new watchers (mentioned users).
+   */
+  async createComment(
+    ticketId: string,
+    comment: { authorId: string; visibility: string; bodyHtml: string; channel: string },
+    changes: TicketChanges,
+    events: readonly EventData[],
+    watcherIds: readonly string[],
+  ): Promise<string> {
+    const id = this.newId();
+    await this.transaction(async (tx) => {
+      await tx.ticketComment.create({ data: { id, ticketId, ...comment } });
+      // Touch updatedAt even without field changes, so lists sort by activity.
+      await tx.ticket.update({
+        where: { id: ticketId },
+        data: { ...changes, updatedAt: new Date() },
+      });
+      await this.writeEvents(tx, ticketId, comment.authorId, events);
+      if (watcherIds.length > 0) {
+        const existing = new Set(
+          (
+            await tx.ticketWatcher.findMany({
+              where: { ticketId, userId: { in: [...watcherIds] } },
+              select: { userId: true },
+            })
+          ).map((w) => w.userId),
+        );
+        const missing = watcherIds.filter((u) => !existing.has(u));
+        if (missing.length > 0) {
+          await tx.ticketWatcher.createMany({
+            data: missing.map((userId) => ({ ticketId, userId })),
+          });
+        }
+      }
+    });
+    return id;
+  }
+
   // --- links ---
 
   async linkExists(fromId: string, toId: string, kind: string): Promise<boolean> {
@@ -464,12 +582,7 @@ export class TicketRepository extends BaseRepository {
     return count > 0;
   }
 
-  async createLink(
-    from: TicketRow,
-    to: TicketRow,
-    kind: string,
-    actorId: string,
-  ): Promise<string> {
+  async createLink(from: TicketRow, to: TicketRow, kind: string, actorId: string): Promise<string> {
     const id = this.newId();
     await this.transaction(async (tx) => {
       await tx.ticketLink.create({

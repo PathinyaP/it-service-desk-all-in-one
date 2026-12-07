@@ -1,12 +1,16 @@
 import type {
+  Impact,
   Priority,
   StatusCategory,
   TicketDetail,
   TicketEvent,
   TicketPage,
   TicketStatus,
+  TicketBulkResult,
   TicketType,
+  Urgency,
   ticketAssignSchema,
+  ticketBulkSchema,
   ticketCreateSchema,
   ticketLinkCreateSchema,
   ticketListQuerySchema,
@@ -25,6 +29,7 @@ import {
 } from '../../core/errors.ts';
 import { sanitizeRichText } from '../../core/html.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
+import type { FileService } from '../files/service.ts';
 import type { Principal } from '../rbac/principal.ts';
 import './events.ts';
 import {
@@ -40,8 +45,10 @@ import type { EventData, TicketChanges, TicketRepository, TicketRow } from './re
 type CreateInput = z.infer<typeof ticketCreateSchema>;
 type UpdateInput = z.infer<typeof ticketUpdateSchema>;
 
-/** Used only if an admin deleted a matrix cell; the seed fills all nine. */
-const FALLBACK_PRIORITY: Priority = 'P4';
+/** Priority from impact × urgency (the SLA module owns the matrix). */
+export interface PriorityLookup {
+  priorityFor(impact: Impact, urgency: Urgency): Promise<Priority>;
+}
 
 /**
  * Ticket service (FR-TKT-1…7): create, change, assign, status moves, convert, merge, link.
@@ -53,14 +60,20 @@ export class TicketService {
   private readonly repo: TicketRepository;
   private readonly settings: SettingsService;
   private readonly bus: EventBus;
+  private readonly priorities: PriorityLookup;
+  private readonly files: FileService;
   private readonly now: () => Date;
 
   constructor(options: {
     repo: TicketRepository;
     settings: SettingsService;
     bus: EventBus;
+    priorities: PriorityLookup;
+    files: FileService;
     now?: () => Date;
   }) {
+    this.files = options.files;
+    this.priorities = options.priorities;
     this.repo = options.repo;
     this.settings = options.settings;
     this.bus = options.bus;
@@ -97,6 +110,9 @@ export class TicketService {
       throw new UnknownReferenceError('teamId');
     }
     await this.checkAssignment(principal, input.teamId, input.assigneeId, null);
+    if (!(await this.files.ownsPending(input.attachmentIds, me))) {
+      throw new UnknownReferenceError('attachmentIds');
+    }
 
     // Lifecycle: an assigned ticket starts OPEN (docs/04-workflows.md §1).
     const status = input.assigneeId
@@ -128,6 +144,10 @@ export class TicketService {
       (sequence) => formatTicketNumber(prefixes[input.type], year, sequence),
       me,
     );
+    await this.files.attachPending(input.attachmentIds, me, {
+      entity: 'Ticket',
+      entityId: created.id,
+    });
     await this.bus.emit('ticket.created', {
       ticketId: created.id,
       number: created.number,
@@ -143,7 +163,10 @@ export class TicketService {
 
   // --- read ---
 
-  async list(query: z.infer<typeof ticketListQuerySchema>, principal: Principal): Promise<TicketPage> {
+  async list(
+    query: z.infer<typeof ticketListQuerySchema>,
+    principal: Principal,
+  ): Promise<TicketPage> {
     const scope = principal.scope('ticket.read');
     if (scope === null) throw new ForbiddenError();
     const { page, pageSize } = query;
@@ -171,21 +194,22 @@ export class TicketService {
   }
 
   async get(id: string, principal: Principal): Promise<TicketDetail> {
-    await this.readable(id, principal);
+    await this.requireReadable(id, principal);
     const detail = await this.repo.detail(id);
     if (!detail) throw new NotFoundError();
-    return detail;
+    const files = await this.files.viewsFor('Ticket', [id]);
+    return { ...detail, attachments: files.get(id) ?? [] };
   }
 
   async history(id: string, principal: Principal): Promise<TicketEvent[]> {
-    await this.readable(id, principal);
+    await this.requireReadable(id, principal);
     return this.repo.events(id);
   }
 
   // --- change ---
 
   async update(id: string, input: UpdateInput, principal: Principal): Promise<void> {
-    const row = await this.workable(id, principal);
+    const row = await this.requireWorkable(id, principal);
     await this.checkReferences(input);
     if (input.onBehalfOfId && !(await this.repo.activeUserIds([input.onBehalfOfId])).size) {
       throw new UnknownReferenceError('onBehalfOfId');
@@ -198,7 +222,12 @@ export class TicketService {
     ) => {
       if (value === undefined || value === row[field]) return;
       Object.assign(changes, { [field]: value });
-      events.push({ kind: 'FIELD_CHANGED', field, oldValue: text(row[field]), newValue: text(value) });
+      events.push({
+        kind: 'FIELD_CHANGED',
+        field,
+        oldValue: text(row[field]),
+        newValue: text(value),
+      });
     };
     set('title', input.title);
     set('impact', input.impact);
@@ -221,7 +250,12 @@ export class TicketService {
       );
       if (priority !== row.priority) {
         changes.priority = priority;
-        events.push({ kind: 'FIELD_CHANGED', field: 'priority', oldValue: row.priority, newValue: priority });
+        events.push({
+          kind: 'FIELD_CHANGED',
+          field: 'priority',
+          oldValue: row.priority,
+          newValue: priority,
+        });
       }
     }
     await this.apply(row, changes, principal, events);
@@ -232,7 +266,7 @@ export class TicketService {
     input: z.infer<typeof ticketPrioritySchema>,
     principal: Principal,
   ): Promise<void> {
-    const row = await this.workable(id, principal);
+    const row = await this.requireWorkable(id, principal);
     if (input.priority === null) {
       const priority = await this.matrixPriority(row.impact, row.urgency);
       await this.apply(row, { priority, priorityOverrideReason: null }, principal, [
@@ -266,8 +300,12 @@ export class TicketService {
     input: z.infer<typeof ticketAssignSchema>,
     principal: Principal,
   ): Promise<void> {
-    const row = await this.workable(id, principal);
-    if (input.teamId && input.teamId !== row.teamId && !(await this.repo.activeTeamExists(input.teamId))) {
+    const row = await this.requireWorkable(id, principal);
+    if (
+      input.teamId &&
+      input.teamId !== row.teamId &&
+      !(await this.repo.activeTeamExists(input.teamId))
+    ) {
       throw new UnknownReferenceError('teamId');
     }
     await this.checkAssignment(principal, input.teamId, input.assigneeId, row.assigneeId);
@@ -275,7 +313,12 @@ export class TicketService {
     const events: EventData[] = [];
     if (input.teamId !== row.teamId) {
       changes.teamId = input.teamId;
-      events.push({ kind: 'ASSIGNED', field: 'teamId', oldValue: row.teamId, newValue: input.teamId });
+      events.push({
+        kind: 'ASSIGNED',
+        field: 'teamId',
+        oldValue: row.teamId,
+        newValue: input.teamId,
+      });
     }
     if (input.assigneeId !== row.assigneeId) {
       changes.assigneeId = input.assigneeId;
@@ -300,7 +343,7 @@ export class TicketService {
     input: z.infer<typeof ticketStatusChangeSchema>,
     principal: Principal,
   ): Promise<void> {
-    const row = await this.workable(id, principal, { allowFinal: true });
+    const row = await this.requireWorkable(id, principal, { allowFinal: true });
     const status = await this.repo.findStatus(input.statusId);
     if (!status?.isActive) throw new UnknownReferenceError('statusId');
     if (status.id === row.statusId) return;
@@ -333,8 +376,52 @@ export class TicketService {
   }
 
   /** Incident ↔ service request (FR-TKT-5). The number stays, so links and emails still match. */
+  /**
+   * The same change on many tickets (agent workspace). Each ticket goes through the normal rules
+   * and history on its own; refusals are reported per id with their error code.
+   */
+  async bulk(
+    input: z.infer<typeof ticketBulkSchema>,
+    principal: Principal,
+  ): Promise<TicketBulkResult> {
+    const results: TicketBulkResult['results'] = [];
+    const { action } = input;
+    for (const id of new Set(input.ids)) {
+      try {
+        if (action.kind === 'assign') {
+          await this.assign(
+            id,
+            { teamId: action.teamId, assigneeId: action.assigneeId },
+            principal,
+          );
+        } else if (action.kind === 'status') {
+          await this.changeStatus(
+            id,
+            {
+              statusId: action.statusId,
+              resolutionCode: action.resolutionCode,
+              resolutionNote: action.resolutionNote,
+            },
+            principal,
+          );
+        } else {
+          await this.setPriority(
+            id,
+            { priority: action.priority, reason: action.reason },
+            principal,
+          );
+        }
+        results.push({ id, ok: true, code: null });
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        results.push({ id, ok: false, code: error.code });
+      }
+    }
+    return { results };
+  }
+
   async convert(id: string, type: TicketType, principal: Principal): Promise<void> {
-    const row = await this.workable(id, principal);
+    const row = await this.requireWorkable(id, principal);
     if (type === row.type) return;
     await this.apply(row, { type }, principal, [
       { kind: 'TYPE_CHANGED', field: 'type', oldValue: row.type, newValue: type },
@@ -343,9 +430,10 @@ export class TicketService {
 
   /** Close `id` as a duplicate of `targetId` (FR-TKT-5). */
   async merge(id: string, targetId: string, principal: Principal): Promise<void> {
-    if (id === targetId) throw new ConflictError('invalid_merge', 'A ticket cannot merge into itself');
-    const source = await this.workable(id, principal);
-    const target = await this.workable(targetId, principal);
+    if (id === targetId)
+      throw new ConflictError('invalid_merge', 'A ticket cannot merge into itself');
+    const source = await this.requireWorkable(id, principal);
+    const target = await this.requireWorkable(targetId, principal);
     if (isFinal(target.statusCategory)) {
       throw new ConflictError('invalid_merge', 'The target ticket is closed');
     }
@@ -387,20 +475,24 @@ export class TicketService {
     if (id === input.toTicketId) {
       throw new ConflictError('invalid_merge', 'A ticket cannot link to itself');
     }
-    const from = await this.workable(id, principal, { allowFinal: true });
-    const to = await this.readable(input.toTicketId, principal);
+    const from = await this.requireWorkable(id, principal, { allowFinal: true });
+    const to = await this.requireReadable(input.toTicketId, principal);
     if (await this.repo.linkExists(from.id, to.id, input.kind)) {
       throw new ConflictError('link_exists', 'These tickets are already linked');
     }
     const linkId = await this.repo.createLink(from, to, input.kind, principal.userId);
     for (const ticketId of [from.id, to.id]) {
-      await this.bus.emit('ticket.changed', { ticketId, actorId: principal.userId, kinds: ['LINKED'] });
+      await this.bus.emit('ticket.changed', {
+        ticketId,
+        actorId: principal.userId,
+        kinds: ['LINKED'],
+      });
     }
     return { id: linkId };
   }
 
   async unlink(id: string, linkId: string, principal: Principal): Promise<void> {
-    await this.workable(id, principal, { allowFinal: true });
+    await this.requireWorkable(id, principal, { allowFinal: true });
     const link = await this.repo.findLink(linkId);
     if (!link || (link.fromTicketId !== id && link.toTicketId !== id)) throw new NotFoundError();
     const [from, to] = await Promise.all([
@@ -410,17 +502,21 @@ export class TicketService {
     if (!from || !to) throw new NotFoundError();
     await this.repo.deleteLink(link, from, to, principal.userId);
     for (const ticketId of [from.id, to.id]) {
-      await this.bus.emit('ticket.changed', { ticketId, actorId: principal.userId, kinds: ['UNLINKED'] });
+      await this.bus.emit('ticket.changed', {
+        ticketId,
+        actorId: principal.userId,
+        kinds: ['UNLINKED'],
+      });
     }
   }
 
   /** Parent/child (FR-TKT-5); `null` detaches. */
   async setParent(id: string, parentId: string | null, principal: Principal): Promise<void> {
-    const row = await this.workable(id, principal, { allowFinal: true });
+    const row = await this.requireWorkable(id, principal, { allowFinal: true });
     if (parentId === row.parentId) return;
     let parentNumber: string | null = null;
     if (parentId) {
-      const parent = await this.readable(parentId, principal);
+      const parent = await this.requireReadable(parentId, principal);
       if (parent.mergedIntoId || (await this.repo.ancestors(parent.id)).includes(row.id)) {
         throw new ConflictError('invalid_parent', 'This parent would create a loop');
       }
@@ -435,7 +531,7 @@ export class TicketService {
   // --- helpers ---
 
   /** The row, if the caller may see it (404 otherwise, so ids do not leak). */
-  private async readable(id: string, principal: Principal): Promise<TicketRow> {
+  async requireReadable(id: string, principal: Principal): Promise<TicketRow> {
     const row = await this.repo.find(id);
     if (!row) throw new NotFoundError();
     principal.assertCanReach('ticket.read', ownership(row));
@@ -443,7 +539,7 @@ export class TicketService {
   }
 
   /** The row, if the caller may change it: visible (else 404), workable (else 403), not merged. */
-  private async workable(
+  async requireWorkable(
     id: string,
     principal: Principal,
     options: { allowFinal?: boolean } = {},
@@ -512,9 +608,14 @@ export class TicketService {
     const required = await this.settings.get('tickets.resolution.required');
     const code = input.resolutionCode ?? null;
     if ((required && (!code || !input.resolutionNote)) || (code && !codes.includes(code))) {
-      throw new AppError(400, 'resolution_required', 'A valid resolution code and note are needed', {
-        codes,
-      });
+      throw new AppError(
+        400,
+        'resolution_required',
+        'A valid resolution code and note are needed',
+        {
+          codes,
+        },
+      );
     }
     return { resolutionCode: code, resolutionNote: input.resolutionNote ?? null };
   }
@@ -528,7 +629,7 @@ export class TicketService {
     return status;
   }
 
-  private async firstStatus(category: StatusCategory): Promise<TicketStatus> {
+  async firstStatus(category: StatusCategory): Promise<TicketStatus> {
     const status = (await this.repo.listStatuses()).find(
       (s) => s.isActive && s.category === category,
     );
@@ -536,16 +637,21 @@ export class TicketService {
     return status;
   }
 
-  private async statusEvent(fromId: string, to: TicketStatus): Promise<EventData> {
+  async statusEvent(fromId: string, to: TicketStatus): Promise<EventData> {
     const from = await this.repo.findStatus(fromId);
-    return { kind: 'STATUS_CHANGED', field: 'status', oldValue: from?.key ?? fromId, newValue: to.key };
+    return {
+      kind: 'STATUS_CHANGED',
+      field: 'status',
+      oldValue: from?.key ?? fromId,
+      newValue: to.key,
+    };
   }
 
   private async matrixPriority(
     impact: TicketRow['impact'],
     urgency: TicketRow['urgency'],
   ): Promise<Priority> {
-    return (await this.repo.matrixPriority(impact, urgency)) ?? FALLBACK_PRIORITY;
+    return this.priorities.priorityFor(impact, urgency);
   }
 
   private async apply(
@@ -567,7 +673,8 @@ export class TicketService {
 }
 
 /** Who a ticket belongs to, for row scopes. */
-function ownership(row: TicketRow) {
+/** Row ownership of a ticket for scope checks (requester, on-behalf-of, assignee, team). */
+export function ownership(row: TicketRow) {
   return {
     userIds: [row.requesterId, row.onBehalfOfId, row.assigneeId],
     teamIds: [row.teamId],

@@ -21,9 +21,21 @@ export interface TicketChangedEvent {
   statusCategory?: { from: StatusCategory; to: StatusCategory };
 }
 
+export interface TicketCommentedEvent {
+  ticketId: string;
+  commentId: string;
+  authorId: string;
+  visibility: 'PUBLIC' | 'INTERNAL';
+  /** Written by the requester side (portal), not the desk. */
+  fromRequester: boolean;
+  /** Active users @mentioned in the comment (notified in M10). */
+  mentionedUserIds: readonly string[];
+}
+
 declare module '../../core/events/bus.ts' {
   interface DomainEvents {
     'ticket.created': TicketCreatedEvent;
     'ticket.changed': TicketChangedEvent;
+    'ticket.commented': TicketCommentedEvent;
   }
 }

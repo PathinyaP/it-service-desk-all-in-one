@@ -238,5 +238,58 @@
       "scan": "Scan the code with an authenticator app, then enter the 6-digit code it shows.",
       "codesDone": "I have saved them"
     }
+  },
+  "ticket": {
+    "statusCategory": {
+      "NEW": "New",
+      "OPEN": "Open",
+      "PENDING": "Pending",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "priority": {
+      "P1": "P1 – Critical",
+      "P2": "P2 – High",
+      "P3": "P3 – Medium",
+      "P4": "P4 – Low"
+    },
+    "level": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    },
+    "type": {
+      "INCIDENT": "Incident",
+      "SERVICE_REQUEST": "Service request",
+      "PROBLEM": "Problem",
+      "CHANGE": "Change"
+    }
+  },
+  "editor": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "quote": "Quote",
+    "code": "Code block"
+  },
+  "conversation": {
+    "title": "Conversation",
+    "empty": "No messages yet.",
+    "system": "System",
+    "internal": "Internal note",
+    "kind": "Message type",
+    "publicReply": "Reply",
+    "internalNote": "Internal note",
+    "message": "Message",
+    "placeholder": "Write a reply… (Ctrl+Enter to send)",
+    "notePlaceholder": "Only the service desk sees internal notes. Type @ to mention someone.",
+    "attach": "Attach files",
+    "uploading": "Uploading…",
+    "removeFile": "Remove {{name}}",
+    "send": "Send",
+    "sending": "Sending…"
   }
 }

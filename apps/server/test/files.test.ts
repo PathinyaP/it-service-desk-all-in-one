@@ -202,7 +202,11 @@ describe('cleanup', () => {
     const row = await database.client.attachment.findUniqueOrThrow({ where: { id } });
     const before = storedFiles().length;
 
-    expect(await services.files.cleanupPending(new Date(row.createdAt.getTime() - 1000))).toBe(0);
+    // Other test files share the database and may leave older pending uploads: clear those first.
+    const cutOff = new Date(row.createdAt.getTime() - 1000);
+    await services.files.cleanupPending(cutOff);
+    expect(await database.client.attachment.count({ where: { id } })).toBe(1);
+    expect(await services.files.cleanupPending(cutOff)).toBe(0);
     const removed = await services.files.cleanupPending(new Date(Date.now() + 1000));
     expect(removed).toBeGreaterThanOrEqual(1);
     expect(await database.client.attachment.count({ where: { id } })).toBe(0);

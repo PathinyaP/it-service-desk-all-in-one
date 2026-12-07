@@ -423,3 +423,12 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `modules/tickets`: create (per-type/year numbers `INC-2026-00042`, org time zone), field changes, priority matrix + override with reason, assign (take / `assign.team` / `assign.all`), status moves by category, resolve with code + note, convert INC↔REQ (number kept), merge, links, parent; `TicketEvent` history; `ticket.created` / `ticket.changed` events.
 - Settings `tickets.numberPrefixes`, `tickets.resolution.required`, `tickets.resolution.codes`; 7 new error codes.
 - Rich text sanitised server-side with `sanitize-html` 2.18.2 (`core/html.ts`, ADR-001).
+### M5 — Statuses, categories, priority matrix admin (2026-12-07)
+- `/api/v1/ticket-statuses` create/change/reorder/delete (`settings.servicedesk.write`): every category keeps an active status, the default is an active NEW status, used statuses are deactivated, not deleted.
+- `/api/v1/categories` tree (depth ≤ 3, sibling-unique names, no cycles); `/api/v1/priority-matrix` moved to the SLA module.
+- Admin pages Statuses, Categories and Ticket settings (matrix, number prefixes, resolution codes); error codes `status_required`, `category_too_deep`.
+
+### M5 — Comments, mentions, attachments (2026-12-07)
+- `/api/v1/tickets/:id/comments`: public replies and internal notes (`ticket.internal.*`), sanitised HTML, own pending uploads attached; ticket create takes `attachmentIds`; downloads guarded per ticket / note visibility.
+- Desk's first public reply sets first response and NEW → OPEN; requester reply PENDING → OPEN (setting `tickets.reopenOnRequesterReply`); @mentions add watchers; `ticket.commented` event.
+- Web: Tiptap 3.35.1 editor (`RichTextEditor`, @mention list) and `CommentThread` with uploads (ADR-001).

@@ -124,6 +124,35 @@ export class FileService {
     return { file, stream: this.storage.open(file.storageKey) };
   }
 
+  /** True when every id is a pending upload of `uploaderId` (so it may be attached by them). */
+  async ownsPending(ids: readonly string[], uploaderId: string): Promise<boolean> {
+    const unique = [...new Set(ids)];
+    const rows = await this.repo.pendingOf(unique, { entity: PENDING_ENTITY, entityId: uploaderId });
+    return rows.length === unique.length;
+  }
+
+  /** Move the uploader's pending files to the record they belong to. */
+  async attachPending(
+    ids: readonly string[],
+    uploaderId: string,
+    to: { entity: string; entityId: string },
+  ): Promise<void> {
+    await this.repo.attachMany(
+      [...new Set(ids)],
+      { entity: PENDING_ENTITY, entityId: uploaderId },
+      to,
+    );
+  }
+
+  /** Attachments of several records, grouped by record id. */
+  async viewsFor(entity: string, entityIds: readonly string[]): Promise<Map<string, FileView[]>> {
+    const out = new Map<string, FileView[]>();
+    for (const row of await this.repo.listFor(entity, entityIds)) {
+      out.set(row.entityId, [...(out.get(row.entityId) ?? []), toView(row)]);
+    }
+    return out;
+  }
+
   /** Remove pending uploads nobody attached within a day (bytes and row). */
   async cleanupPending(before: Date): Promise<number> {
     const orphans = await this.repo.findOrphans(PENDING_ENTITY, before);

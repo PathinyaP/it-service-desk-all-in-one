@@ -44,9 +44,9 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 ## M5 — Tickets (4–5 days)
 - [x] Ticket service: create/update/assign/status/merge/link/convert; history events; counters per type/year. _(API only; UI comes with the agent workspace and portal tasks. Converting keeps the ticket number. CLOSED/CANCELLED are final. Rich text sanitised with `sanitize-html`.)_
   - Docs: [01 §3.1](01-requirements-v1.md#31-tickets-incident--service-request--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [03 §3](03-data-model.md#3-value-lists-stored-as-strings-defined-in-packagessharedsrcconstantsts) · [03 §4](03-data-model.md#4-draft-prisma-models-core-subset-provider-neutral) · [04 §1](04-workflows.md#1-ticket-lifecycle)
-- [ ] Statuses, categories, priority matrix admin.
+- [x] Statuses, categories, priority matrix admin. _(Statuses have no soft delete: only unused ones can be deleted, others are deactivated. Category depth ≤ 3. The matrix lives in the SLA module.)_
   - Docs: [03 §3](03-data-model.md#3-value-lists-stored-as-strings-defined-in-packagessharedsrcconstantsts) · [04 §1](04-workflows.md#1-ticket-lifecycle) · [01 §3.10](01-requirements-v1.md#310-administration--settings--m)
-- [ ] Comments public/internal, mentions, attachments, sanitised rich text (Tiptap).
+- [x] Comments public/internal, mentions, attachments, sanitised rich text (Tiptap). _(Agent public reply sets first response and NEW → OPEN; requester reply PENDING → OPEN (setting 	ickets.reopenOnRequesterReply). Only the desk can @mention; mentioned users become watchers. Thread UI is mounted by the workspace and portal tasks.)_
   - Docs: [01 §3.1](01-requirements-v1.md#31-tickets-incident--service-request--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes)
 - [ ] Agent workspace: views, split list/detail, shortcuts, bulk actions, SSE updates, requester side panel.
   - Docs: [01 §3.3](01-requirements-v1.md#33-agent-workspace--m) · [05 agent workspace](05-ui-ux.md#agent-workspace-desktop) · [05 §4](05-ui-ux.md#4-interaction-details) · [02 §7](02-architecture.md#7-real-time)

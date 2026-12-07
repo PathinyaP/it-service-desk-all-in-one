@@ -123,3 +123,64 @@
     }
   }
 }
+
+/* Rich text (Tiptap editor and rendered comments). Tailwind resets list and quote styles. */
+@layer components {
+  .rich-text p {
+    margin: 0.25rem 0;
+  }
+  .rich-text ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+  .rich-text ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .rich-text blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .rich-text pre {
+    background: var(--muted);
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    overflow-x: auto;
+    font-size: 0.85em;
+  }
+  .rich-text code {
+    font-family: var(--font-mono, monospace);
+  }
+  .rich-text a {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+  .rich-text h2 {
+    font-size: 1.15em;
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+  .rich-text h3 {
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+  .rich-text img {
+    max-width: 100%;
+    height: auto;
+  }
+  .rich-text .mention,
+  .rich-text [data-type='mention'] {
+    background: color-mix(in oklab, var(--primary) 15%, transparent);
+    border-radius: 0.25rem;
+    padding: 0 0.2rem;
+    font-weight: 500;
+  }
+  .rich-text p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: var(--muted-foreground);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+}

@@ -59,6 +59,9 @@ export const ERROR_CODES = [
   'link_exists',
   'invalid_parent',
   'invalid_assignee',
+  // service desk lists
+  'status_required',
+  'category_too_deep',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

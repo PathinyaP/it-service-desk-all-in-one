@@ -14,3 +14,4 @@ export * from './users.ts';
 export * from './roles.ts';
 export * from './profile.ts';
 export * from './tickets.ts';
+export * from './servicedesk.ts';

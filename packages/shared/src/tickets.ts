@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  COMMENT_VISIBILITY,
   IMPACT,
   PRIORITY,
   SOURCES,
@@ -8,6 +9,7 @@ import {
   TICKET_TYPES,
   URGENCY,
 } from './constants.ts';
+import { fileViewSchema } from './files.ts';
 
 /** Tickets API (`/api/v1/tickets`): module `tickets` (FR-TKT-1…7). */
 
@@ -97,6 +99,9 @@ export const ticketDetailSchema = ticketSummarySchema.extend({
   children: z.array(ticketRefSchema),
   mergedInto: ticketRefSchema.nullable(),
   links: z.array(ticketLinkSchema),
+  /** Files attached when the ticket was raised. */
+  attachments: z.array(fileViewSchema),
+  watcherIds: z.array(z.string()),
 });
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
 
@@ -165,6 +170,8 @@ export const ticketCreateSchema = z.object({
   assigneeId: optionalId.default(null),
   /** Agents only; default `AGENT` for agents and `PORTAL` for requesters. */
   source: z.enum(SOURCES).optional(),
+  /** Pending uploads (`POST /files`) to attach. */
+  attachmentIds: z.array(id).max(20).default([]),
 });
 export type TicketCreateInput = z.input<typeof ticketCreateSchema>;
 
@@ -222,6 +229,53 @@ export const ticketLinkCreateSchema = z.object({
 export const ticketParentSchema = z.object({ parentId: optionalId });
 
 export const ticketLinkParamsSchema = z.object({ id, linkId: id });
+
+// --- bulk actions (agent workspace) ---
+
+export const ticketBulkSchema = z.object({
+  ids: z.array(id).min(1).max(100),
+  action: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('assign'), teamId: optionalId, assigneeId: optionalId }),
+    z.object({ kind: z.literal('status'), ...ticketStatusChangeSchema.shape }),
+    z.object({
+      kind: z.literal('priority'),
+      priority: z.enum(PRIORITY),
+      reason: z.string().trim().min(1).max(450),
+    }),
+  ]),
+});
+export type TicketBulkInput = z.input<typeof ticketBulkSchema>;
+
+/** One result per id: each ticket is changed on its own, so one refusal does not stop the rest. */
+export const ticketBulkResultSchema = z.object({
+  results: z.array(z.object({ id: z.string(), ok: z.boolean(), code: z.string().nullable() })),
+});
+export type TicketBulkResult = z.infer<typeof ticketBulkResultSchema>;
+
+// --- comments (FR-TKT-4) ---
+
+export const commentSchema = z.object({
+  id: z.string(),
+  visibility: z.enum(COMMENT_VISIBILITY),
+  bodyHtml: z.string(),
+  /** Null for system comments. */
+  author: personSchema.nullable(),
+  /** The requester (or "on behalf of" user) wrote it, not the desk. */
+  fromRequester: z.boolean(),
+  channel: z.string(),
+  attachments: z.array(fileViewSchema),
+  createdAt: z.iso.datetime(),
+  editedAt: z.iso.datetime().nullable(),
+});
+export type TicketComment = z.infer<typeof commentSchema>;
+
+export const commentCreateSchema = z.object({
+  bodyHtml: html,
+  visibility: z.enum(COMMENT_VISIBILITY).default('PUBLIC'),
+  /** Pending uploads (`POST /files`) to attach; inline images must be listed too. */
+  attachmentIds: z.array(id).max(20).default([]),
+});
+export type CommentCreateInput = z.input<typeof commentCreateSchema>;
 
 /** Statuses for pickers (admin of the list comes with the statuses task). */
 export const ticketStatusSchema = ticketStatusRefSchema.extend({

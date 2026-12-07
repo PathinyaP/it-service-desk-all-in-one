@@ -65,6 +65,8 @@ export const SETTINGS = {
     }),
     { INCIDENT: 'INC', SERVICE_REQUEST: 'REQ', PROBLEM: 'PRB', CHANGE: 'CHG' },
   ),
+  /** A requester's reply on a PENDING ticket moves it back to OPEN (docs/04-workflows.md §1). */
+  'tickets.reopenOnRequesterReply': defineSetting(z.boolean(), true),
   /** Resolving needs a resolution code and note (docs/04-workflows.md §1). */
   'tickets.resolution.required': defineSetting(z.boolean(), true),
   'tickets.resolution.codes': defineSetting(

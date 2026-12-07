@@ -4,7 +4,10 @@
     "roles": "Roles & permissions",
     "departments": "Departments",
     "locations": "Locations",
-    "teams": "Teams"
+    "teams": "Teams",
+    "statuses": "Ticket statuses",
+    "categories": "Categories",
+    "ticketSettings": "Priorities & numbering"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -336,5 +339,56 @@
     "search": "Type a name or email",
     "noResults": "No matching users.",
     "clear": "Clear"
+  },
+  "statuses": {
+    "title": "Ticket statuses",
+    "intro": "Each status belongs to a fixed category. What a ticket does (SLA pause, auto-close, reopen) depends on the category, not the name. Every category needs at least one active status.",
+    "new": "New status",
+    "edit": "Edit status",
+    "order": "Order",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "label": "Name",
+    "key": "Key",
+    "keyHint": "Lower-case letters, digits and _, e.g. waiting_on_parts. It cannot be changed later.",
+    "category": "Category",
+    "categoryHint": "Cannot change once tickets use the status.",
+    "state": "State",
+    "default": "Default",
+    "inactive": "Inactive",
+    "active": "Active",
+    "makeDefault": "Status of new tickets",
+    "defaultHint": "Only one status can be the default.",
+    "deleteConfirm": "Delete the status {{name}}? Statuses that tickets use can only be deactivated."
+  },
+  "categories": {
+    "title": "Categories",
+    "new": "New category",
+    "edit": "Edit category",
+    "name": "Name",
+    "parent": "Belongs to",
+    "parentHint": "Up to three levels, e.g. Hardware › Laptop › Battery.",
+    "topLevel": "(top level)",
+    "description": "Description",
+    "icon": "Icon",
+    "iconHint": "Icon name from lucide.dev, e.g. printer.",
+    "defaultTeam": "Default team",
+    "order": "Sort order",
+    "empty": "No categories yet.",
+    "deleteConfirm": "Delete the category {{name}}? Categories in use can only be deactivated."
+  },
+  "ticketSettings": {
+    "title": "Priorities & numbering",
+    "matrix": "Priority matrix",
+    "matrixHint": "Priority is set from impact and urgency. Agents can override it with a reason. Changes apply to new tickets and to tickets whose impact or urgency changes.",
+    "impactUrgency": "Impact \\ Urgency",
+    "cell": "Priority for impact {{impact}} and urgency {{urgency}}",
+    "numbering": "Ticket numbers",
+    "prefixHint": "Example: {{example}}. Numbers restart every year.",
+    "resolution": "Resolution",
+    "required": "Resolving needs a resolution code and note",
+    "codes": "Resolution codes",
+    "codesHint": "Separate with commas. Capital letters, digits and _ (spaces become _).",
+    "saved": "Saved."
   }
 }

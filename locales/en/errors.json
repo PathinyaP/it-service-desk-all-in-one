@@ -44,5 +44,7 @@
   "invalid_merge": "These tickets cannot be merged.",
   "link_exists": "These tickets are already linked this way.",
   "invalid_parent": "This parent ticket would create a loop or is not allowed.",
-  "invalid_assignee": "This person cannot be assigned here. Pick a member of the selected team, or a team you work in."
+  "status_required": "Each status category needs at least one active status, and one active New status must be the default.",
+  "category_too_deep": "Categories can be at most three levels deep.",
+  "invalid_assignee":"This person cannot be assigned here. Pick a member of the selected team, or a team you work in."
 }

@@ -34,7 +34,7 @@ import { timeZoneOptions } from '@/lib/setup';
 // Admin → Organisation: departments, locations, teams. Lists with a dialog to add or edit a row.
 
 /** Shared state of "edit in a dialog" + "delete with confirmation" for one list. */
-function useCrud<Row extends { id: string }>(resource: string) {
+export function useCrud<Row extends { id: string }>(resource: string) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -85,7 +85,7 @@ function useCrud<Row extends { id: string }>(resource: string) {
   };
 }
 
-function RowActions({
+export function RowActions({
   name,
   onEdit,
   onDelete,
@@ -116,7 +116,7 @@ function RowActions({
   );
 }
 
-function NewButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function NewButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <Button onClick={onClick}>
       <Plus aria-hidden="true" />
@@ -125,7 +125,7 @@ function NewButton({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function ListState({
+export function ListState({
   error,
   pending,
   empty,

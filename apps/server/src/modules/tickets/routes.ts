@@ -1,6 +1,8 @@
 import {
   idParamsSchema,
   ticketAssignSchema,
+  ticketBulkResultSchema,
+  ticketBulkSchema,
   ticketConvertSchema,
   ticketCreateSchema,
   ticketDetailSchema,
@@ -39,7 +41,15 @@ export function registerTicketRoutes(app: FastifyInstance, tickets: TicketServic
     '/api/v1/ticket-statuses',
     {
       config: {
-        access: { anyOf: ['ticket.read.own', 'ticket.read.team', 'ticket.read.all', 'settings.read'] },
+        access: {
+          anyOf: [
+            'ticket.read.own',
+            'ticket.read.team',
+            'ticket.read.all',
+            'settings.read',
+            'settings.servicedesk.write',
+          ],
+        },
         docs: doc({
           summary: 'List ticket statuses',
           description: 'Includes inactive statuses (old tickets may still show them).',
@@ -93,6 +103,25 @@ export function registerTicketRoutes(app: FastifyInstance, tickets: TicketServic
       const input = parseInput(ticketCreateSchema, request.body);
       return reply.status(201).send(await tickets.create(input, await principalOf(request)));
     },
+  );
+
+  app.post(
+    `${base}/bulk`,
+    {
+      config: {
+        access: UPDATE,
+        docs: doc({
+          summary: 'Change many tickets',
+          description:
+            'Assign, change the status or set the priority of up to 100 tickets. Each ticket follows ' +
+            'the normal rules; refused ones are listed with their error `code`, the rest are changed.',
+          body: ticketBulkSchema,
+          responses: { 200: { description: 'Result per ticket', schema: ticketBulkResultSchema } },
+        }),
+      },
+    },
+    async (request) =>
+      tickets.bulk(parseInput(ticketBulkSchema, request.body), await principalOf(request)),
   );
 
   app.get(

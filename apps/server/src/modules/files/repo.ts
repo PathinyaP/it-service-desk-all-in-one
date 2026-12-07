@@ -37,6 +37,36 @@ export class AttachmentRepository extends BaseRepository {
     return updated.count === 1;
   }
 
+  /** Rows of these ids that are pending uploads of `uploaderId`. */
+  pendingOf(ids: readonly string[], pending: { entity: string; entityId: string }) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.attachment.findMany({
+      where: { id: { in: [...ids] }, ...pending, ...notDeleted },
+      select: { id: true },
+    });
+  }
+
+  async attachMany(
+    ids: readonly string[],
+    from: { entity: string; entityId: string },
+    to: { entity: string; entityId: string },
+  ): Promise<number> {
+    if (ids.length === 0) return 0;
+    const updated = await this.db.attachment.updateMany({
+      where: { id: { in: [...ids] }, ...from, ...notDeleted },
+      data: to,
+    });
+    return updated.count;
+  }
+
+  listFor(entity: string, entityIds: readonly string[]): Promise<AttachmentRow[]> {
+    if (entityIds.length === 0) return Promise.resolve([]);
+    return this.db.attachment.findMany({
+      where: { entity, entityId: { in: [...entityIds] }, ...notDeleted },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
   findOrphans(entity: string, before: Date): Promise<AttachmentRow[]> {
     return this.db.attachment.findMany({
       where: { entity, createdAt: { lt: before } },

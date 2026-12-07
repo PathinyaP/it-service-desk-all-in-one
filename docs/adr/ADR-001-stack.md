@@ -50,6 +50,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | i18next | 27.2.11 | M2. Server-side translation (web adds react-i18next in M3); MIT, no dependencies |
 | @fastify/swagger / @fastify/swagger-ui | 9.9.5 / 6.1.5 | M2. OpenAPI 3.1 document and Swagger UI at `/api/docs`; MIT. Zod 4's own `z.toJSONSchema` converts the schemas (no converter dependency). The UI's validator is off, so it makes no outside calls |
 | sanitize-html / @types/sanitize-html | 2.18.2 / 2.16.2 | M5. Server-side allow-list for rich text (docs/06-security.md); MIT, pure JS (htmlparser2, postcss), no install script |
+| @tiptap/react, pm, starter-kit, extension-mention, suggestion, extensions | 3.35.1 | M5. Rich text editor (comments, descriptions, KB later); MIT, ProseMirror based; output is sanitised again on the server |
 | UUIDv7 | own code (`packages/db/src/ids.ts`) | ~40 lines, tested; no dependency needed |
 | @tanstack/react-router / @tanstack/react-query | 1.170.46 / 5.108.4 | M3. MIT. Code-based routes (no generator/Vite plugin). Not the newest (1.171.0 / 5.108.5): those were inside pnpm's minimum-release-age window, and the guard is kept rather than excluded |
 | tailwindcss / @tailwindcss/vite | 4.3.5 / 4.3.5 | M3. MIT. Tailwind 4, CSS-first config in `apps/web/src/styles.css`; native parts come as prebuilt optional packages (no install script) |

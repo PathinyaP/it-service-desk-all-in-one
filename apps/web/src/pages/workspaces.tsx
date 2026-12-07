@@ -37,7 +37,16 @@ export function AgentLayout(): React.JSX.Element {
 
 type AdminLink = { to: AdminPath; label: () => string; permission: string };
 type AdminPath =
-  '/admin/departments' | '/admin/locations' | '/admin/teams' | '/admin/users' | '/admin/roles';
+  | '/admin/departments'
+  | '/admin/locations'
+  | '/admin/teams'
+  | '/admin/users'
+  | '/admin/roles'
+  | '/admin/statuses'
+  | '/admin/categories'
+  | '/admin/ticket-settings';
+
+const SD = 'settings.servicedesk.write';
 
 /** Sections in the order of docs/05-ui-ux.md; links appear as each admin page is built. */
 const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
@@ -60,7 +69,18 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
       { to: '/admin/roles', label: () => t('admin:nav.roles'), permission: 'role.manage' },
     ],
   },
-  { label: () => t('common:admin.section.serviceDesk'), links: [] },
+  {
+    label: () => t('common:admin.section.serviceDesk'),
+    links: [
+      { to: '/admin/statuses', label: () => t('admin:nav.statuses'), permission: SD },
+      { to: '/admin/categories', label: () => t('admin:nav.categories'), permission: SD },
+      {
+        to: '/admin/ticket-settings',
+        label: () => t('admin:nav.ticketSettings'),
+        permission: SD,
+      },
+    ],
+  },
   { label: () => t('common:admin.section.channels'), links: [] },
   { label: () => t('common:admin.section.templates'), links: [] },
   { label: () => t('common:admin.section.knowledge'), links: [] },
