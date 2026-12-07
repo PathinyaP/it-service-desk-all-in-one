@@ -30,7 +30,6 @@
     },
     "skipToContent": "Skip to content",
     "welcome": "Welcome, {{name}}.",
-    "comingSoon": "This area is being built.",
     "error": {
       "title": "Something went wrong",
       "description": "The page could not be loaded. The server may be restarting — try again in a moment.",
@@ -43,7 +42,7 @@
   },
   "agent": {
     "views": "Views",
-    "noViews": "No views yet."
+    "tools": "Tools"
   },
   "admin": {
     "navigation": "Administration",
@@ -291,5 +290,157 @@
     "removeFile": "Remove {{name}}",
     "send": "Send",
     "sending": "Sending…"
+  },
+  "workspace": {
+    "view": {
+      "mine": "My open tickets",
+      "unassigned": "Unassigned",
+      "open": "All open",
+      "pending": "Waiting",
+      "resolved": "Resolved",
+      "all": "All tickets"
+    },
+    "newTicket": "New ticket",
+    "create": "Create ticket",
+    "search": "Search tickets",
+    "searchPlaceholder": "Search by number or title (press /)",
+    "emptyView": "No tickets in this view.",
+    "showing": "Showing {{shown}} of {{total}}. Narrow the search to see more.",
+    "pickTicket": "Pick a ticket from the list.",
+    "shortcutsHint": "Shortcuts: j / k next and previous, r reply, a take it, n new ticket, / search.",
+    "select": "Select {{number}}",
+    "unassigned": "Unassigned",
+    "noTeam": "No team",
+    "takeIt": "Take it",
+    "major": "Major incident",
+    "mergedInto": "Merged into {{number}}",
+    "created": "Created {{when}}",
+    "details": "Details",
+    "requesterHint": "Leave empty to log the ticket for yourself.",
+    "shortcut": {
+      "new": "New ticket (n)",
+      "take": "Assign to me (a)"
+    },
+    "field": {
+      "status": "Status",
+      "priority": "Priority",
+      "team": "Team",
+      "assignee": "Assignee",
+      "requester": "Requester",
+      "title": "Title",
+      "description": "Description",
+      "type": "Type",
+      "category": "Category",
+      "impact": "Impact",
+      "urgency": "Urgency"
+    },
+    "priority": {
+      "title": "Set priority",
+      "set": "Set priority to {{priority}}",
+      "reason": "Reason for overriding the matrix",
+      "matrix": "Back to the impact × urgency matrix",
+      "overridden": "Priority set by hand: {{reason}}"
+    },
+    "resolve": {
+      "title": "Resolve as “{{status}}”",
+      "confirm": "Resolve",
+      "code": "Resolution code",
+      "note": "Resolution note"
+    },
+    "history": {
+      "title": "History"
+    },
+    "requester": {
+      "title": "Requester",
+      "vip": "VIP",
+      "onBehalfOf": "Raised for {{name}}",
+      "recent": "Other tickets",
+      "none": "No other tickets."
+    },
+    "bulk": {
+      "title": "Bulk actions",
+      "selected": "{{count}} selected",
+      "setStatus": "Set status…",
+      "setPriority": "Set priority…",
+      "done": "{{count}} tickets changed.",
+      "partly": "{{failed}} of {{count}} tickets could not be changed (no access or not allowed)."
+    }
+  },
+  "portal": {
+    "navigation": "Portal",
+    "home": "Home",
+    "greeting": "Hello {{name}}, how can we help?",
+    "intro": "Tell us what is wrong or what you need. You can follow every request here.",
+    "report": "Report a problem",
+    "myTickets": "My tickets",
+    "openTickets": "My open tickets",
+    "allTickets": "See all my tickets",
+    "noTickets": "No tickets here.",
+    "filter": {
+      "open": "Open",
+      "all": "All"
+    },
+    "waitingOnYou": "Waiting on you",
+    "opened": "Opened {{when}}",
+    "handledBy": "Handled by {{name}}",
+    "backToTickets": "← My tickets",
+    "closedNote": "This ticket is closed. If the problem comes back, please report a new one.",
+    "form": {
+      "title": "What is the problem?",
+      "titleHint": "A short summary, e.g. “Cannot print on floor 3”.",
+      "description": "Details",
+      "descriptionHint": "What happened, since when, any error message. Add screenshots below.",
+      "category": "Category",
+      "notSure": "Not sure",
+      "impact": "Who is affected?",
+      "impactHint": "Low: only you. Medium: your team. High: many people or a whole site.",
+      "urgency": "How urgent is it?",
+      "urgencyHint": "High: you cannot work at all.",
+      "submit": "Send"
+    },
+    "resolved": {
+      "title": "We think this is solved",
+      "question": "Is everything working again?",
+      "accept": "Yes, close it",
+      "reopen": "No, it is still broken",
+      "reopenConfirm": "Reopen",
+      "reason": "What is still wrong?"
+    },
+    "cancel": {
+      "button": "Cancel this request",
+      "title": "Cancel this request?",
+      "description": "The service desk will stop working on it. You can report a new problem any time.",
+      "confirm": "Cancel request"
+    },
+    "survey": {
+      "question": "How happy are you with how we handled this?",
+      "stars_one": "{{count}} star",
+      "stars_other": "{{count}} stars",
+      "comment": "Anything to add? (optional)",
+      "send": "Send rating",
+      "thanks": "Thank you for your rating ({{rating}}/5)."
+    }
+  },
+  "canned": {
+    "title": "Canned responses",
+    "intro": "Reusable replies. Personal ones are yours; shared ones (for everyone or a team) need the canned.manage permission.",
+    "new": "New canned response",
+    "edit": "Edit canned response",
+    "save": "Save",
+    "delete": "Delete",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "search": "Search by title",
+    "empty": "No canned responses yet.",
+    "scope": "Available to",
+    "personal": "Only me",
+    "everyone": "Everyone",
+    "shared": "Share with others",
+    "team": "Team",
+    "insert": "Insert canned response",
+    "placeholders": "Placeholders: {{list}}",
+    "field": {
+      "title": "Title",
+      "body": "Reply text"
+    }
   }
 }

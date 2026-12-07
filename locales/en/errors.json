@@ -46,5 +46,7 @@
   "invalid_parent": "This parent ticket would create a loop or is not allowed.",
   "status_required": "Each status category needs at least one active status, and one active New status must be the default.",
   "category_too_deep": "Categories can be at most three levels deep.",
-  "invalid_assignee":"This person cannot be assigned here. Pick a member of the selected team, or a team you work in."
+  "invalid_assignee": "This person cannot be assigned here. Pick a member of the selected team, or a team you work in.",
+  "reopen_expired": "This ticket was resolved too long ago to reopen. Please report a new problem.",
+  "survey_done": "You have already rated this ticket. Thank you!"
 }

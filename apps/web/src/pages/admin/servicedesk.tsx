@@ -116,7 +116,9 @@ export function StatusesPage(): React.JSX.Element {
                 <td className={td}>{statusCategoryLabel(row.category)}</td>
                 <td className={td}>
                   <div className="flex flex-wrap gap-1">
-                    {row.isDefault ? <Badge tone="good">{t('admin:statuses.default')}</Badge> : null}
+                    {row.isDefault ? (
+                      <Badge tone="good">{t('admin:statuses.default')}</Badge>
+                    ) : null}
                     {row.isActive ? null : <Badge>{t('admin:statuses.inactive')}</Badge>}
                   </div>
                 </td>

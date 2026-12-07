@@ -13,7 +13,12 @@ export function registerSlaRoutes(app: FastifyInstance, priorities: PriorityServ
       config: {
         // Agents see it when they change impact or urgency.
         access: {
-          anyOf: ['settings.read', 'settings.servicedesk.write', 'ticket.update.team', 'ticket.update.all'],
+          anyOf: [
+            'settings.read',
+            'settings.servicedesk.write',
+            'ticket.update.team',
+            'ticket.update.all',
+          ],
         },
         docs: {
           summary: 'Get the priority matrix',

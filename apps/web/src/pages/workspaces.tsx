@@ -3,6 +3,7 @@ import { WorkspaceShell } from '@/components/workspace-shell';
 import { t } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { landingFor, type Workspace } from '@/lib/workspaces';
+import { VIEW_IDS, viewLabel } from '@/lib/workspace';
 
 // The three workspace layouts (docs/05-ui-ux.md §2). Navigation entries are added by the
 // milestones that build each area; until then the rails show their structure only.
@@ -10,7 +11,33 @@ import { landingFor, type Workspace } from '@/lib/workspaces';
 export function PortalLayout(): React.JSX.Element {
   return (
     <WorkspaceShell workspace="portal">
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto grid w-full max-w-4xl gap-4">
+        <nav aria-label={t('common:portal.navigation')} className="flex flex-wrap gap-1 text-sm">
+          <Link
+            to="/portal"
+            activeOptions={{ exact: true }}
+            className="rounded-md px-3 py-1.5 hover:bg-accent"
+            activeProps={{ className: 'bg-accent font-medium' }}
+          >
+            {t('common:portal.home')}
+          </Link>
+          <Link
+            to="/portal/tickets"
+            search={{ filter: 'open' }}
+            className="rounded-md px-3 py-1.5 hover:bg-accent"
+            activeOptions={{ includeSearch: false }}
+            activeProps={{ className: 'bg-accent font-medium' }}
+          >
+            {t('common:portal.myTickets')}
+          </Link>
+          <Link
+            to="/portal/new"
+            className="rounded-md px-3 py-1.5 hover:bg-accent"
+            activeProps={{ className: 'bg-accent font-medium' }}
+          >
+            {t('common:portal.report')}
+          </Link>
+        </nav>
         <Outlet />
       </div>
     </WorkspaceShell>
@@ -26,7 +53,34 @@ export function AgentLayout(): React.JSX.Element {
           <h2 className="px-2 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {t('common:agent.views')}
           </h2>
-          <p className="px-2 text-muted-foreground">{t('common:agent.noViews')}</p>
+          <ul className="grid gap-0.5">
+            {VIEW_IDS.map((view) => (
+              <li key={view}>
+                <Link
+                  to="/agent/tickets"
+                  search={{ view }}
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {viewLabel(view)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2 className="px-2 pt-4 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('common:agent.tools')}
+          </h2>
+          <ul className="grid gap-0.5">
+            <li>
+              <Link
+                to="/agent/canned"
+                className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                activeProps={{ className: 'bg-accent font-medium' }}
+              >
+                {t('common:canned.title')}
+              </Link>
+            </li>
+          </ul>
         </nav>
       }
     >
@@ -143,18 +197,6 @@ export function AdminLayout(): React.JSX.Element {
     </WorkspaceShell>
   );
 }
-function WelcomePage({ title }: { title: string }) {
-  const session = useSession();
-  return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="text-muted-foreground">
-        {t('common:shell.welcome', { name: session.user.displayName })}
-      </p>
-      <p className="text-muted-foreground">{t('common:shell.comingSoon')}</p>
-    </section>
-  );
-}
 
 /** `/profile` inside the user's own landing workspace (portal for requesters, else agent/admin). */
 export function ProfileLayout(): React.JSX.Element {
@@ -165,14 +207,6 @@ export function ProfileLayout(): React.JSX.Element {
       <Outlet />
     </WorkspaceShell>
   );
-}
-
-export function PortalHome(): React.JSX.Element {
-  return <WelcomePage title={t('common:shell.workspace.portal')} />;
-}
-
-export function AgentHome(): React.JSX.Element {
-  return <WelcomePage title={t('common:shell.workspace.agent')} />;
 }
 
 export function AdminHome(): React.JSX.Element {

@@ -124,6 +124,23 @@ describe('bulk', () => {
     expect(ticketBulkResultSchema.parse(status.json()).results[0]?.ok).toBe(true);
   });
 
+  it('keeps each ticket team when taking without a team', async () => {
+    const id = await newTicket(teamId);
+    const res = await app.inject(
+      as(agent, {
+        method: 'POST',
+        url: '/api/v1/tickets/bulk',
+        payload: { ids: [id], action: { kind: 'assign', assigneeId: agent.id } },
+      }),
+    );
+    expect(ticketBulkResultSchema.parse(res.json()).results[0]?.ok).toBe(true);
+    const detail = ticketDetailSchema.parse(
+      (await app.inject(as(agent, { method: 'GET', url: `/api/v1/tickets/${id}` }))).json(),
+    );
+    expect(detail.teamId).toBe(teamId);
+    expect(detail.assignee?.id).toBe(agent.id);
+  });
+
   it('needs work permission', async () => {
     const res = await app.inject(
       as(requester, {

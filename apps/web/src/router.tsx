@@ -14,6 +14,7 @@ import { useApplyBranding, useBranding } from '@/lib/branding';
 import { sessionQuery } from '@/lib/session';
 import { SETUP_ORGANISATION_PATH, setupStatusQuery } from '@/lib/setup';
 import { canUseWorkspace, landingFor, type Workspace } from '@/lib/workspaces';
+import { VIEW_IDS } from '@/lib/workspace';
 import { LoginPage, nextStepFor } from '@/pages/auth/login';
 import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
@@ -25,16 +26,22 @@ import { TeamPage } from '@/pages/admin/team';
 import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
+import { CannedPage } from '@/pages/agent/canned';
+import { TicketsPage } from '@/pages/agent/tickets';
+import {
+  MyTicketsPage,
+  PortalHomePage,
+  PortalTicketPage,
+  ReportPage,
+} from '@/pages/portal/tickets';
 import { ProfilePage } from '@/pages/profile';
 import { SetupAdminPage, SetupOrganisationPage } from '@/pages/setup';
 import {
   AdminHome,
   AdminLayout,
-  AgentHome,
   AgentLayout,
   ErrorPage,
   NotFoundPage,
-  PortalHome,
   PortalLayout,
   ProfileLayout,
 } from '@/pages/workspaces';
@@ -252,6 +259,40 @@ function AdminTeam(): React.JSX.Element {
   return <TeamPage key={id} id={id} />;
 }
 
+const agentTicketsSearch = z.object({
+  view: z.enum(VIEW_IDS).catch('mine'),
+  q: z.string().max(200).optional().catch(undefined),
+  id: z.string().max(64).optional().catch(undefined),
+});
+
+const agentTicketsRoute = createRoute({
+  getParentRoute: () => agentRoute,
+  path: '/tickets',
+  validateSearch: agentTicketsSearch,
+  component: function AgentTickets() {
+    return <TicketsPage search={agentTicketsSearch.parse(useSearch({ strict: false }))} />;
+  },
+});
+
+const portalTicketsSearch = z.object({ filter: z.enum(['open', 'all']).catch('open') });
+
+const portalTicketsRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/tickets',
+  validateSearch: portalTicketsSearch,
+  component: function PortalTickets() {
+    // Loose read (see useParam): the typed route hook would make the tree type itself any.
+    const search = portalTicketsSearch.parse(useSearch({ strict: false }));
+    return <MyTicketsPage filter={search.filter} />;
+  },
+});
+
+function PortalTicket(): React.JSX.Element {
+  const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
+  const id = params.ticketId ?? '';
+  return <PortalTicketPage key={id} id={id} />;
+}
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
@@ -266,10 +307,25 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => profileRoute, path: '/', component: ProfilePage }),
     ]),
     portalRoute.addChildren([
-      createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHome }),
+      createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHomePage }),
+      portalTicketsRoute,
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/tickets/$ticketId',
+        component: PortalTicket,
+      }),
+      createRoute({ getParentRoute: () => portalRoute, path: '/new', component: ReportPage }),
     ]),
     agentRoute.addChildren([
-      createRoute({ getParentRoute: () => agentRoute, path: '/', component: AgentHome }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/',
+        beforeLoad: () => {
+          throw redirect({ to: '/agent/tickets', search: { view: 'mine' } });
+        },
+      }),
+      agentTicketsRoute,
+      createRoute({ getParentRoute: () => agentRoute, path: '/canned', component: CannedPage }),
     ]),
     adminRoute.addChildren([
       createRoute({ getParentRoute: () => adminRoute, path: '/', component: AdminHome }),

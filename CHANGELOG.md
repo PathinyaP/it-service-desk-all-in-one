@@ -423,6 +423,7 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `modules/tickets`: create (per-type/year numbers `INC-2026-00042`, org time zone), field changes, priority matrix + override with reason, assign (take / `assign.team` / `assign.all`), status moves by category, resolve with code + note, convert INC↔REQ (number kept), merge, links, parent; `TicketEvent` history; `ticket.created` / `ticket.changed` events.
 - Settings `tickets.numberPrefixes`, `tickets.resolution.required`, `tickets.resolution.codes`; 7 new error codes.
 - Rich text sanitised server-side with `sanitize-html` 2.18.2 (`core/html.ts`, ADR-001).
+
 ### M5 — Statuses, categories, priority matrix admin (2026-12-07)
 - `/api/v1/ticket-statuses` create/change/reorder/delete (`settings.servicedesk.write`): every category keeps an active status, the default is an active NEW status, used statuses are deactivated, not deleted.
 - `/api/v1/categories` tree (depth ≤ 3, sibling-unique names, no cycles); `/api/v1/priority-matrix` moved to the SLA module.
@@ -432,3 +433,18 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/tickets/:id/comments`: public replies and internal notes (`ticket.internal.*`), sanitised HTML, own pending uploads attached; ticket create takes `attachmentIds`; downloads guarded per ticket / note visibility.
 - Desk's first public reply sets first response and NEW → OPEN; requester reply PENDING → OPEN (setting `tickets.reopenOnRequesterReply`); @mentions add watchers; `ticket.commented` event.
 - Web: Tiptap 3.35.1 editor (`RichTextEditor`, @mention list) and `CommentThread` with uploads (ADR-001).
+
+### M5 — Agent workspace (2026-12-07)
+- `/agent/tickets`: views (mine, unassigned, open, waiting, resolved, all), split list/detail, search, status/priority/team/assignee controls, resolve dialog, history, requester side panel (contact, VIP, other tickets), new-ticket dialog with uploads.
+- Shortcuts j/k, r, a, n, /; bulk take / status / priority with per-ticket results (`POST /tickets/bulk`).
+- Live updates over SSE (`GET /tickets/live`, ids only, scoped to what each agent may see).
+
+### M5 — Portal (2026-12-07)
+- Portal home, my tickets (open / all), report a problem (rich text, files, category, impact, urgency), ticket page with conversation; requesters see "Waiting on you" for PENDING.
+- Cancel, accept solution, reopen within `tickets.reopenDays` (reason posted as a reply), CSAT 1–5 + comment once (`Survey`); error codes `reopen_expired`, `survey_done`.
+- KB suggestions in the report form wait for the knowledge base (M8).
+
+### M5 — Canned responses (2026-12-07)
+- `/api/v1/canned-responses`: personal replies for their owner; shared ones for everyone or one team need `canned.manage`; bodies sanitised; shared changes audited.
+- `POST /canned-responses/:id/render` fills `{{requester.firstName}}`, `{{requester.name}}`, `{{ticket.number}}`, `{{ticket.title}}`, `{{agent.name}}` (HTML-escaped) for a ticket the agent can read.
+- Web: picker in the desk reply box inserts the filled reply; `/agent/canned` page (list, search, create/edit with placeholder help, share and team for managers, delete).

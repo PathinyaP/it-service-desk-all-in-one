@@ -375,7 +375,6 @@ export class TicketService {
     });
   }
 
-  /** Incident ↔ service request (FR-TKT-5). The number stays, so links and emails still match. */
   /**
    * The same change on many tickets (agent workspace). Each ticket goes through the normal rules
    * and history on its own; refusals are reported per id with their error code.
@@ -389,11 +388,12 @@ export class TicketService {
     for (const id of new Set(input.ids)) {
       try {
         if (action.kind === 'assign') {
-          await this.assign(
-            id,
-            { teamId: action.teamId, assigneeId: action.assigneeId },
-            principal,
-          );
+          // No team given: keep the ticket's own (a missing ticket fails in assign as 404).
+          const teamId =
+            action.teamId !== undefined
+              ? action.teamId
+              : ((await this.repo.find(id))?.teamId ?? null);
+          await this.assign(id, { teamId, assigneeId: action.assigneeId }, principal);
         } else if (action.kind === 'status') {
           await this.changeStatus(
             id,
@@ -420,6 +420,7 @@ export class TicketService {
     return { results };
   }
 
+  /** Incident ↔ service request (FR-TKT-5). The number stays, so links and emails still match. */
   async convert(id: string, type: TicketType, principal: Principal): Promise<void> {
     const row = await this.requireWorkable(id, principal);
     if (type === row.type) return;
@@ -526,6 +527,79 @@ export class TicketService {
     await this.apply(row, { parentId }, principal, [
       { kind: 'PARENT_CHANGED', oldValue: oldParent?.number ?? null, newValue: parentNumber },
     ]);
+  }
+
+  // --- requester actions (portal, FR-PRT-4) ---
+
+  /**
+   * What the requester side may do on its own ticket, without work permission:
+   * `cancel` (NEW / OPEN / PENDING → CANCELLED), `accept` the solution (RESOLVED → CLOSED) and
+   * `reopen` (RESOLVED → OPEN within `tickets.reopenDays` of resolving).
+   */
+  async requesterMove(
+    id: string,
+    action: 'cancel' | 'accept' | 'reopen',
+    principal: Principal,
+  ): Promise<void> {
+    const row = await this.requireOwnTicket(id, principal);
+    const from = row.statusCategory;
+    let to: StatusCategory;
+    if (action === 'cancel' && (from === 'NEW' || from === 'OPEN' || from === 'PENDING')) {
+      to = 'CANCELLED';
+    } else if (action === 'accept' && from === 'RESOLVED') {
+      to = 'CLOSED';
+    } else if (action === 'reopen' && from === 'RESOLVED') {
+      const days = await this.settings.get('tickets.reopenDays');
+      const resolvedAt = row.resolvedAt ?? this.now();
+      if (this.now().getTime() - resolvedAt.getTime() > days * 86_400_000) {
+        throw new ConflictError(
+          'reopen_expired',
+          'This ticket was resolved too long ago to reopen',
+        );
+      }
+      to = 'OPEN';
+    } else {
+      throw new ConflictError('invalid_status_change', `Cannot ${action} a ${from} ticket`);
+    }
+    const status = await this.firstStatus(to);
+    const changes: TicketChanges = {
+      statusId: status.id,
+      statusCategory: status.category,
+      ...lifecycleStamps(from, to, this.now()),
+      ...(to === 'OPEN' ? { resolutionCode: null, resolutionNote: null } : {}),
+    };
+    await this.apply(row, changes, principal, [await this.statusEvent(row.statusId, status)], {
+      from,
+      to,
+    });
+  }
+
+  /** CSAT once per ticket, by the requester side, after it is resolved. */
+  async answerSurvey(
+    id: string,
+    answer: { rating: number; comment: string | null },
+    principal: Principal,
+  ): Promise<void> {
+    const row = await this.requireOwnTicket(id, principal);
+    if (row.statusCategory !== 'RESOLVED' && row.statusCategory !== 'CLOSED') {
+      throw new ConflictError('invalid_status_change', 'Rate the ticket once it is resolved');
+    }
+    if (await this.repo.surveyAnswered(row.id)) {
+      throw new ConflictError('survey_done', 'You have already rated this ticket');
+    }
+    await this.repo.answerSurvey(row.id, row.requesterId, answer, this.now());
+  }
+
+  /** Visible (else 404), the caller's own ticket (else 403), not merged. */
+  private async requireOwnTicket(id: string, principal: Principal): Promise<TicketRow> {
+    const row = await this.requireReadable(id, principal);
+    if (principal.userId !== row.requesterId && principal.userId !== row.onBehalfOfId) {
+      throw new ForbiddenError();
+    }
+    if (row.mergedIntoId) {
+      throw new ConflictError('ticket_merged', 'This ticket was merged into another ticket');
+    }
+    return row;
   }
 
   // --- helpers ---
@@ -672,7 +746,6 @@ export class TicketService {
   }
 }
 
-/** Who a ticket belongs to, for row scopes. */
 /** Row ownership of a ticket for scope checks (requester, on-behalf-of, assignee, team). */
 export function ownership(row: TicketRow) {
   return {

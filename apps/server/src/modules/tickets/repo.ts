@@ -41,6 +41,7 @@ export interface TicketRow {
   parentId: string | null;
   mergedIntoId: string | null;
   firstRespondedAt: Date | null;
+  resolvedAt: Date | null;
 }
 
 /** One history row to write (`TicketEvent`). */
@@ -146,6 +147,7 @@ const rowSelect = {
   parentId: true,
   mergedIntoId: true,
   firstRespondedAt: true,
+  resolvedAt: true,
 } as const;
 
 const person = { select: { id: true, displayName: true } } as const;
@@ -380,6 +382,7 @@ export class TicketRepository extends BaseRepository {
       },
     });
     if (!row) return null;
+    const survey = await this.db.survey.findUnique({ where: { ticketId: id } });
     const onBehalfOf = row.onBehalfOfId
       ? await this.db.user.findFirst({ where: { id: row.onBehalfOfId }, ...person })
       : null;
@@ -403,6 +406,14 @@ export class TicketRepository extends BaseRepository {
       children: rest.children,
       mergedInto: rest.mergedInto,
       watcherIds: watchers.map((w) => w.userId),
+      survey:
+        survey?.rating && survey.respondedAt
+          ? {
+              rating: survey.rating,
+              comment: survey.comment,
+              respondedAt: survey.respondedAt.toISOString(),
+            }
+          : null,
       links: [
         ...linksFrom.map((l) => ({
           id: l.id,
@@ -564,6 +575,30 @@ export class TicketRepository extends BaseRepository {
       }
     });
     return id;
+  }
+
+  // --- satisfaction survey (CSAT) ---
+
+  async surveyAnswered(ticketId: string): Promise<boolean> {
+    const row = await this.db.survey.findUnique({
+      where: { ticketId },
+      select: { respondedAt: true },
+    });
+    return Boolean(row?.respondedAt);
+  }
+
+  /** Store the requester's answer (the row may exist already from the resolved email, M10). */
+  async answerSurvey(
+    ticketId: string,
+    requesterId: string,
+    answer: { rating: number; comment: string | null },
+    at: Date,
+  ): Promise<void> {
+    await this.db.survey.upsert({
+      where: { ticketId },
+      create: { id: this.newId(), ticketId, requesterId, ...answer, respondedAt: at },
+      update: { ...answer, respondedAt: at },
+    });
   }
 
   // --- links ---

@@ -9,7 +9,13 @@ import type { CategoryService } from './service.ts';
 
 /** Everyone who raises or works tickets picks categories. */
 const READ: RouteAccess = {
-  anyOf: ['ticket.create', 'ticket.read.team', 'ticket.read.all', 'settings.read', 'settings.servicedesk.write'],
+  anyOf: [
+    'ticket.create',
+    'ticket.read.team',
+    'ticket.read.all',
+    'settings.read',
+    'settings.servicedesk.write',
+  ],
 };
 const WRITE: RouteAccess = 'settings.servicedesk.write';
 const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['servicedesk'], ...docs });
@@ -66,7 +72,11 @@ export function registerCatalogRoutes(app: FastifyInstance, categories: Category
     },
     async (request, reply) => {
       const { id } = parseInput(idParamsSchema, request.params);
-      await categories.update(id, parseInput(categoryInputSchema, request.body), auditActor(request));
+      await categories.update(
+        id,
+        parseInput(categoryInputSchema, request.body),
+        auditActor(request),
+      );
       return reply.status(204).send();
     },
   );

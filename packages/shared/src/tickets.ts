@@ -102,6 +102,14 @@ export const ticketDetailSchema = ticketSummarySchema.extend({
   /** Files attached when the ticket was raised. */
   attachments: z.array(fileViewSchema),
   watcherIds: z.array(z.string()),
+  /** The requester's rating (CSAT), once given. */
+  survey: z
+    .object({
+      rating: z.number().int().min(1).max(5),
+      comment: z.string().nullable(),
+      respondedAt: z.iso.datetime(),
+    })
+    .nullable(),
 });
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
 
@@ -235,7 +243,12 @@ export const ticketLinkParamsSchema = z.object({ id, linkId: id });
 export const ticketBulkSchema = z.object({
   ids: z.array(id).min(1).max(100),
   action: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('assign'), teamId: optionalId, assigneeId: optionalId }),
+    z.object({
+      kind: z.literal('assign'),
+      /** Leave out to keep each ticket's team. */
+      teamId: optionalId.optional(),
+      assigneeId: optionalId,
+    }),
     z.object({ kind: z.literal('status'), ...ticketStatusChangeSchema.shape }),
     z.object({
       kind: z.literal('priority'),
@@ -284,3 +297,25 @@ export const ticketStatusSchema = ticketStatusRefSchema.extend({
   isActive: z.boolean(),
 });
 export type TicketStatus = z.infer<typeof ticketStatusSchema>;
+
+// --- requester actions (portal, FR-PRT-4) ---
+
+/** Reopen a resolved ticket: the reason becomes a public reply. */
+export const ticketReopenSchema = z.object({
+  bodyHtml: html.min(1),
+  attachmentIds: z.array(id).max(20).default([]),
+});
+export type TicketReopenInput = z.input<typeof ticketReopenSchema>;
+
+/** CSAT: 1 (very unhappy) to 5 (very happy), once per ticket. */
+export const surveyInputSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((value) => (value === '' ? null : value))
+    .nullable()
+    .default(null),
+});
+export type SurveyInput = z.input<typeof surveyInputSchema>;

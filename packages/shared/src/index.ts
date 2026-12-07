@@ -15,3 +15,4 @@ export * from './roles.ts';
 export * from './profile.ts';
 export * from './tickets.ts';
 export * from './servicedesk.ts';
+export * from './canned.ts';

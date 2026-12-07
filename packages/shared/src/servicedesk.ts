@@ -33,7 +33,9 @@ export const statusCreateSchema = statusInputSchema.extend({
 export type StatusCreateInput = z.input<typeof statusCreateSchema>;
 
 /** All status ids in the wanted order. */
-export const statusOrderSchema = z.object({ ids: z.array(z.string().min(1).max(64)).min(1).max(200) });
+export const statusOrderSchema = z.object({
+  ids: z.array(z.string().min(1).max(64)).min(1).max(200),
+});
 
 // --- categories (3 levels) ---
 

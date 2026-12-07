@@ -15,7 +15,11 @@ const cat = (id: string, parentId: string | null, name: string, isActive = true)
 });
 
 describe('categories', () => {
-  const list = [cat('a', null, 'Hardware'), cat('b', 'a', 'Laptop'), cat('c', 'b', 'Battery', false)];
+  const list = [
+    cat('a', null, 'Hardware'),
+    cat('b', 'a', 'Laptop'),
+    cat('c', 'b', 'Battery', false),
+  ];
   it('builds the path', () => {
     expect(categoryPath(list, 'c')).toBe('Hardware › Laptop › Battery');
     expect(categoryPath(list, null)).toBe('');
@@ -28,6 +32,10 @@ describe('categories', () => {
 
 describe('parseCodes', () => {
   it('normalises the list', () => {
-    expect(parseCodes('fixed, no fault found\nFIXED,,other')).toEqual(['FIXED', 'NO_FAULT_FOUND', 'OTHER']);
+    expect(parseCodes('fixed, no fault found\nFIXED,,other')).toEqual([
+      'FIXED',
+      'NO_FAULT_FOUND',
+      'OTHER',
+    ]);
   });
 });

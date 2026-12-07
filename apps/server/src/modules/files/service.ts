@@ -127,7 +127,10 @@ export class FileService {
   /** True when every id is a pending upload of `uploaderId` (so it may be attached by them). */
   async ownsPending(ids: readonly string[], uploaderId: string): Promise<boolean> {
     const unique = [...new Set(ids)];
-    const rows = await this.repo.pendingOf(unique, { entity: PENDING_ENTITY, entityId: uploaderId });
+    const rows = await this.repo.pendingOf(unique, {
+      entity: PENDING_ENTITY,
+      entityId: uploaderId,
+    });
     return rows.length === unique.length;
   }
 

@@ -62,7 +62,9 @@ export class PriorityService {
   }
 
   async priorityFor(impact: Impact, urgency: PriorityCell['urgency']): Promise<Priority> {
-    const cell = (await this.repo.cells()).find((c) => c.impact === impact && c.urgency === urgency);
+    const cell = (await this.repo.cells()).find(
+      (c) => c.impact === impact && c.urgency === urgency,
+    );
     return cell?.priority ?? FALLBACK_PRIORITY;
   }
 

@@ -67,6 +67,8 @@ export const SETTINGS = {
   ),
   /** A requester's reply on a PENDING ticket moves it back to OPEN (docs/04-workflows.md §1). */
   'tickets.reopenOnRequesterReply': defineSetting(z.boolean(), true),
+  /** Days a requester may reopen a resolved ticket (FR-TKT-6; also the auto-close delay). */
+  'tickets.reopenDays': defineSetting(z.number().int().min(0).max(90), 7),
   /** Resolving needs a resolution code and note (docs/04-workflows.md §1). */
   'tickets.resolution.required': defineSetting(z.boolean(), true),
   'tickets.resolution.codes': defineSetting(
@@ -82,7 +84,7 @@ export const SETTINGS = {
     ['FIXED', 'WORKAROUND', 'NO_FAULT_FOUND', 'USER_EDUCATION', 'DUPLICATE', 'OTHER'],
   ),
 
-  'uploads.maxSizeMb':defineSetting(z.number().int().min(1).max(500), 20),
+  'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
     z
       .array(

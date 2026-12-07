@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { RichTextEditor } from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
+import { cannedQuery, renderCanned } from '@/lib/canned';
 import { t } from '@/lib/i18n';
 import {
   commentsQuery,
@@ -215,6 +216,9 @@ function ReplyBox({
       onSent?.();
     },
   });
+  const insert = (html: string) => {
+    setBody((current) => (isEmptyHtml(current) ? html : `${current}${html}`));
+  };
   const empty = isEmptyHtml(body) && uploads.files.length === 0;
   const submit = () => {
     if (!empty && !send.isPending) send.mutate();
@@ -259,12 +263,46 @@ function ReplyBox({
         {...(desk ? { searchPeople } : {})}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <UploadButton uploads={uploads} />
+        <div className="flex flex-wrap items-center gap-2">
+          <UploadButton uploads={uploads} />
+          {desk && <CannedPicker ticketId={ticketId} onPick={insert} />}
+        </div>
         <Button type="submit" disabled={empty || send.isPending || uploads.busy}>
           {send.isPending ? t('common:conversation.sending') : t('common:conversation.send')}
         </Button>
       </div>
       {send.isError && <FormError error={send.error} />}
     </form>
+  );
+}
+
+/** Desk only: insert a canned response, placeholders filled for this ticket. */
+function CannedPicker({ ticketId, onPick }: { ticketId: string; onPick: (html: string) => void }) {
+  const canned = useQuery(cannedQuery);
+  const pick = useMutation({
+    mutationFn: (id: string) => renderCanned(id, ticketId),
+    onSuccess: onPick,
+  });
+  if (!canned.data?.length) return null;
+  return (
+    <>
+      <select
+        aria-label={t('common:canned.insert')}
+        className="h-8 max-w-56 rounded-md border bg-background px-2 text-sm"
+        value=""
+        disabled={pick.isPending}
+        onChange={(event) => {
+          if (event.target.value) pick.mutate(event.target.value);
+        }}
+      >
+        <option value="">{t('common:canned.insert')}</option>
+        {canned.data.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.title}
+          </option>
+        ))}
+      </select>
+      {pick.isError && <FormError error={pick.error} />}
+    </>
   );
 }

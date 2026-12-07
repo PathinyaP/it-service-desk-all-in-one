@@ -62,6 +62,9 @@ export const ERROR_CODES = [
   // service desk lists
   'status_required',
   'category_too_deep',
+  // portal
+  'reopen_expired',
+  'survey_done',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

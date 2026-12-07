@@ -34,3 +34,16 @@ Incidents and service requests (FR-TKT-1…7, docs/04-workflows.md §1).
   `firstRespondedAt` and moves NEW → OPEN; a requester reply moves PENDING → OPEN when
   `tickets.reopenOnRequesterReply` is on. Only the desk can @mention; mentioned users become watchers.
   Final and merged tickets take no replies.
+- `feed.ts` / `feed-routes.ts` — `GET /api/v1/tickets/live` (SSE) for the agent workspace: only ids and
+  kinds of tickets the listener may see (internal notes only to `ticket.internal.read`).
+- `POST /api/v1/tickets/bulk` runs assign / status / priority per ticket through the normal rules and
+  reports each result; assign without `teamId` keeps each ticket's team.
+- `portal-routes.ts` — requester actions on own tickets: cancel (NEW/OPEN/PENDING), accept (RESOLVED →
+  CLOSED), reopen within `tickets.reopenDays` with a reason (409 `reopen_expired`), CSAT once
+  (`PUT …/survey`, 409 `survey_done`). Requester or on-behalf-of user only.
+- `canned.ts` / `canned-routes.ts` — canned responses (`/api/v1/canned-responses`). Personal ones are
+  seen and changed by their owner only (404 for others); shared ones (everyone, or one `teamId`)
+  need `canned.manage` to create or change (403) and are seen by everyone or that team's members.
+  `POST /:id/render` fills `{{requester.firstName}}`, `{{requester.name}}`, `{{ticket.number}}`,
+  `{{ticket.title}}`, `{{agent.name}}` for a ticket the caller can read; values are HTML-escaped,
+  unknown names are left as typed. Only shared changes are audited.

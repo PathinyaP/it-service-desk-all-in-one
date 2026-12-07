@@ -7481,7 +7481,6 @@
                         },
                         "required": [
                           "kind",
-                          "teamId",
                           "assigneeId"
                         ]
                       },
@@ -8077,6 +8076,40 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "survey": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rating": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "comment": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "respondedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": [
+                            "rating",
+                            "comment",
+                            "respondedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -8112,7 +8145,8 @@
                     "mergedInto",
                     "links",
                     "attachments",
-                    "watcherIds"
+                    "watcherIds",
+                    "survey"
                   ],
                   "additionalProperties": false
                 }
@@ -9280,6 +9314,679 @@
         "responses": {
           "200": {
             "description": "Event stream"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{id}/cancel": {
+      "post": {
+        "summary": "Cancel my ticket",
+        "tags": [
+          "tickets"
+        ],
+        "description": "NEW, OPEN or PENDING → CANCELLED. Requester or \"on behalf of\" user only (403 otherwise); 409 `invalid_status_change` when the ticket is not in a state that allows it.\n\n**Access:** any of the permissions `ticket.read.own`, `ticket.read.team`, `ticket.read.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.read.own",
+            "ticket.read.team",
+            "ticket.read.all"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{id}/accept": {
+      "post": {
+        "summary": "Accept the solution",
+        "tags": [
+          "tickets"
+        ],
+        "description": "RESOLVED → CLOSED. Requester or \"on behalf of\" user only (403 otherwise); 409 `invalid_status_change` when the ticket is not in a state that allows it.\n\n**Access:** any of the permissions `ticket.read.own`, `ticket.read.team`, `ticket.read.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.read.own",
+            "ticket.read.team",
+            "ticket.read.all"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{id}/reopen": {
+      "post": {
+        "summary": "Reopen my ticket",
+        "tags": [
+          "tickets"
+        ],
+        "description": "RESOLVED → OPEN within `tickets.reopenDays` (409 `reopen_expired` after). The reason is added as a public reply. Requester or \"on behalf of\" user only (403 otherwise); 409 `invalid_status_change` when the ticket is not in a state that allows it.\n\n**Access:** any of the permissions `ticket.read.own`, `ticket.read.team`, `ticket.read.all`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bodyHtml": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200000
+                  },
+                  "attachmentIds": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "bodyHtml"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.read.own",
+            "ticket.read.team",
+            "ticket.read.all"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{id}/survey": {
+      "put": {
+        "summary": "Rate my ticket (CSAT)",
+        "tags": [
+          "tickets"
+        ],
+        "description": "1–5 and an optional comment, once (409 `survey_done`). Resolved or closed tickets. Requester or \"on behalf of\" user only (403 otherwise); 409 `invalid_status_change` when the ticket is not in a state that allows it.\n\n**Access:** any of the permissions `ticket.read.own`, `ticket.read.team`, `ticket.read.all`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "rating"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.read.own",
+            "ticket.read.team",
+            "ticket.read.all"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/canned-responses": {
+      "get": {
+        "summary": "Canned responses I can use",
+        "tags": [
+          "tickets"
+        ],
+        "description": "My personal ones and the shared ones for everyone or my teams, by title.\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`, `canned.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "search",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.update.team",
+            "ticket.update.all",
+            "canned.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "bodyHtml": {
+                        "type": "string"
+                      },
+                      "isShared": {
+                        "type": "boolean"
+                      },
+                      "teamId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "teamName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "canEdit": {
+                        "type": "boolean"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "bodyHtml",
+                      "isShared",
+                      "teamId",
+                      "teamName",
+                      "canEdit",
+                      "updatedAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a canned response",
+        "tags": [
+          "tickets"
+        ],
+        "description": "`isShared` (for everyone, or one `teamId`) needs `canned.manage` (403); personal ones belong to their owner. The body is sanitised; placeholders: `{{requester.firstName}}`, `{{requester.name}}`, `{{ticket.number}}`, `{{ticket.title}}`, `{{agent.name}}`.\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`, `canned.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "bodyHtml": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  },
+                  "isShared": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "teamId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "bodyHtml"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.update.team",
+            "ticket.update.all",
+            "canned.manage"
+          ]
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/canned-responses/{id}": {
+      "put": {
+        "summary": "Change a canned response",
+        "tags": [
+          "tickets"
+        ],
+        "description": "`isShared` (for everyone, or one `teamId`) needs `canned.manage` (403); personal ones belong to their owner. The body is sanitised; placeholders: `{{requester.firstName}}`, `{{requester.name}}`, `{{ticket.number}}`, `{{ticket.title}}`, `{{agent.name}}`.\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`, `canned.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "bodyHtml": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  },
+                  "isShared": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "teamId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "bodyHtml"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.update.team",
+            "ticket.update.all",
+            "canned.manage"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a canned response",
+        "tags": [
+          "tickets"
+        ],
+        "description": "**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`, `canned.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.update.team",
+            "ticket.update.all",
+            "canned.manage"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/canned-responses/{id}/render": {
+      "post": {
+        "summary": "Fill a canned response for a ticket",
+        "tags": [
+          "tickets"
+        ],
+        "description": "Placeholders replaced (values HTML-escaped) for a ticket you can read.\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`, `canned.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticketId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "ticketId"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.update.team",
+            "ticket.update.all",
+            "canned.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Body to insert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "html": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "html"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "default": {
             "description": "Error (RFC 9457 problem+json)",
