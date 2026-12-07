@@ -42,7 +42,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 - [x] Profile page (language, time zone, notification preferences, MFA).
 
 ## M5 — Tickets (4–5 days)
-- [ ] Ticket service: create/update/assign/status/merge/link/convert; history events; counters per type/year.
+- [x] Ticket service: create/update/assign/status/merge/link/convert; history events; counters per type/year. _(API only; UI comes with the agent workspace and portal tasks. Converting keeps the ticket number. CLOSED/CANCELLED are final. Rich text sanitised with `sanitize-html`.)_
   - Docs: [01 §3.1](01-requirements-v1.md#31-tickets-incident--service-request--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [03 §3](03-data-model.md#3-value-lists-stored-as-strings-defined-in-packagessharedsrcconstantsts) · [03 §4](03-data-model.md#4-draft-prisma-models-core-subset-provider-neutral) · [04 §1](04-workflows.md#1-ticket-lifecycle)
 - [ ] Statuses, categories, priority matrix admin.
   - Docs: [03 §3](03-data-model.md#3-value-lists-stored-as-strings-defined-in-packagessharedsrcconstantsts) · [04 §1](04-workflows.md#1-ticket-lifecycle) · [01 §3.10](01-requirements-v1.md#310-administration--settings--m)

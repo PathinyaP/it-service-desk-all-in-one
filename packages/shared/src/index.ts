@@ -13,3 +13,4 @@ export * from './org.ts';
 export * from './users.ts';
 export * from './roles.ts';
 export * from './profile.ts';
+export * from './tickets.ts';

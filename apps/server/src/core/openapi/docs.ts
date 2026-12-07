@@ -40,6 +40,7 @@ export const API_TAGS = {
   users: 'Users: directory, admin, CSV import',
   roles: 'Roles and permissions (admin)',
   org: 'Departments, locations and teams',
+  tickets: 'Tickets: create, work, assign, status, merge and link',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

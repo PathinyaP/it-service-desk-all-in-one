@@ -51,6 +51,14 @@ export const ERROR_CODES = [
   'csv_invalid',
   'unknown_reference',
   'locale_unavailable',
+  // tickets
+  'invalid_status_change',
+  'resolution_required',
+  'ticket_merged',
+  'invalid_merge',
+  'link_exists',
+  'invalid_parent',
+  'invalid_assignee',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

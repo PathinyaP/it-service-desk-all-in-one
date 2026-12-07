@@ -31,6 +31,7 @@ export function defineSetting<S extends z.ZodType>(
 
 const shortText = (max = 200) => z.string().trim().max(max);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a #RRGGBB colour');
+const ticketPrefix = z.string().regex(/^[A-Z][A-Z0-9]{0,9}$/, 'Use 1-10 capital letters or digits');
 
 /**
  * V1 settings. Security defaults are the "Standard" profile in docs/06-security.md §1; the
@@ -54,7 +55,32 @@ export const SETTINGS = {
     'admin',
   ]),
 
-  'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
+  /** Ticket number = `<prefix>-<year>-<5 digits>`, counted per type and year (FR-TKT-2). */
+  'tickets.numberPrefixes': defineSetting(
+    z.object({
+      INCIDENT: ticketPrefix,
+      SERVICE_REQUEST: ticketPrefix,
+      PROBLEM: ticketPrefix,
+      CHANGE: ticketPrefix,
+    }),
+    { INCIDENT: 'INC', SERVICE_REQUEST: 'REQ', PROBLEM: 'PRB', CHANGE: 'CHG' },
+  ),
+  /** Resolving needs a resolution code and note (docs/04-workflows.md §1). */
+  'tickets.resolution.required': defineSetting(z.boolean(), true),
+  'tickets.resolution.codes': defineSetting(
+    z
+      .array(
+        z
+          .string()
+          .regex(/^[A-Z][A-Z0-9_]{0,49}$/)
+          .max(50),
+      )
+      .min(1)
+      .max(50),
+    ['FIXED', 'WORKAROUND', 'NO_FAULT_FOUND', 'USER_EDUCATION', 'DUPLICATE', 'OTHER'],
+  ),
+
+  'uploads.maxSizeMb':defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
     z
       .array(
@@ -114,6 +140,7 @@ const AREA_WRITE_PERMISSION: Readonly<Record<string, Permission>> = {
   branding: 'settings.write',
   security: 'settings.security.write',
   uploads: 'settings.security.write',
+  tickets: 'settings.servicedesk.write',
 };
 
 export function settingWritePermission(key: string): Permission {

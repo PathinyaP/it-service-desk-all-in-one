@@ -1,0 +1,570 @@
+import {
+  BaseRepository,
+  CounterRepository,
+  notDeleted,
+  type Database,
+  type DbTx,
+} from '@itdesk/db';
+import type {
+  Impact,
+  Priority,
+  StatusCategory,
+  TicketDetail,
+  TicketEvent,
+  TicketEventKind,
+  TicketStatus,
+  TicketSummary,
+  TicketType,
+  Urgency,
+} from '@itdesk/shared';
+
+/** The columns the service needs to check access and rules. */
+export interface TicketRow {
+  id: string;
+  number: string;
+  type: TicketType;
+  title: string;
+  statusId: string;
+  statusCategory: StatusCategory;
+  impact: Impact;
+  urgency: Urgency;
+  priority: Priority;
+  priorityOverrideReason: string | null;
+  requesterId: string;
+  onBehalfOfId: string | null;
+  assigneeId: string | null;
+  teamId: string | null;
+  categoryId: string | null;
+  serviceId: string | null;
+  locationId: string | null;
+  isMajorIncident: boolean;
+  parentId: string | null;
+  mergedIntoId: string | null;
+}
+
+/** One history row to write (`TicketEvent`). */
+export interface EventData {
+  kind: TicketEventKind;
+  field?: string;
+  oldValue?: string | null;
+  newValue?: string | null;
+}
+
+export interface NewTicket {
+  type: TicketType;
+  title: string;
+  descriptionHtml: string;
+  statusId: string;
+  statusCategory: StatusCategory;
+  impact: Impact;
+  urgency: Urgency;
+  priority: Priority;
+  source: string;
+  requesterId: string;
+  onBehalfOfId: string | null;
+  assigneeId: string | null;
+  teamId: string | null;
+  categoryId: string | null;
+  serviceId: string | null;
+  locationId: string | null;
+}
+
+/** Column changes; `undefined` keeps a column. */
+export type TicketChanges = Partial<{
+  type: TicketType;
+  title: string;
+  descriptionHtml: string;
+  statusId: string;
+  statusCategory: StatusCategory;
+  impact: Impact;
+  urgency: Urgency;
+  priority: Priority;
+  priorityOverrideReason: string | null;
+  onBehalfOfId: string | null;
+  assigneeId: string | null;
+  teamId: string | null;
+  categoryId: string | null;
+  serviceId: string | null;
+  locationId: string | null;
+  isMajorIncident: boolean;
+  resolvedAt: Date | null;
+  closedAt: Date | null;
+  resolutionCode: string | null;
+  resolutionNote: string | null;
+  parentId: string | null;
+  mergedIntoId: string | null;
+}>;
+
+/** Who may be listed: `all`, or rows touching these users / teams. */
+export type ListScope =
+  | { kind: 'all' }
+  | { kind: 'rows'; userId: string; teamIds: readonly string[] };
+
+export interface TicketFilter {
+  search?: string | undefined;
+  statusCategories?: readonly StatusCategory[] | undefined;
+  type?: TicketType | undefined;
+  priorities?: readonly Priority[] | undefined;
+  teamId?: string | undefined;
+  /** `null` = unassigned. */
+  assigneeId?: string | null | undefined;
+  requesterId?: string | undefined;
+  skip: number;
+  take: number;
+}
+
+const rowSelect = {
+  id: true,
+  number: true,
+  type: true,
+  title: true,
+  statusId: true,
+  statusCategory: true,
+  impact: true,
+  urgency: true,
+  priority: true,
+  priorityOverrideReason: true,
+  requesterId: true,
+  onBehalfOfId: true,
+  assigneeId: true,
+  teamId: true,
+  categoryId: true,
+  serviceId: true,
+  locationId: true,
+  isMajorIncident: true,
+  parentId: true,
+  mergedIntoId: true,
+} as const;
+
+const person = { select: { id: true, displayName: true } } as const;
+const ref = { select: { id: true, number: true, title: true } } as const;
+
+const summarySelect = {
+  id: true,
+  number: true,
+  type: true,
+  title: true,
+  priority: true,
+  teamId: true,
+  categoryId: true,
+  isMajorIncident: true,
+  createdAt: true,
+  updatedAt: true,
+  status: { select: { id: true, key: true, label: true, category: true } },
+  requester: person,
+  assignee: person,
+  team: { select: { name: true } },
+} as const;
+
+/** Tickets, statuses, history and links. Only `modules/tickets` uses it. */
+export class TicketRepository extends BaseRepository {
+  private readonly counters: CounterRepository;
+
+  constructor(database: Database) {
+    super(database);
+    this.counters = new CounterRepository(database);
+  }
+
+  // --- statuses & priority ---
+
+  async listStatuses(): Promise<TicketStatus[]> {
+    const rows = await this.db.status.findMany({ orderBy: { sortOrder: 'asc' } });
+    return rows.map((r) => ({
+      id: r.id,
+      key: r.key,
+      label: r.label,
+      category: r.category as StatusCategory,
+      sortOrder: r.sortOrder,
+      isDefault: r.isDefault,
+      isActive: r.isActive,
+    }));
+  }
+
+  async findStatus(id: string): Promise<TicketStatus | null> {
+    return (await this.listStatuses()).find((s) => s.id === id) ?? null;
+  }
+
+  /** Priority from the matrix (docs/03 §3); null when the cell is missing. */
+  async matrixPriority(impact: Impact, urgency: Urgency): Promise<Priority | null> {
+    const row = await this.db.priorityMatrix.findUnique({
+      where: { impact_urgency: { impact, urgency } },
+    });
+    return (row?.priority as Priority | undefined) ?? null;
+  }
+
+  // --- references (other modules' rows, by id only) ---
+
+  async activeUserIds(ids: readonly (string | null)[]): Promise<Set<string>> {
+    const wanted = [...new Set(ids.filter((i): i is string => i !== null))];
+    if (wanted.length === 0) return new Set();
+    const rows = await this.db.user.findMany({
+      where: { id: { in: wanted }, isActive: true, ...notDeleted },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
+  }
+
+  async activeTeamExists(id: string): Promise<boolean> {
+    return (await this.db.team.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
+  }
+
+  async isTeamMember(teamId: string, userId: string): Promise<boolean> {
+    return (await this.db.teamMember.count({ where: { teamId, userId } })) > 0;
+  }
+
+  async categoryExists(id: string): Promise<boolean> {
+    return (await this.db.category.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
+  }
+
+  async serviceExists(id: string): Promise<boolean> {
+    return (await this.db.service.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
+  }
+
+  async locationExists(id: string): Promise<boolean> {
+    return (await this.db.location.count({ where: { id, ...notDeleted } })) > 0;
+  }
+
+  // --- tickets ---
+
+  /**
+   * Insert with the next number for its type and year. The counter is taken inside the same
+   * transaction, so a failed insert does not burn a number.
+   */
+  async create(
+    data: NewTicket,
+    counterKey: string,
+    numberFor: (sequence: number) => string,
+    actorId: string,
+  ): Promise<{ id: string; number: string }> {
+    const id = this.newId();
+    return this.transaction(async (tx) => {
+      const number = numberFor(await this.counters.nextInTransaction(tx, counterKey));
+      await tx.ticket.create({ data: { id, number, ...data } });
+      await this.writeEvents(tx, id, actorId, [{ kind: 'CREATED', newValue: number }]);
+      return { id, number };
+    });
+  }
+
+  async find(id: string): Promise<TicketRow | null> {
+    const row = await this.db.ticket.findFirst({ where: { id, ...notDeleted }, select: rowSelect });
+    return row as TicketRow | null;
+  }
+
+  async findByIds(ids: readonly string[]): Promise<TicketRow[]> {
+    const rows = await this.db.ticket.findMany({
+      where: { id: { in: [...ids] }, ...notDeleted },
+      select: rowSelect,
+    });
+    return rows as TicketRow[];
+  }
+
+  /** Change columns and write their history rows together. */
+  async update(
+    id: string,
+    changes: TicketChanges,
+    actorId: string,
+    events: readonly EventData[],
+  ): Promise<void> {
+    await this.transaction(async (tx) => {
+      await tx.ticket.update({ where: { id }, data: changes });
+      await this.writeEvents(tx, id, actorId, events);
+    });
+  }
+
+  /** Close `source` as a duplicate of `target`: both get history, plus a DUPLICATE link. */
+  async merge(
+    source: TicketRow,
+    target: TicketRow,
+    changes: TicketChanges,
+    actorId: string,
+    sourceEvents: readonly EventData[],
+  ): Promise<void> {
+    await this.transaction(async (tx) => {
+      await tx.ticket.update({ where: { id: source.id }, data: changes });
+      await this.writeEvents(tx, source.id, actorId, sourceEvents);
+      await this.writeEvents(tx, target.id, actorId, [
+        { kind: 'MERGED_FROM', newValue: source.number },
+      ]);
+      const exists = await tx.ticketLink.findFirst({
+        where: { fromTicketId: source.id, toTicketId: target.id, kind: 'DUPLICATE' },
+      });
+      if (!exists) {
+        await tx.ticketLink.create({
+          data: {
+            id: this.newId(),
+            fromTicketId: source.id,
+            toTicketId: target.id,
+            kind: 'DUPLICATE',
+            createdById: actorId,
+          },
+        });
+      }
+    });
+  }
+
+  async detail(id: string): Promise<TicketDetail | null> {
+    const row = await this.db.ticket.findFirst({
+      where: { id, ...notDeleted },
+      select: {
+        ...summarySelect,
+        descriptionHtml: true,
+        impact: true,
+        urgency: true,
+        priorityOverrideReason: true,
+        source: true,
+        serviceId: true,
+        locationId: true,
+        onBehalfOfId: true,
+        firstRespondedAt: true,
+        resolvedAt: true,
+        closedAt: true,
+        resolutionCode: true,
+        resolutionNote: true,
+        parent: ref,
+        children: { where: notDeleted, orderBy: { createdAt: 'asc' }, ...ref },
+        mergedInto: ref,
+        linksFrom: { select: { id: true, kind: true, toTicket: ref } },
+        linksTo: { select: { id: true, kind: true, fromTicket: ref } },
+      },
+    });
+    if (!row) return null;
+    const onBehalfOf = row.onBehalfOfId
+      ? await this.db.user.findFirst({ where: { id: row.onBehalfOfId }, ...person })
+      : null;
+    const {
+      linksFrom,
+      linksTo,
+      firstRespondedAt,
+      resolvedAt,
+      closedAt,
+      ...rest
+    } = row;
+    return {
+      ...toSummary(rest),
+      descriptionHtml: rest.descriptionHtml,
+      impact: rest.impact as Impact,
+      urgency: rest.urgency as Urgency,
+      priorityOverrideReason: rest.priorityOverrideReason,
+      source: rest.source as TicketDetail['source'],
+      onBehalfOf,
+      serviceId: rest.serviceId,
+      locationId: rest.locationId,
+      firstRespondedAt: firstRespondedAt?.toISOString() ?? null,
+      resolvedAt: resolvedAt?.toISOString() ?? null,
+      closedAt: closedAt?.toISOString() ?? null,
+      resolutionCode: rest.resolutionCode,
+      resolutionNote: rest.resolutionNote,
+      parent: rest.parent,
+      children: rest.children,
+      mergedInto: rest.mergedInto,
+      links: [
+        ...linksFrom.map((l) => ({
+          id: l.id,
+          kind: l.kind as TicketDetail['links'][number]['kind'],
+          direction: 'out' as const,
+          ticket: l.toTicket,
+        })),
+        ...linksTo.map((l) => ({
+          id: l.id,
+          kind: l.kind as TicketDetail['links'][number]['kind'],
+          direction: 'in' as const,
+          ticket: l.fromTicket,
+        })),
+      ],
+    };
+  }
+
+  async list(
+    filter: TicketFilter,
+    scope: ListScope,
+  ): Promise<{ items: TicketSummary[]; total: number }> {
+    const and: object[] = [notDeleted];
+    if (scope.kind === 'rows') {
+      and.push({
+        OR: [
+          { requesterId: scope.userId },
+          { onBehalfOfId: scope.userId },
+          { assigneeId: scope.userId },
+          ...(scope.teamIds.length > 0 ? [{ teamId: { in: [...scope.teamIds] } }] : []),
+        ],
+      });
+    }
+    if (filter.search) and.push(this.search(['title', 'number'], filter.search));
+    if (filter.statusCategories?.length) {
+      and.push({ statusCategory: { in: [...filter.statusCategories] } });
+    }
+    if (filter.type) and.push({ type: filter.type });
+    if (filter.priorities?.length) and.push({ priority: { in: [...filter.priorities] } });
+    if (filter.teamId) and.push({ teamId: filter.teamId });
+    if (filter.assigneeId !== undefined) and.push({ assigneeId: filter.assigneeId });
+    if (filter.requesterId) and.push({ requesterId: filter.requesterId });
+    const where = { AND: and };
+    const [rows, total] = await Promise.all([
+      this.db.ticket.findMany({
+        where,
+        select: summarySelect,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: filter.skip,
+        take: filter.take,
+      }),
+      this.db.ticket.count({ where }),
+    ]);
+    return { items: rows.map(toSummary), total };
+  }
+
+  async events(ticketId: string): Promise<TicketEvent[]> {
+    const rows = await this.db.ticketEvent.findMany({
+      where: { ticketId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const actors = await this.db.user.findMany({
+      where: { id: { in: [...new Set(rows.flatMap((r) => (r.actorId ? [r.actorId] : [])))] } },
+      ...person,
+    });
+    const byId = new Map(actors.map((a) => [a.id, a]));
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind as TicketEventKind,
+      actor: r.actorId ? (byId.get(r.actorId) ?? null) : null,
+      field: r.field,
+      oldValue: r.oldValue,
+      newValue: r.newValue,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  /** Parent chain of a ticket, itself first (to refuse cycles). */
+  async ancestors(id: string): Promise<string[]> {
+    const chain: string[] = [];
+    let current: string | null = id;
+    while (current && chain.length < 100) {
+      chain.push(current);
+      const row: { parentId: string | null } | null = await this.db.ticket.findFirst({
+        where: { id: current },
+        select: { parentId: true },
+      });
+      current = row?.parentId ?? null;
+    }
+    return chain;
+  }
+
+  // --- links ---
+
+  async linkExists(fromId: string, toId: string, kind: string): Promise<boolean> {
+    const count = await this.db.ticketLink.count({
+      where: {
+        kind,
+        OR: [
+          { fromTicketId: fromId, toTicketId: toId },
+          // RELATED has no direction: the reverse pair is the same link.
+          ...(kind === 'RELATED' ? [{ fromTicketId: toId, toTicketId: fromId }] : []),
+        ],
+      },
+    });
+    return count > 0;
+  }
+
+  async createLink(
+    from: TicketRow,
+    to: TicketRow,
+    kind: string,
+    actorId: string,
+  ): Promise<string> {
+    const id = this.newId();
+    await this.transaction(async (tx) => {
+      await tx.ticketLink.create({
+        data: { id, fromTicketId: from.id, toTicketId: to.id, kind, createdById: actorId },
+      });
+      await this.writeEvents(tx, from.id, actorId, [
+        { kind: 'LINKED', field: kind, newValue: to.number },
+      ]);
+      await this.writeEvents(tx, to.id, actorId, [
+        { kind: 'LINKED', field: kind, newValue: from.number },
+      ]);
+    });
+    return id;
+  }
+
+  findLink(
+    id: string,
+  ): Promise<{ id: string; kind: string; fromTicketId: string; toTicketId: string } | null> {
+    return this.db.ticketLink.findUnique({
+      where: { id },
+      select: { id: true, kind: true, fromTicketId: true, toTicketId: true },
+    });
+  }
+
+  async deleteLink(
+    link: { id: string; kind: string },
+    from: TicketRow,
+    to: TicketRow,
+    actorId: string,
+  ): Promise<void> {
+    await this.transaction(async (tx) => {
+      await tx.ticketLink.delete({ where: { id: link.id } });
+      await this.writeEvents(tx, from.id, actorId, [
+        { kind: 'UNLINKED', field: link.kind, oldValue: to.number },
+      ]);
+      await this.writeEvents(tx, to.id, actorId, [
+        { kind: 'UNLINKED', field: link.kind, oldValue: from.number },
+      ]);
+    });
+  }
+
+  private async writeEvents(
+    tx: DbTx,
+    ticketId: string,
+    actorId: string,
+    events: readonly EventData[],
+  ): Promise<void> {
+    if (events.length === 0) return;
+    // createMany shares one createdAt per call on some providers; ids (UUIDv7) keep the order.
+    await tx.ticketEvent.createMany({
+      data: events.map((e) => ({
+        id: this.newId(),
+        ticketId,
+        actorId,
+        kind: e.kind,
+        field: e.field ?? null,
+        oldValue: e.oldValue ?? null,
+        newValue: e.newValue ?? null,
+      })),
+    });
+  }
+}
+
+interface SummaryRow {
+  id: string;
+  number: string;
+  type: string;
+  title: string;
+  priority: string;
+  teamId: string | null;
+  categoryId: string | null;
+  isMajorIncident: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  status: { id: string; key: string; label: string; category: string };
+  requester: { id: string; displayName: string };
+  assignee: { id: string; displayName: string } | null;
+  team: { name: string } | null;
+}
+
+function toSummary(row: SummaryRow): TicketSummary {
+  return {
+    id: row.id,
+    number: row.number,
+    type: row.type as TicketType,
+    title: row.title,
+    status: { ...row.status, category: row.status.category as StatusCategory },
+    priority: row.priority as Priority,
+    requester: row.requester,
+    assignee: row.assignee,
+    teamId: row.teamId,
+    teamName: row.team?.name ?? null,
+    categoryId: row.categoryId,
+    isMajorIncident: row.isMajorIncident,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}

@@ -14,6 +14,8 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       'packages/db/generated/**',
+      // Claude Code hook scripts: tooling, outside the TypeScript projects.
+      '.claude/**',
     ],
   },
   js.configs.recommended,

@@ -37,5 +37,12 @@
   "last_admin": "This is the last active administrator. Make another user an administrator first.",
   "csv_invalid": "The CSV file could not be read. Check the quotes and the header row.",
   "unknown_reference": "A selected department, location, manager, role or user does not exist.",
-  "locale_unavailable": "This language is not available."
+  "locale_unavailable": "This language is not available.",
+  "invalid_status_change": "The ticket cannot move to this status from its current status.",
+  "resolution_required": "Choose a resolution code and write a resolution note to resolve the ticket.",
+  "ticket_merged": "This ticket was merged into another ticket. Work on that ticket instead.",
+  "invalid_merge": "These tickets cannot be merged.",
+  "link_exists": "These tickets are already linked this way.",
+  "invalid_parent": "This parent ticket would create a loop or is not allowed.",
+  "invalid_assignee": "This person cannot be assigned here. Pick a member of the selected team, or a team you work in."
 }

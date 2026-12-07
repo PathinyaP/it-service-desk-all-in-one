@@ -1,0 +1,580 @@
+import type {
+  Priority,
+  StatusCategory,
+  TicketDetail,
+  TicketEvent,
+  TicketPage,
+  TicketStatus,
+  TicketType,
+  ticketAssignSchema,
+  ticketCreateSchema,
+  ticketLinkCreateSchema,
+  ticketListQuerySchema,
+  ticketPrioritySchema,
+  ticketStatusChangeSchema,
+  ticketUpdateSchema,
+} from '@itdesk/shared';
+import type { z } from 'zod';
+import type { EventBus } from '../../core/events/bus.ts';
+import {
+  AppError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  UnknownReferenceError,
+} from '../../core/errors.ts';
+import { sanitizeRichText } from '../../core/html.ts';
+import type { SettingsService } from '../../core/settings/service.ts';
+import type { Principal } from '../rbac/principal.ts';
+import './events.ts';
+import {
+  canMove,
+  formatTicketNumber,
+  isFinal,
+  lifecycleStamps,
+  ticketCounterKey,
+  yearIn,
+} from './lifecycle.ts';
+import type { EventData, TicketChanges, TicketRepository, TicketRow } from './repo.ts';
+
+type CreateInput = z.infer<typeof ticketCreateSchema>;
+type UpdateInput = z.infer<typeof ticketUpdateSchema>;
+
+/** Used only if an admin deleted a matrix cell; the seed fills all nine. */
+const FALLBACK_PRIORITY: Priority = 'P4';
+
+/**
+ * Ticket service (FR-TKT-1…7): create, change, assign, status moves, convert, merge, link.
+ * Every change writes `TicketEvent` history in the same transaction and publishes
+ * `ticket.changed`. Row access: `ticket.read.*` to see, `ticket.update.*` to work on it
+ * (404 when not visible, 403 when visible but read-only).
+ */
+export class TicketService {
+  private readonly repo: TicketRepository;
+  private readonly settings: SettingsService;
+  private readonly bus: EventBus;
+  private readonly now: () => Date;
+
+  constructor(options: {
+    repo: TicketRepository;
+    settings: SettingsService;
+    bus: EventBus;
+    now?: () => Date;
+  }) {
+    this.repo = options.repo;
+    this.settings = options.settings;
+    this.bus = options.bus;
+    this.now = options.now ?? (() => new Date());
+  }
+
+  listStatuses(): Promise<TicketStatus[]> {
+    return this.repo.listStatuses();
+  }
+
+  // --- create ---
+
+  async create(input: CreateInput, principal: Principal): Promise<{ id: string; number: string }> {
+    const me = principal.userId;
+    const agent = principal.scope('ticket.update') !== null;
+    if (
+      !agent &&
+      ((input.requesterId !== null && input.requesterId !== me) ||
+        input.teamId !== null ||
+        input.assigneeId !== null ||
+        input.source !== undefined)
+    ) {
+      // Requesters raise tickets for themselves; routing is the desk's job.
+      throw new ForbiddenError();
+    }
+    const requesterId = input.requesterId ?? me;
+    const users = await this.repo.activeUserIds([requesterId, input.onBehalfOfId]);
+    if (!users.has(requesterId)) throw new UnknownReferenceError('requesterId');
+    if (input.onBehalfOfId && !users.has(input.onBehalfOfId)) {
+      throw new UnknownReferenceError('onBehalfOfId');
+    }
+    await this.checkReferences(input);
+    if (input.teamId && !(await this.repo.activeTeamExists(input.teamId))) {
+      throw new UnknownReferenceError('teamId');
+    }
+    await this.checkAssignment(principal, input.teamId, input.assigneeId, null);
+
+    // Lifecycle: an assigned ticket starts OPEN (docs/04-workflows.md §1).
+    const status = input.assigneeId
+      ? await this.firstStatus('OPEN')
+      : await this.defaultNewStatus();
+    const createdAt = this.now();
+    const prefixes = await this.settings.get('tickets.numberPrefixes');
+    const year = yearIn(await this.settings.get('general.timeZone'), createdAt);
+    const created = await this.repo.create(
+      {
+        type: input.type,
+        title: input.title,
+        descriptionHtml: sanitizeRichText(input.descriptionHtml),
+        statusId: status.id,
+        statusCategory: status.category,
+        impact: input.impact,
+        urgency: input.urgency,
+        priority: await this.matrixPriority(input.impact, input.urgency),
+        source: input.source ?? (agent ? 'AGENT' : 'PORTAL'),
+        requesterId,
+        onBehalfOfId: input.onBehalfOfId,
+        assigneeId: input.assigneeId,
+        teamId: input.teamId,
+        categoryId: input.categoryId,
+        serviceId: input.serviceId,
+        locationId: input.locationId,
+      },
+      ticketCounterKey(input.type, year),
+      (sequence) => formatTicketNumber(prefixes[input.type], year, sequence),
+      me,
+    );
+    await this.bus.emit('ticket.created', {
+      ticketId: created.id,
+      number: created.number,
+      type: input.type,
+      actorId: me,
+      requesterId,
+      teamId: input.teamId,
+      assigneeId: input.assigneeId,
+      statusCategory: status.category,
+    });
+    return created;
+  }
+
+  // --- read ---
+
+  async list(query: z.infer<typeof ticketListQuerySchema>, principal: Principal): Promise<TicketPage> {
+    const scope = principal.scope('ticket.read');
+    if (scope === null) throw new ForbiddenError();
+    const { page, pageSize } = query;
+    const result = await this.repo.list(
+      {
+        search: query.search,
+        statusCategories: query.statusCategory,
+        type: query.type,
+        priorities: query.priority,
+        teamId: query.teamId,
+        assigneeId: query.assigneeId === 'none' ? null : query.assigneeId,
+        requesterId: query.requesterId,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      },
+      scope === 'all'
+        ? { kind: 'all' }
+        : {
+            kind: 'rows',
+            userId: principal.userId,
+            teamIds: scope === 'team' ? principal.teamIds : [],
+          },
+    );
+    return { ...result, page, pageSize };
+  }
+
+  async get(id: string, principal: Principal): Promise<TicketDetail> {
+    await this.readable(id, principal);
+    const detail = await this.repo.detail(id);
+    if (!detail) throw new NotFoundError();
+    return detail;
+  }
+
+  async history(id: string, principal: Principal): Promise<TicketEvent[]> {
+    await this.readable(id, principal);
+    return this.repo.events(id);
+  }
+
+  // --- change ---
+
+  async update(id: string, input: UpdateInput, principal: Principal): Promise<void> {
+    const row = await this.workable(id, principal);
+    await this.checkReferences(input);
+    if (input.onBehalfOfId && !(await this.repo.activeUserIds([input.onBehalfOfId])).size) {
+      throw new UnknownReferenceError('onBehalfOfId');
+    }
+    const changes: TicketChanges = {};
+    const events: EventData[] = [];
+    const set = <K extends keyof UpdateInput & keyof TicketChanges & keyof TicketRow>(
+      field: K,
+      value: TicketChanges[K] | undefined,
+    ) => {
+      if (value === undefined || value === row[field]) return;
+      Object.assign(changes, { [field]: value });
+      events.push({ kind: 'FIELD_CHANGED', field, oldValue: text(row[field]), newValue: text(value) });
+    };
+    set('title', input.title);
+    set('impact', input.impact);
+    set('urgency', input.urgency);
+    set('categoryId', input.categoryId);
+    set('serviceId', input.serviceId);
+    set('locationId', input.locationId);
+    set('onBehalfOfId', input.onBehalfOfId);
+    set('isMajorIncident', input.isMajorIncident);
+    if (input.descriptionHtml !== undefined) {
+      // History notes that the text changed; the old text is not copied (it can be long).
+      changes.descriptionHtml = sanitizeRichText(input.descriptionHtml);
+      events.push({ kind: 'FIELD_CHANGED', field: 'descriptionHtml' });
+    }
+    // Impact or urgency moved: follow the matrix unless an agent set the priority by hand.
+    if ((changes.impact || changes.urgency) && row.priorityOverrideReason === null) {
+      const priority = await this.matrixPriority(
+        changes.impact ?? row.impact,
+        changes.urgency ?? row.urgency,
+      );
+      if (priority !== row.priority) {
+        changes.priority = priority;
+        events.push({ kind: 'FIELD_CHANGED', field: 'priority', oldValue: row.priority, newValue: priority });
+      }
+    }
+    await this.apply(row, changes, principal, events);
+  }
+
+  async setPriority(
+    id: string,
+    input: z.infer<typeof ticketPrioritySchema>,
+    principal: Principal,
+  ): Promise<void> {
+    const row = await this.workable(id, principal);
+    if (input.priority === null) {
+      const priority = await this.matrixPriority(row.impact, row.urgency);
+      await this.apply(row, { priority, priorityOverrideReason: null }, principal, [
+        { kind: 'FIELD_CHANGED', field: 'priority', oldValue: row.priority, newValue: priority },
+      ]);
+      return;
+    }
+    await this.apply(
+      row,
+      { priority: input.priority, priorityOverrideReason: input.reason },
+      principal,
+      [
+        {
+          kind: 'PRIORITY_OVERRIDDEN',
+          field: 'priority',
+          oldValue: row.priority,
+          newValue: input.priority,
+        },
+        {
+          kind: 'FIELD_CHANGED',
+          field: 'priorityOverrideReason',
+          oldValue: row.priorityOverrideReason,
+          newValue: input.reason,
+        },
+      ],
+    );
+  }
+
+  async assign(
+    id: string,
+    input: z.infer<typeof ticketAssignSchema>,
+    principal: Principal,
+  ): Promise<void> {
+    const row = await this.workable(id, principal);
+    if (input.teamId && input.teamId !== row.teamId && !(await this.repo.activeTeamExists(input.teamId))) {
+      throw new UnknownReferenceError('teamId');
+    }
+    await this.checkAssignment(principal, input.teamId, input.assigneeId, row.assigneeId);
+    const changes: TicketChanges = {};
+    const events: EventData[] = [];
+    if (input.teamId !== row.teamId) {
+      changes.teamId = input.teamId;
+      events.push({ kind: 'ASSIGNED', field: 'teamId', oldValue: row.teamId, newValue: input.teamId });
+    }
+    if (input.assigneeId !== row.assigneeId) {
+      changes.assigneeId = input.assigneeId;
+      events.push({
+        kind: 'ASSIGNED',
+        field: 'assigneeId',
+        oldValue: row.assigneeId,
+        newValue: input.assigneeId,
+      });
+    }
+    // NEW → OPEN when someone takes it (docs/04-workflows.md §1).
+    if (input.assigneeId && row.statusCategory === 'NEW') {
+      const open = await this.firstStatus('OPEN');
+      Object.assign(changes, { statusId: open.id, statusCategory: open.category });
+      events.push(await this.statusEvent(row.statusId, open));
+    }
+    await this.apply(row, changes, principal, events);
+  }
+
+  async changeStatus(
+    id: string,
+    input: z.infer<typeof ticketStatusChangeSchema>,
+    principal: Principal,
+  ): Promise<void> {
+    const row = await this.workable(id, principal, { allowFinal: true });
+    const status = await this.repo.findStatus(input.statusId);
+    if (!status?.isActive) throw new UnknownReferenceError('statusId');
+    if (status.id === row.statusId) return;
+    if (!canMove(row.statusCategory, status.category)) {
+      throw new ConflictError(
+        'invalid_status_change',
+        `Cannot move from ${row.statusCategory} to ${status.category}`,
+      );
+    }
+    const changes: TicketChanges = {
+      statusId: status.id,
+      statusCategory: status.category,
+      ...lifecycleStamps(row.statusCategory, status.category, this.now()),
+    };
+    const events: EventData[] = [await this.statusEvent(row.statusId, status)];
+    if (status.category === 'RESOLVED' && row.statusCategory !== 'RESOLVED') {
+      const { resolutionCode, resolutionNote } = await this.resolution(input);
+      Object.assign(changes, { resolutionCode, resolutionNote });
+      if (resolutionCode) {
+        events.push({ kind: 'FIELD_CHANGED', field: 'resolutionCode', newValue: resolutionCode });
+      }
+    } else if (row.statusCategory === 'RESOLVED' && status.category !== 'CLOSED') {
+      // Reopened: the old resolution no longer holds (history keeps it).
+      Object.assign(changes, { resolutionCode: null, resolutionNote: null });
+    }
+    await this.apply(row, changes, principal, events, {
+      from: row.statusCategory,
+      to: status.category,
+    });
+  }
+
+  /** Incident ↔ service request (FR-TKT-5). The number stays, so links and emails still match. */
+  async convert(id: string, type: TicketType, principal: Principal): Promise<void> {
+    const row = await this.workable(id, principal);
+    if (type === row.type) return;
+    await this.apply(row, { type }, principal, [
+      { kind: 'TYPE_CHANGED', field: 'type', oldValue: row.type, newValue: type },
+    ]);
+  }
+
+  /** Close `id` as a duplicate of `targetId` (FR-TKT-5). */
+  async merge(id: string, targetId: string, principal: Principal): Promise<void> {
+    if (id === targetId) throw new ConflictError('invalid_merge', 'A ticket cannot merge into itself');
+    const source = await this.workable(id, principal);
+    const target = await this.workable(targetId, principal);
+    if (isFinal(target.statusCategory)) {
+      throw new ConflictError('invalid_merge', 'The target ticket is closed');
+    }
+    const closed = await this.firstStatus('CLOSED');
+    const events: EventData[] = [
+      { kind: 'MERGED_INTO', newValue: target.number },
+      await this.statusEvent(source.statusId, closed),
+    ];
+    await this.repo.merge(
+      source,
+      target,
+      {
+        mergedIntoId: target.id,
+        statusId: closed.id,
+        statusCategory: closed.category,
+        ...lifecycleStamps(source.statusCategory, closed.category, this.now()),
+      },
+      principal.userId,
+      events,
+    );
+    await this.bus.emit('ticket.changed', {
+      ticketId: source.id,
+      actorId: principal.userId,
+      kinds: events.map((e) => e.kind),
+      statusCategory: { from: source.statusCategory, to: closed.category },
+    });
+    await this.bus.emit('ticket.changed', {
+      ticketId: target.id,
+      actorId: principal.userId,
+      kinds: ['MERGED_FROM'],
+    });
+  }
+
+  async link(
+    id: string,
+    input: z.infer<typeof ticketLinkCreateSchema>,
+    principal: Principal,
+  ): Promise<{ id: string }> {
+    if (id === input.toTicketId) {
+      throw new ConflictError('invalid_merge', 'A ticket cannot link to itself');
+    }
+    const from = await this.workable(id, principal, { allowFinal: true });
+    const to = await this.readable(input.toTicketId, principal);
+    if (await this.repo.linkExists(from.id, to.id, input.kind)) {
+      throw new ConflictError('link_exists', 'These tickets are already linked');
+    }
+    const linkId = await this.repo.createLink(from, to, input.kind, principal.userId);
+    for (const ticketId of [from.id, to.id]) {
+      await this.bus.emit('ticket.changed', { ticketId, actorId: principal.userId, kinds: ['LINKED'] });
+    }
+    return { id: linkId };
+  }
+
+  async unlink(id: string, linkId: string, principal: Principal): Promise<void> {
+    await this.workable(id, principal, { allowFinal: true });
+    const link = await this.repo.findLink(linkId);
+    if (!link || (link.fromTicketId !== id && link.toTicketId !== id)) throw new NotFoundError();
+    const [from, to] = await Promise.all([
+      this.repo.find(link.fromTicketId),
+      this.repo.find(link.toTicketId),
+    ]);
+    if (!from || !to) throw new NotFoundError();
+    await this.repo.deleteLink(link, from, to, principal.userId);
+    for (const ticketId of [from.id, to.id]) {
+      await this.bus.emit('ticket.changed', { ticketId, actorId: principal.userId, kinds: ['UNLINKED'] });
+    }
+  }
+
+  /** Parent/child (FR-TKT-5); `null` detaches. */
+  async setParent(id: string, parentId: string | null, principal: Principal): Promise<void> {
+    const row = await this.workable(id, principal, { allowFinal: true });
+    if (parentId === row.parentId) return;
+    let parentNumber: string | null = null;
+    if (parentId) {
+      const parent = await this.readable(parentId, principal);
+      if (parent.mergedIntoId || (await this.repo.ancestors(parent.id)).includes(row.id)) {
+        throw new ConflictError('invalid_parent', 'This parent would create a loop');
+      }
+      parentNumber = parent.number;
+    }
+    const oldParent = row.parentId ? await this.repo.find(row.parentId) : null;
+    await this.apply(row, { parentId }, principal, [
+      { kind: 'PARENT_CHANGED', oldValue: oldParent?.number ?? null, newValue: parentNumber },
+    ]);
+  }
+
+  // --- helpers ---
+
+  /** The row, if the caller may see it (404 otherwise, so ids do not leak). */
+  private async readable(id: string, principal: Principal): Promise<TicketRow> {
+    const row = await this.repo.find(id);
+    if (!row) throw new NotFoundError();
+    principal.assertCanReach('ticket.read', ownership(row));
+    return row;
+  }
+
+  /** The row, if the caller may change it: visible (else 404), workable (else 403), not merged. */
+  private async workable(
+    id: string,
+    principal: Principal,
+    options: { allowFinal?: boolean } = {},
+  ): Promise<TicketRow> {
+    const row = await this.repo.find(id);
+    if (!row) throw new NotFoundError();
+    const owner = ownership(row);
+    if (!principal.canReach('ticket.read', owner) && !principal.canReach('ticket.update', owner)) {
+      throw new NotFoundError();
+    }
+    if (!principal.canReach('ticket.update', owner)) throw new ForbiddenError();
+    if (row.mergedIntoId) {
+      throw new ConflictError('ticket_merged', 'This ticket was merged into another ticket');
+    }
+    if (!options.allowFinal && isFinal(row.statusCategory)) {
+      throw new ConflictError('invalid_status_change', 'The ticket is closed');
+    }
+    return row;
+  }
+
+  /**
+   * Who may be assigned (FR-TKT-5): the assignee must be an active member of the team when one is
+   * set. Taking a ticket yourself or keeping the current assignee needs no assign permission;
+   * assigning someone else needs `ticket.assign.all`, or `ticket.assign.team` within your teams.
+   */
+  private async checkAssignment(
+    principal: Principal,
+    teamId: string | null,
+    assigneeId: string | null,
+    currentAssigneeId: string | null,
+  ): Promise<void> {
+    if (!assigneeId) return;
+    if (!(await this.repo.activeUserIds([assigneeId])).size) {
+      throw new UnknownReferenceError('assigneeId');
+    }
+    if (teamId && !(await this.repo.isTeamMember(teamId, assigneeId))) {
+      throw new AppError(400, 'invalid_assignee', 'The assignee is not a member of the team');
+    }
+    if (assigneeId === principal.userId || assigneeId === currentAssigneeId) return;
+    const scope = principal.scope('ticket.assign');
+    if (scope === 'all') return;
+    if (scope === 'team' && teamId && principal.teamIds.includes(teamId)) return;
+    throw new ForbiddenError();
+  }
+
+  private async checkReferences(input: {
+    categoryId?: string | null | undefined;
+    serviceId?: string | null | undefined;
+    locationId?: string | null | undefined;
+  }): Promise<void> {
+    if (input.categoryId && !(await this.repo.categoryExists(input.categoryId))) {
+      throw new UnknownReferenceError('categoryId');
+    }
+    if (input.serviceId && !(await this.repo.serviceExists(input.serviceId))) {
+      throw new UnknownReferenceError('serviceId');
+    }
+    if (input.locationId && !(await this.repo.locationExists(input.locationId))) {
+      throw new UnknownReferenceError('locationId');
+    }
+  }
+
+  private async resolution(
+    input: z.infer<typeof ticketStatusChangeSchema>,
+  ): Promise<{ resolutionCode: string | null; resolutionNote: string | null }> {
+    const codes = await this.settings.get('tickets.resolution.codes');
+    const required = await this.settings.get('tickets.resolution.required');
+    const code = input.resolutionCode ?? null;
+    if ((required && (!code || !input.resolutionNote)) || (code && !codes.includes(code))) {
+      throw new AppError(400, 'resolution_required', 'A valid resolution code and note are needed', {
+        codes,
+      });
+    }
+    return { resolutionCode: code, resolutionNote: input.resolutionNote ?? null };
+  }
+
+  private async defaultNewStatus(): Promise<TicketStatus> {
+    const statuses = (await this.repo.listStatuses()).filter((s) => s.isActive);
+    const status =
+      statuses.find((s) => s.isDefault && s.category === 'NEW') ??
+      statuses.find((s) => s.category === 'NEW');
+    if (!status) throw new Error('No active NEW status: run the seed');
+    return status;
+  }
+
+  private async firstStatus(category: StatusCategory): Promise<TicketStatus> {
+    const status = (await this.repo.listStatuses()).find(
+      (s) => s.isActive && s.category === category,
+    );
+    if (!status) throw new Error(`No active ${category} status: run the seed`);
+    return status;
+  }
+
+  private async statusEvent(fromId: string, to: TicketStatus): Promise<EventData> {
+    const from = await this.repo.findStatus(fromId);
+    return { kind: 'STATUS_CHANGED', field: 'status', oldValue: from?.key ?? fromId, newValue: to.key };
+  }
+
+  private async matrixPriority(
+    impact: TicketRow['impact'],
+    urgency: TicketRow['urgency'],
+  ): Promise<Priority> {
+    return (await this.repo.matrixPriority(impact, urgency)) ?? FALLBACK_PRIORITY;
+  }
+
+  private async apply(
+    row: TicketRow,
+    changes: TicketChanges,
+    principal: Principal,
+    events: readonly EventData[],
+    statusCategory?: { from: StatusCategory; to: StatusCategory },
+  ): Promise<void> {
+    if (events.length === 0) return;
+    await this.repo.update(row.id, changes, principal.userId, events);
+    await this.bus.emit('ticket.changed', {
+      ticketId: row.id,
+      actorId: principal.userId,
+      kinds: events.map((e) => e.kind),
+      ...(statusCategory ? { statusCategory } : {}),
+    });
+  }
+}
+
+/** Who a ticket belongs to, for row scopes. */
+function ownership(row: TicketRow) {
+  return {
+    userIds: [row.requesterId, row.onBehalfOfId, row.assigneeId],
+    teamIds: [row.teamId],
+  };
+}
+
+function text(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}

@@ -418,3 +418,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `AGENTS.md` Token rules; `Docs:` section links under every open task in the build plan (M5–M12).
 - `test-runner` subagent (Haiku) reports failures only; PreToolUse hook tails `pnpm test`/`vitest` output to 100 lines.
 - From here on, new CHANGELOG entries are appended at the end of this file (older entries above are newest-first).
+
+### M5 — Ticket service (2026-12-07)
+- `modules/tickets`: create (per-type/year numbers `INC-2026-00042`, org time zone), field changes, priority matrix + override with reason, assign (take / `assign.team` / `assign.all`), status moves by category, resolve with code + note, convert INC↔REQ (number kept), merge, links, parent; `TicketEvent` history; `ticket.created` / `ticket.changed` events.
+- Settings `tickets.numberPrefixes`, `tickets.resolution.required`, `tickets.resolution.codes`; 7 new error codes.
+- Rich text sanitised server-side with `sanitize-html` 2.18.2 (`core/html.ts`, ADR-001).

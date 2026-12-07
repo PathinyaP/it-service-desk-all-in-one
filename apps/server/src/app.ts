@@ -66,6 +66,9 @@ import { OrgService } from './modules/org/service.ts';
 import { registerAccessControl } from './modules/rbac/guard.ts';
 import { RbacRepository, RoleRepository } from './modules/rbac/repo.ts';
 import { registerRoleRoutes } from './modules/rbac/roles-routes.ts';
+import { TicketRepository } from './modules/tickets/repo.ts';
+import { registerTicketRoutes } from './modules/tickets/routes.ts';
+import { TicketService } from './modules/tickets/service.ts';
 import { RoleService } from './modules/rbac/roles-service.ts';
 import { UserAdminRepository } from './modules/identity/users-repo.ts';
 import { registerUserRoutes } from './modules/identity/users-routes.ts';
@@ -105,6 +108,7 @@ export interface AppServices {
   /** Started by main.ts (not in tests, which call `jobs.runOnce()`). */
   jobs: JobRunner;
   scheduler: Scheduler;
+  tickets: TicketService;
 }
 
 declare module 'fastify' {
@@ -317,8 +321,10 @@ async function registerModules(
       locales: () => i18n.available(),
     }),
   );
+  const tickets = new TicketService({ repo: new TicketRepository(database), settings, bus });
+  registerTicketRoutes(app, tickets);
   await registerApiDocsUi(app);
-  return { bus, settings, auth, audit, files, email, jobs, scheduler };
+  return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets };
 }
 
 function emailNotConfigured(log: FastifyBaseLogger): PasswordResetMailer {
