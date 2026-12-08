@@ -25,4 +25,4 @@ export {
 } from './repo/base.ts';
 export { CounterRepository } from './repo/counter.ts';
 export { pingDatabase } from './repo/health.ts';
-export { seedDefaults, type SeedResult } from './seed.ts';
+export { seedDefaults, seedHolidays, type SeedResult } from './seed.ts';

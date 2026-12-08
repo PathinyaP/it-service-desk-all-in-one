@@ -448,3 +448,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/canned-responses`: personal replies for their owner; shared ones for everyone or one team need `canned.manage`; bodies sanitised; shared changes audited.
 - `POST /canned-responses/:id/render` fills `{{requester.firstName}}`, `{{requester.name}}`, `{{ticket.number}}`, `{{ticket.title}}`, `{{agent.name}}` (HTML-escaped) for a ticket the agent can read.
 - Web: picker in the desk reply box inserts the filled reply; `/agent/canned` page (list, search, create/edit with placeholder help, share and team for managers, delete).
+
+### M6 — Business calendars and holidays (2026-12-08)
+- `modules/sla/time.ts`: `addBusinessMinutes`, `businessMinutesBetween` (Temporal; overnight, weekend, holiday, lunch break, DST table tests).
+- `/api/v1/business-calendars` (+ `/holidays`): working hours per weekday, time zone, one default; audited; error codes `calendar_default_required`, `holiday_exists`.
+- Seed: Bank of Thailand holidays 2026 and 2027 into the default calendar (this year and next, once per year). Admin page Business hours.

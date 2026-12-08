@@ -10,12 +10,13 @@ import {
 import type { Database } from './client.ts';
 import { newId } from './ids.ts';
 import { toJsonText } from './repo/base.ts';
+import { THAI_HOLIDAYS } from './thai-holidays.ts';
 
 /**
  * First-run defaults (docs/03-data-model.md §6). Idempotent: safe to run on every start/upgrade;
  * it only adds what is missing and never overwrites admin edits.
  *
- * Seeded by later milestones: Thai holidays (M6), catalogue (M7),
+ * Seeded by later milestones: catalogue (M7),
  * starter KB articles (M8), demo data (setup wizard, M3).
  */
 export interface SeedResult {
@@ -24,6 +25,7 @@ export interface SeedResult {
   languages: number;
   categories: number;
   calendars: number;
+  holidays: number;
   permissions: number;
   roles: number;
   rolePermissions: number;
@@ -84,6 +86,7 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     languages: 0,
     categories: 0,
     calendars: 0,
+    holidays: 0,
     permissions: 0,
     roles: 0,
     rolePermissions: 0,
@@ -156,9 +159,38 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     });
     result.calendars += 1;
   }
+  await seedHolidays(database, result, new Date().getUTCFullYear());
 
   await seedRbac(database, result);
   return result;
+}
+
+/**
+ * Thai holidays for this year and next (when the list has them) into the default calendar. A year
+ * that already has any holiday is left alone, so admin deletions stay deleted.
+ */
+export async function seedHolidays(
+  database: Database,
+  result: SeedResult,
+  year: number,
+): Promise<void> {
+  const db = database.client;
+  const calendar = await db.businessCalendar.findFirst({
+    where: { isDefault: true, deletedAt: null },
+  });
+  if (!calendar) return;
+  for (const y of [year, year + 1]) {
+    const list = THAI_HOLIDAYS[y];
+    if (!list) continue;
+    const range = { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) };
+    if ((await db.holiday.count({ where: { calendarId: calendar.id, date: range } })) > 0) continue;
+    for (const [date, name] of list) {
+      await db.holiday.create({
+        data: { id: newId(), calendarId: calendar.id, date: new Date(`${date}T00:00:00Z`), name },
+      });
+      result.holidays += 1;
+    }
+  }
 }
 
 /**

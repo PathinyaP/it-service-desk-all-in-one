@@ -69,6 +69,7 @@ import { registerRoleRoutes } from './modules/rbac/roles-routes.ts';
 import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
+import { CalendarRepository, CalendarService } from './modules/sla/calendars.ts';
 import { PriorityRepository, PriorityService } from './modules/sla/priority.ts';
 import { registerSlaRoutes } from './modules/sla/routes.ts';
 import { CannedRepository, CannedService } from './modules/tickets/canned.ts';
@@ -336,7 +337,8 @@ async function registerModules(
     }),
   );
   const priorities = new PriorityService({ repo: new PriorityRepository(database), audit });
-  registerSlaRoutes(app, priorities);
+  const calendars = new CalendarService({ repo: new CalendarRepository(database), audit });
+  registerSlaRoutes(app, priorities, calendars);
   const ticketRepo = new TicketRepository(database);
   const tickets = new TicketService({ repo: ticketRepo, settings, bus, priorities, files });
   registerTicketRoutes(app, tickets);

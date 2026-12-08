@@ -1,4 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
+  // Temporal ships in Node 26 (SLA business-time math, modules/sla/time.ts).
+  "compilerOptions": { "lib": ["es2023", "esnext.temporal"] },
   "include": ["src", "test", "scripts", "vitest.config.ts"]
 }

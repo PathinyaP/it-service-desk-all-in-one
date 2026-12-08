@@ -12,7 +12,7 @@ import {
   withTransaction,
   type Database,
 } from '../src/index.ts';
-import { seedDefaults } from '../src/seed.ts';
+import { seedDefaults, seedHolidays } from '../src/seed.ts';
 import { DEFAULT_ROLES, PERMISSION_KEYS } from '@itdesk/shared';
 
 let database: Database;
@@ -86,6 +86,7 @@ describe(`database (${inject('dbProvider')})`, () => {
       languages: 0,
       categories: 0,
       calendars: 0,
+      holidays: 0,
       permissions: 0,
       roles: 0,
       rolePermissions: 0,
@@ -98,6 +99,28 @@ describe(`database (${inject('dbProvider')})`, () => {
     });
     expect(p1?.priority).toBe('P1');
     expect((await db.language.findUnique({ where: { code: 'en' } }))?.isDefault).toBe(true);
+
+    // Thai holidays: a seeded year is left alone (admin deletions stay deleted); next year is added.
+    const calendar = await db.businessCalendar.findFirstOrThrow({ where: { isDefault: true } });
+    const holidays = (y: number) =>
+      db.holiday.count({
+        where: {
+          calendarId: calendar.id,
+          date: { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) },
+        },
+      });
+    await db.holiday.deleteMany({ where: { calendarId: calendar.id } });
+    const counts = { ...second, holidays: 0 };
+    await seedHolidays(database, counts, 2026);
+    expect(counts.holidays).toBe(36);
+    await db.holiday.delete({
+      where: {
+        calendarId_date: { calendarId: calendar.id, date: new Date('2026-01-01T00:00:00Z') },
+      },
+    });
+    await seedHolidays(database, counts, 2026);
+    expect(await holidays(2026)).toBe(17);
+    expect(await holidays(2027)).toBe(18);
 
     // RBAC: every permission mirrored; system roles with their defaults; admin has everything.
     expect(await db.permission.count()).toBeGreaterThanOrEqual(PERMISSION_KEYS.length);

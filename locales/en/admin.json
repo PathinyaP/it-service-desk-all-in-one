@@ -7,7 +7,8 @@
     "teams": "Teams",
     "statuses": "Ticket statuses",
     "categories": "Categories",
-    "ticketSettings": "Priorities & numbering"
+    "ticketSettings": "Priorities & numbering",
+    "calendars": "Business hours"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -390,5 +391,40 @@
     "codes": "Resolution codes",
     "codesHint": "Separate with commas. Capital letters, digits and _ (spaces become _).",
     "saved": "Saved."
+  },
+  "calendars": {
+    "title": "Business hours",
+    "intro": "Working hours, time zone and holidays. SLA targets count only working time on the calendar of the matching SLA policy. Review the holidays every year.",
+    "new": "New calendar",
+    "edit": "Edit calendar",
+    "name": "Name",
+    "timeZone": "Time zone",
+    "timeZoneHint": "IANA name, for example Asia/Bangkok or Asia/Tokyo.",
+    "hours": "Working hours",
+    "hoursHint": "Per day, for example 08:30-12:00, 13:00-17:30. Leave empty when closed.",
+    "closed": "Closed",
+    "holidays": "Holidays",
+    "holidayCount_one": "{{count}} holiday",
+    "holidayCount_other": "{{count}} holidays",
+    "default": "Default",
+    "makeDefault": "Default calendar",
+    "defaultHint": "Used by new SLA policies. To change the default, make another calendar the default.",
+    "deleteConfirm": "Delete the calendar \"{{name}}\"?",
+    "holidaysOf": "Holidays: {{name}}",
+    "holidaysHint": "Days with no working time. Newest first.",
+    "addHoliday": "Add holiday",
+    "date": "Date",
+    "holidayName": "Name",
+    "noHolidays": "No holidays yet.",
+    "removeHoliday": "Remove {{name}} ({{date}})",
+    "day": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
   }
 }

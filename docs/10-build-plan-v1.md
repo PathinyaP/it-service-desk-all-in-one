@@ -56,7 +56,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [01 §3.3](01-requirements-v1.md#33-agent-workspace--m) · [03 §2](03-data-model.md#2-tables-by-module-v1)
 
 ## M6 — SLA (2–3 days)
-- [ ] Business calendar + holidays (seed Thai holidays current year) + business-time math (pure functions, table tests).
+- [x] Business calendar + holidays (seed Thai holidays current year) + business-time math (pure functions, table tests). _(Math in `modules/sla/time.ts` uses Node's built-in `Temporal`; on DST days a period counts real elapsed time. Holidays: Bank of Thailand lists for 2026 and 2027 in `packages/db/src/thai-holidays.ts`; the seed adds this year and next to the default calendar once per year. Admin page `/admin/business-hours` (`settings.sla.write`). Picking a calendar per location waits for the policies task.)_
   - Docs: [01 §3.5](01-requirements-v1.md#35-sla--m) · [04 §4](04-workflows.md#4-sla-calculation) · [03 §6](03-data-model.md#6-seed-data-first-run)
 - [ ] Policies/targets admin; clocks on ticket events; pause/resume; warning/breach job; escalation actions; UI chips.
   - Docs: [01 §3.5](01-requirements-v1.md#35-sla--m) · [04 §4](04-workflows.md#4-sla-calculation) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [02 §6](02-architecture.md#6-background-jobs)

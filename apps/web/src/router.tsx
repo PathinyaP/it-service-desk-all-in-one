@@ -22,6 +22,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
 import { RolePage, RolesPage } from '@/pages/admin/roles';
 import { DepartmentsPage, LocationsPage, TeamsPage } from '@/pages/admin/org';
 import { CategoriesPage, StatusesPage, TicketSettingsPage } from '@/pages/admin/servicedesk';
+import { CalendarsPage } from '@/pages/admin/sla';
 import { TeamPage } from '@/pages/admin/team';
 import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
@@ -342,6 +343,7 @@ const routeTree = rootRoute.addChildren([
       adminPage('/statuses', 'settings.servicedesk.write', StatusesPage),
       adminPage('/categories', 'settings.servicedesk.write', CategoriesPage),
       adminPage('/ticket-settings', 'settings.servicedesk.write', TicketSettingsPage),
+      adminPage('/business-hours', 'settings.sla.write', CalendarsPage),
     ]),
   ]),
 ]);

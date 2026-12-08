@@ -65,6 +65,9 @@ export const ERROR_CODES = [
   // portal
   'reopen_expired',
   'survey_done',
+  // SLA
+  'calendar_default_required',
+  'holiday_exists',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

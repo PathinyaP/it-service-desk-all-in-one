@@ -42,6 +42,7 @@ export const API_TAGS = {
   org: 'Departments, locations and teams',
   tickets: 'Tickets: create, work, assign, status, merge and link',
   servicedesk: 'Service desk lists: statuses, categories, priority matrix (admin)',
+  sla: 'SLA: business calendars and holidays (admin)',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',
