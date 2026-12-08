@@ -1,6 +1,7 @@
 // IT audit: system register, roles, accounts, grants and revokes, history in the audit log.
 import { createDatabase, newId, seedDefaults, type Database } from '@itdesk/db';
 import {
+  accessImportResultSchema,
   catalogSystemSchema,
   leaverCheckSchema,
   systemAccountDetailSchema,
@@ -9,6 +10,7 @@ import {
   systemSummarySchema,
   ticketAccessGrantSchema,
 } from '@itdesk/shared';
+import ExcelJS from 'exceljs';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
@@ -462,5 +464,155 @@ describe('leaver check', () => {
       },
     });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe('access import', () => {
+  let systemId: string;
+  let keptId: string;
+  let alice: Actor;
+  let gone: Actor;
+  const employeeNo = `EMP${run}`;
+  const importFile = (body: object) =>
+    send(admin, 'POST', '/api/v1/access-imports', { systemId, ...body });
+  const result = (res: { statusCode: number; body: string; json: () => unknown }) => {
+    expect(res.statusCode, res.body).toBe(200);
+    return accessImportResultSchema.parse(res.json());
+  };
+  const csv = () =>
+    [
+      'Login,E-mail,Employee No,Roles,Status,Last logon',
+      'kept,,,Viewer;Editor,enabled,2020-01-01',
+      `alice1,${alice.email.toUpperCase()},,Viewer,active,`,
+      `bob1,,${employeeNo},,disabled,never`,
+      `gone1,${gone.email},,,active,`,
+      'stranger,nobody@example.test,,,active,',
+      'held,,,,active,',
+    ].join('\n');
+
+  beforeAll(async () => {
+    systemId = created(await newSystem(`I${run}`));
+    const role = async (name: string) =>
+      created(await send(admin, 'POST', `/api/v1/systems/${systemId}/roles`, { name }));
+    const viewer = await role('Viewer');
+    const editor = await role('Editor');
+    alice = await actors.create([]);
+    const bob = await actors.create([]);
+    gone = await actors.create([]);
+    await database.client.user.update({ where: { id: bob.id }, data: { employeeId: employeeNo } });
+    await database.client.user.update({ where: { id: gone.id }, data: { isActive: false } });
+    const newAccount = async (accountName: string, userId: string, roleId: string) => {
+      const id = created(
+        await send(admin, 'POST', '/api/v1/system-accounts', {
+          systemId,
+          accountName,
+          userId,
+          lastLoginAt: '2020-01-01T00:00:00.000Z',
+        }),
+      );
+      created(await send(admin, 'POST', '/api/v1/access-grants', { accountId: id, roleId }));
+      return id;
+    };
+    keptId = await newAccount('kept', admin.id, viewer);
+    await newAccount('held', reader.id, editor);
+    await newAccount('absent', user.id, viewer);
+  });
+
+  it('plans without writing, then applies creates, updates and grants', async () => {
+    const plan = result(await importFile({ content: csv(), fileName: 'users.csv' }));
+    expect(plan).toMatchObject({ dryRun: true, applied: false, importId: null });
+    expect(plan.mapping).toEqual({
+      accountName: 'Login',
+      email: 'E-mail',
+      employeeId: 'Employee No',
+      roles: 'Roles',
+      status: 'Status',
+      lastLogin: 'Last logon',
+    });
+    expect(plan.totals).toEqual({ create: 3, update: 1, unchanged: 1, skip: 1, error: 0 });
+    expect(plan.rows.map((r) => [r.accountName, r.action, r.addRoles])).toEqual([
+      ['kept', 'update', ['Editor']],
+      ['alice1', 'create', ['Viewer']],
+      ['bob1', 'create', []],
+      ['gone1', 'create', []],
+      ['stranger', 'skip', []],
+      ['held', 'unchanged', []],
+    ]);
+    expect(plan.rows[1]?.user?.id).toBe(alice.id);
+    expect(plan.findings.map((f) => [f.kind, f.accountName, f.detail])).toEqual([
+      ['dormant', 'kept', '2020-01-01'],
+      ['orphan', 'gone1', expect.any(String)],
+      ['not_in_register', 'stranger', null],
+      ['role_not_in_file', 'held', 'Editor'],
+      ['dormant', 'held', '2020-01-01'],
+      ['not_in_file', 'absent', null],
+    ]);
+    expect((await account(keptId)).activeGrantCount).toBe(1);
+
+    const done = result(await importFile({ content: csv(), fileName: 'users.csv', dryRun: false }));
+    expect(done.applied).toBe(true);
+    expect(done.importId).toEqual(expect.any(String));
+    expect((await account(keptId)).activeGrantCount).toBe(2);
+    const list = await get(reader, `/api/v1/system-accounts?systemId=${systemId}`);
+    const accounts = z.array(systemAccountSummarySchema).parse(list.json());
+    expect(accounts.find((a) => a.accountName === 'bob1')).toMatchObject({ status: 'DISABLED' });
+    expect(accounts.map((a) => a.accountName).sort()).toEqual([
+      'absent',
+      'alice1',
+      'bob1',
+      'gone1',
+      'held',
+      'kept',
+    ]);
+    const history = (await system(systemId)).history.map((h) => h.action);
+    expect(history[0]).toBe('access.import');
+    expect(history).toContain('access.account.created');
+
+    const again = result(await importFile({ content: csv() }));
+    expect(again.totals).toEqual({ create: 0, update: 0, unchanged: 5, skip: 1, error: 0 });
+  });
+
+  it('applies nothing when a row has an issue', async () => {
+    const content = 'Account,Roles,Status\nkept,Nope,active\nnew1,,maybe\n,,';
+    const res = result(await importFile({ content, dryRun: false }));
+    expect(res).toMatchObject({ applied: false, importId: null });
+    expect(res.rows.map((r) => r.issues.map((i) => i.code))).toEqual([
+      ['role_unknown'],
+      ['status_invalid'],
+      ['account_missing'],
+    ]);
+    expect(res.totals.error).toBe(3);
+  });
+
+  it('checks the mapping, the file and the permission', async () => {
+    const content = 'Name,Mail\nkept,x@example.test';
+    expect((await importFile({ content })).json()).toMatchObject({ code: 'csv_invalid' });
+    const mapped = result(await importFile({ content, mapping: { accountName: 'Name' } }));
+    expect(mapped.rows[0]).toMatchObject({ accountName: 'kept', action: 'unchanged' });
+    const missing = await importFile({ content, mapping: { accountName: 'Name', email: 'Email' } });
+    expect(missing.json()).toMatchObject({
+      code: 'csv_invalid',
+      missingHeaders: ['Email'],
+    });
+    const broken = await importFile({ format: 'XLSX', content: 'bm90IGEgd29ya2Jvb2s=' });
+    expect(broken.statusCode).toBe(400);
+    const denied = await app.inject(
+      as(reader, { method: 'POST', url: '/api/v1/access-imports', payload: { systemId, content } }),
+    );
+    expect(denied.statusCode).toBe(403);
+  });
+
+  it('reads the first sheet of an XLSX file', async () => {
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet('Users');
+    sheet.addRow([]);
+    sheet.addRow(['Account', 'Roles', 'Last login']);
+    sheet.addRow(['kept', 'Viewer; Editor', new Date('2026-11-30T10:00:00.000Z')]);
+    const content = Buffer.from(await book.xlsx.writeBuffer()).toString('base64');
+    const res = result(await importFile({ format: 'XLSX', content }));
+    expect(res.header).toEqual(['Account', 'Roles', 'Last login']);
+    expect(res.rows).toEqual([
+      expect.objectContaining({ line: 3, accountName: 'kept', action: 'update', addRoles: [] }),
+    ]);
   });
 });

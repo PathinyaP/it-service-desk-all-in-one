@@ -1,5 +1,7 @@
 import {
   accessGrantInputSchema,
+  accessImportRequestSchema,
+  accessImportResultSchema,
   accessRevokeInputSchema,
   idParamsSchema,
   leaverCheckSchema,
@@ -347,6 +349,30 @@ function registerGrants(app: FastifyInstance, access: AccessService): void {
       );
       return reply.status(204).send();
     },
+  );
+
+  app.post(
+    '/api/v1/access-imports',
+    {
+      bodyLimit: 6 * 1024 * 1024,
+      config: {
+        access: 'audit.access.write',
+        docs: doc({
+          summary: 'Import and reconcile current access of a system',
+          description:
+            "The system's own user list as CSV text or XLSX (base64). Columns are mapped to `accountName` (required), `email`, `employeeId`, `roles`, `status`, `lastLogin`; without a mapping, common header names are used. Rows match register accounts by name; new accounts are created only for users found by email or employee ID. With `dryRun` false and no row issue, accounts are created or updated and missing roles granted (nothing is revoked). Findings: not in register, not in file, role not in file, orphan (inactive user), dormant.",
+          body: accessImportRequestSchema,
+          responses: {
+            200: { description: 'Import plan or result', schema: accessImportResultSchema },
+          },
+        }),
+      },
+    },
+    async (request) =>
+      access.importAccess(
+        parseInput(accessImportRequestSchema, request.body),
+        auditActor(request),
+      ),
   );
 
   app.get(

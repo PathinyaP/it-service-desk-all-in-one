@@ -1,21 +1,31 @@
-import type {
-  AccessGrant,
-  accessGrantInputSchema,
-  accessRevokeInputSchema,
-  LeaverCheck,
-  SystemAccountDetail,
-  systemAccountInputSchema,
-  systemAccountListQuerySchema,
-  SystemAccountSummary,
-  SystemDetail,
-  systemInputSchema,
-  systemListQuerySchema,
-  systemRoleInputSchema,
-  SystemSummary,
-  TicketAccessGrant,
+import {
+  ACCESS_IMPORT_MAX_ROWS,
+  CsvError,
+  parseCsvRecords,
+  type AccessGrant,
+  type accessGrantInputSchema,
+  type AccessImportResult,
+  type accessImportRequestSchema,
+  type accessRevokeInputSchema,
+  type LeaverCheck,
+  type SystemAccountDetail,
+  type systemAccountInputSchema,
+  type systemAccountListQuerySchema,
+  type SystemAccountSummary,
+  type SystemDetail,
+  type systemInputSchema,
+  type systemListQuerySchema,
+  type systemRoleInputSchema,
+  type SystemSummary,
+  type TicketAccessGrant,
 } from '@itdesk/shared';
 import type { z } from 'zod';
-import { ConflictError, NotFoundError, UnknownReferenceError } from '../../core/errors.ts';
+import {
+  AppError,
+  ConflictError,
+  NotFoundError,
+  UnknownReferenceError,
+} from '../../core/errors.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
 import type { AuditActor, AuditService } from '../audit/service.ts';
 import type {
@@ -26,6 +36,8 @@ import type {
   SystemRow,
   TicketGrantRow,
 } from './repo.ts';
+import { defaultMapping, planAccessImport } from './import.ts';
+import { readXlsxRecords, type SheetRecords } from './sheet.ts';
 
 type SystemInput = z.infer<typeof systemInputSchema>;
 type RoleInput = z.infer<typeof systemRoleInputSchema>;
@@ -34,6 +46,7 @@ type GrantInput = z.infer<typeof accessGrantInputSchema>;
 type RevokeInput = z.infer<typeof accessRevokeInputSchema>;
 type SystemQuery = z.infer<typeof systemListQuerySchema>;
 type AccountQuery = z.infer<typeof systemAccountListQuerySchema>;
+type ImportInput = z.infer<typeof accessImportRequestSchema>;
 
 /** Audit rows of every access change carry this entity and the system id: the system history. */
 const ENTITY = 'System';
@@ -309,6 +322,165 @@ export class AccessService {
       revokeTicketId: input.revokeTicketId,
       reason: input.reason,
     });
+  }
+
+  // --- import and reconcile (docs/11 §3.3, FR-AUD-5) ---
+
+  async importAccess(input: ImportInput, actor: AuditActor): Promise<AccessImportResult> {
+    const system = await this.system(input.systemId);
+    let file: SheetRecords;
+    try {
+      file =
+        input.format === 'XLSX'
+          ? await readXlsxRecords(input.content)
+          : parseCsvRecords(input.content);
+    } catch (error) {
+      if (error instanceof CsvError) {
+        throw new AppError(400, 'csv_invalid', error.message, { line: error.line });
+      }
+      if (input.format === 'XLSX') {
+        throw new AppError(400, 'csv_invalid', 'The XLSX file could not be read');
+      }
+      throw error;
+    }
+    const mapping = input.mapping ?? defaultMapping(file.header);
+    const missingHeaders = Object.values(mapping).filter((h) => !file.header.includes(h));
+    if (mapping.accountName === undefined || missingHeaders.length > 0) {
+      throw new AppError(400, 'csv_invalid', 'The column mapping is not valid', {
+        header: file.header,
+        missingHeaders,
+        required: ['accountName'],
+      });
+    }
+    if (file.records.length > ACCESS_IMPORT_MAX_ROWS) {
+      throw new AppError(400, 'csv_invalid', `At most ${String(ACCESS_IMPORT_MAX_ROWS)} rows`, {
+        maxRows: ACCESS_IMPORT_MAX_ROWS,
+      });
+    }
+
+    const state = await this.repo.importState(system.id);
+    const cells = (column: 'email' | 'employeeId') => {
+      const header = mapping[column];
+      if (header === undefined) return [];
+      return file.records.map((r) => (r.values[header] ?? '').trim()).filter((v) => v !== '');
+    };
+    const employeeIds = cells('employeeId');
+    const users = await this.repo.importUsers(
+      state.accounts.flatMap((a) => (a.userId ? [a.userId] : [])),
+      cells('email').map((e) => e.toLowerCase()),
+      [...new Set(employeeIds.flatMap((e) => [e, e.toLowerCase(), e.toUpperCase()]))],
+    );
+    const now = this.now();
+    const { rows, findings } = planAccessImport(
+      mapping,
+      file.records,
+      {
+        accounts: new Map(state.accounts.map((a) => [a.accountName.toLowerCase(), a])),
+        roles: new Map(state.roles.map((r) => [r.name.toLowerCase(), r])),
+        usersByEmail: new Map(users.map((u) => [u.emailNormalized, u])),
+        usersByEmployeeId: new Map(
+          users.flatMap((u) => (u.employeeId ? [[u.employeeId.toLowerCase(), u] as const] : [])),
+        ),
+        usersById: new Map(users.map((u) => [u.id, u])),
+      },
+      new Date(now.getTime() - input.dormantDays * 86_400_000),
+    );
+    const totals = { create: 0, update: 0, unchanged: 0, skip: 0, error: 0 };
+    for (const row of rows) totals[row.action] += 1;
+    const applied = !input.dryRun && totals.error === 0 && totals.create + totals.update > 0;
+    let importId: string | null = null;
+    if (applied) {
+      const creates = rows.filter((r) => r.action === 'create');
+      const updates = rows.filter((r) => r.action === 'update' && r.existing);
+      const result = await this.repo.applyImport({
+        systemId: system.id,
+        source: input.format,
+        fileName: input.fileName,
+        actorId: actor.id,
+        at: now,
+        reason: `Imported from ${input.fileName ?? 'file'}`,
+        creates: creates.map((r) => ({
+          key: r.accountName,
+          data: {
+            systemId: system.id,
+            accountName: r.accountName,
+            type: 'PERSONAL',
+            userId: r.userId,
+            ownerUserId: null,
+            status: r.status ?? 'ACTIVE',
+            lastLoginAt: r.lastLoginAt ?? null,
+            expiresAt: null,
+          },
+          roleIds: r.addRoleIds,
+        })),
+        updates: updates.map((r) => ({
+          id: r.existing?.id ?? '',
+          ...(r.status && r.status !== r.existing?.status ? { status: r.status } : {}),
+          ...(r.lastLoginAt ? { lastLoginAt: r.lastLoginAt } : {}),
+          roleIds: r.addRoleIds,
+        })),
+        stats: totals,
+        findings,
+      });
+      importId = result.importId;
+      // Same history rows as manual changes, so the system history stays complete.
+      for (const r of [...creates, ...updates]) {
+        const accountId = r.existing?.id ?? result.created.get(r.accountName) ?? '';
+        if (!r.existing) {
+          await this.record(actor, 'access.account.created', system.id, {
+            accountId,
+            accountName: r.accountName,
+            type: 'PERSONAL',
+            userId: r.userId,
+            importId,
+          });
+        } else if (r.status !== undefined && r.status !== r.existing.status) {
+          await this.record(actor, 'access.account.updated', system.id, {
+            accountId,
+            accountName: r.accountName,
+            changes: { status: [r.existing.status, r.status] },
+            importId,
+          });
+        }
+        for (const [i, roleId] of r.addRoleIds.entries()) {
+          await this.record(actor, 'access.grant.created', system.id, {
+            accountId,
+            accountName: r.accountName,
+            roleId,
+            roleName: r.addRoles[i],
+            grantedAt: now.toISOString(),
+            importId,
+          });
+        }
+      }
+    }
+    if (!input.dryRun) {
+      await this.record(actor, 'access.import', system.id, {
+        importId,
+        applied,
+        fileName: input.fileName,
+        format: input.format,
+        ...totals,
+        findings: findings.length,
+      });
+    }
+    return {
+      dryRun: input.dryRun,
+      applied,
+      importId,
+      header: file.header,
+      mapping,
+      totals,
+      rows: rows.map(({ line, accountName, action, user, addRoles, issues }) => ({
+        line,
+        accountName,
+        action,
+        user,
+        addRoles,
+        issues,
+      })),
+      findings,
+    };
   }
 
   // --- helpers ---

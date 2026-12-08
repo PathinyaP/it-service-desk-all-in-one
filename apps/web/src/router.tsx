@@ -30,7 +30,7 @@ import { TeamPage } from '@/pages/admin/team';
 import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
-import { AccountPage, SystemPage, SystemsPage } from '@/pages/agent/access';
+import { AccountPage, SystemImportPage, SystemPage, SystemsPage } from '@/pages/agent/access';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
 import { CannedPage } from '@/pages/agent/canned';
 import { KbEditorPage, KbManagePage } from '@/pages/agent/kb';
@@ -317,6 +317,11 @@ function AgentSystem(): React.JSX.Element {
   return <SystemPage key={id} id={id} />;
 }
 
+function AgentSystemImport(): React.JSX.Element {
+  const id = useParam('systemId');
+  return <SystemImportPage key={id} id={id} />;
+}
+
 function AgentAccount(): React.JSX.Element {
   const id = useParam('accountId');
   return <AccountPage key={id} id={id} />;
@@ -454,6 +459,11 @@ const routeTree = rootRoute.addChildren([
         getParentRoute: () => agentRoute,
         path: '/systems/$systemId',
         component: AgentSystem,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/systems/$systemId/import',
+        component: AgentSystemImport,
       }),
       createRoute({
         getParentRoute: () => agentRoute,

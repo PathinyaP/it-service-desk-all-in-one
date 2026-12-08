@@ -1,4 +1,4 @@
-import { BaseRepository, notDeleted, parseJsonText } from '@itdesk/db';
+import { BaseRepository, notDeleted, parseJsonText, toJsonText } from '@itdesk/db';
 import {
   formSchemaSchema,
   type SystemAccountStatus,
@@ -9,6 +9,7 @@ import {
   type SystemStatus,
 } from '@itdesk/shared';
 import { z } from 'zod';
+import type { ImportAccount, ImportUser } from './import.ts';
 
 /** What a system stores (docs/11-it-audit.md §2). */
 export interface SystemData {
@@ -432,6 +433,131 @@ export class AccessRepository extends BaseRepository {
       data: { revokedAt, revokedById, revokeTicketId },
     });
     return count === 1;
+  }
+
+  // --- import (docs/11 §3.3) ---
+
+  /** Live accounts of a system with their active role ids, and the system's live roles. */
+  async importState(systemId: string): Promise<{
+    accounts: ImportAccount[];
+    roles: { id: string; name: string }[];
+  }> {
+    const [accounts, roles] = await Promise.all([
+      this.db.systemAccount.findMany({
+        where: { systemId, ...notDeleted },
+        select: {
+          id: true,
+          accountName: true,
+          userId: true,
+          status: true,
+          lastLoginAt: true,
+          grants: { where: active, select: { roleId: true } },
+        },
+      }),
+      this.db.systemRole.findMany({
+        where: { systemId, ...notDeleted },
+        select: { id: true, name: true },
+      }),
+    ]);
+    return {
+      accounts: accounts.map(({ grants, ...a }) => ({
+        ...a,
+        status: a.status as SystemAccountStatus,
+        activeRoleIds: new Set(grants.map((g) => g.roleId)),
+      })),
+      roles,
+    };
+  }
+
+  /** Users on record (active or not) by id, lower-case email or employee ID. */
+  async importUsers(
+    ids: readonly string[],
+    emails: readonly string[],
+    employeeIds: readonly string[],
+  ): Promise<(ImportUser & { emailNormalized: string; employeeId: string | null })[]> {
+    if (ids.length + emails.length + employeeIds.length === 0) return [];
+    return this.db.user.findMany({
+      where: {
+        ...notDeleted,
+        OR: [
+          { id: { in: [...ids] } },
+          { emailNormalized: { in: [...emails] } },
+          { employeeId: { in: [...employeeIds] } },
+        ],
+      },
+      select: {
+        id: true,
+        displayName: true,
+        isActive: true,
+        emailNormalized: true,
+        employeeId: true,
+      },
+    });
+  }
+
+  /** Apply an import in one transaction; returns the new `AccessImport` id and account ids. */
+  async applyImport(input: {
+    systemId: string;
+    source: string;
+    fileName: string | null;
+    actorId: string | null;
+    at: Date;
+    reason: string;
+    creates: readonly { key: string; data: AccountData; roleIds: readonly string[] }[];
+    updates: readonly {
+      id: string;
+      status?: SystemAccountStatus;
+      lastLoginAt?: Date;
+      roleIds: readonly string[];
+    }[];
+    stats: unknown;
+    findings: unknown;
+  }): Promise<{ importId: string; created: Map<string, string> }> {
+    return this.transaction(async (tx) => {
+      const created = new Map<string, string>();
+      const grant = (accountId: string, roleId: string) =>
+        tx.accessGrant.create({
+          data: {
+            id: this.newId(),
+            accountId,
+            roleId,
+            grantedAt: input.at,
+            grantedById: input.actorId,
+            reason: input.reason,
+          },
+        });
+      for (const row of input.creates) {
+        const id = this.newId();
+        await tx.systemAccount.create({ data: { id, ...row.data } });
+        created.set(row.key, id);
+        for (const roleId of row.roleIds) await grant(id, roleId);
+      }
+      for (const row of input.updates) {
+        const data = {
+          ...(row.status ? { status: row.status } : {}),
+          ...(row.lastLoginAt ? { lastLoginAt: row.lastLoginAt } : {}),
+        };
+        if (Object.keys(data).length > 0) {
+          await tx.systemAccount.update({ where: { id: row.id }, data });
+        }
+        for (const roleId of row.roleIds) await grant(row.id, roleId);
+      }
+      const importId = this.newId();
+      await tx.accessImport.create({
+        data: {
+          id: importId,
+          systemId: input.systemId,
+          source: input.source,
+          fileName: input.fileName,
+          importedById: input.actorId,
+          importedAt: input.at,
+          stats: toJsonText(input.stats),
+          diff: toJsonText(input.findings),
+          status: 'APPLIED',
+        },
+      });
+      return { importId, created };
+    });
   }
 
   // --- lookups ---

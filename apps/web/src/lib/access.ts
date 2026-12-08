@@ -1,4 +1,5 @@
 import {
+  accessImportResultSchema,
   leaverCheckSchema,
   systemAccountDetailSchema,
   systemAccountSummarySchema,
@@ -7,6 +8,7 @@ import {
   ticketAccessGrantSchema,
   ticketPageSchema,
   type AccessGrantInput,
+  type AccessImportRequest,
   type AccessRevokeInput,
   type SystemAccountDetail,
   type SystemAccountInput,
@@ -170,4 +172,8 @@ export async function ticketIdByNumber(number: string): Promise<string | null> {
     ticketPageSchema,
   );
   return page.items.find((t) => t.number.toUpperCase() === wanted)?.id ?? null;
+}
+
+export function importAccess(request: AccessImportRequest) {
+  return apiSend('POST', '/api/v1/access-imports', request, accessImportResultSchema);
 }

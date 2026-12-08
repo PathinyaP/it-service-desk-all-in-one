@@ -766,13 +766,64 @@
       "accountUpdated": "Account changed",
       "accountDeleted": "Account deleted",
       "grantCreated": "Access granted",
-      "grantRevoked": "Access revoked"
+      "grantRevoked": "Access revoked",
+      "imported": "Accounts imported"
     },
     "leaver": {
       "title": "Leaver check",
       "clear": "No access or assets left.",
       "blocked": "Revoke this access and return these assets before resolving the ticket.",
       "warn": "This person still has access or assets."
+    },
+    "import": {
+      "title": "Import accounts",
+      "file": "CSV or XLSX file",
+      "description": "Import the list of users the system itself reports. Rows match accounts in the register by account name. A new account is added only when its person is found by email or employee ID. Missing roles are granted; nothing is removed: accounts and roles not in the file are listed as findings to review. Check the file first; nothing is saved while a row has a problem.",
+      "badFile": "This file is not CSV or XLSX, or it is too big.",
+      "mapping": "Columns",
+      "skip": "Do not import",
+      "dormantDays": "Dormant after (days without login)",
+      "check": "Check file",
+      "apply": "Import {{count}} changes",
+      "applied": "Import done.",
+      "blocked": "Fix the rows with problems and check again. Nothing was saved.",
+      "totals": "{{create}} new, {{update}} changed, {{unchanged}} unchanged, {{skip}} not in register, {{error}} with problems.",
+      "line": "Line",
+      "result": "Result",
+      "issues": "Problems",
+      "addRoles": "Roles to grant",
+      "findings": "Findings",
+      "noFindings": "No findings.",
+      "column": {
+        "accountName": "Account name",
+        "email": "Email",
+        "employeeId": "Employee ID",
+        "roles": "Roles",
+        "status": "Status",
+        "lastLogin": "Last login"
+      },
+      "action": {
+        "create": "New",
+        "update": "Change",
+        "unchanged": "Unchanged",
+        "skip": "Not in register",
+        "error": "Problem"
+      },
+      "issue": {
+        "account_missing": "Account name is missing.",
+        "account_duplicate": "The same account is on an earlier row.",
+        "role_unknown": "Unknown role (add it to the system first).",
+        "status_invalid": "Unknown status.",
+        "date_invalid": "Not a date (use YYYY-MM-DD).",
+        "too_long": "Too long."
+      },
+      "finding": {
+        "not_in_register": "In the file, not in the register, and no matching person.",
+        "not_in_file": "In the register, not in the file.",
+        "role_not_in_file": "Role granted in the register, not in the file: {{detail}}",
+        "orphan": "Active account of an inactive person: {{detail}}",
+        "dormant": "No login since {{detail}}"
+      }
     }
   },
   "approval": {

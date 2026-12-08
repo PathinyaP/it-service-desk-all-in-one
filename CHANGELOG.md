@@ -491,3 +491,7 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 ### M9b.3 — Leaver check (2026-12-08)
 - Catalogue question type `leaver` (person leaving) marks offboarding tickets; `/api/v1/tickets/:id/leaver-check` lists the person's active grants and assigned assets; agent ticket panel "Leaver check".
 - Setting `access.leaverCheck` (BLOCK default / WARN): BLOCK refuses resolving or closing while anything remains (409 `leaver_open_items`), via the new `TicketService.addCloseCheck`. No schema migration.
+
+### M9b.4 — Access import and reconciliation (2026-12-08)
+- `POST /api/v1/access-imports`: a system's user list as CSV or XLSX, column mapping (guessed when absent), dry run by default. Creates accounts for matched people, updates status and last login, grants missing roles; never revokes. Findings: not in register, not in file, role not in file, orphan, dormant.
+- Agent system page → Import accounts (check, then import). New server dependency `exceljs` 4.4.0. No schema migration (`AccessImport` already existed).

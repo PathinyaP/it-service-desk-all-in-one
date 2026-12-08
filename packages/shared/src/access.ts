@@ -274,3 +274,101 @@ export const accessRevokeInputSchema = z.object({
   reason: optText(2000),
 });
 export type AccessRevokeInput = z.input<typeof accessRevokeInputSchema>;
+
+// --- import and reconcile (docs/11 §3.3, FR-AUD-5) ---
+
+/** What a file column can be mapped to. `roles` may hold several role names (`;`, `|` or `,`). */
+export const ACCESS_IMPORT_COLUMNS = [
+  'accountName',
+  'email',
+  'employeeId',
+  'roles',
+  'status',
+  'lastLogin',
+] as const;
+export type AccessImportColumn = (typeof ACCESS_IMPORT_COLUMNS)[number];
+export const ACCESS_IMPORT_FORMATS = ['CSV', 'XLSX'] as const;
+/** CSV text, or an XLSX file as base64 (about 3 MB). */
+export const ACCESS_IMPORT_MAX_CHARS = 4_000_000;
+export const ACCESS_IMPORT_MAX_ROWS = 5000;
+
+export const accessImportRequestSchema = z.object({
+  systemId: id,
+  format: z.enum(ACCESS_IMPORT_FORMATS).default('CSV'),
+  fileName: optText(255),
+  content: z.string().min(1).max(ACCESS_IMPORT_MAX_CHARS),
+  /** Import column → header in the file. Without it, headers are matched by common names. */
+  mapping: z.partialRecord(z.enum(ACCESS_IMPORT_COLUMNS), z.string().max(200)).optional(),
+  /** Accounts without a login for this many days are reported as dormant. */
+  dormantDays: z.number().int().min(1).max(3650).default(90),
+  /** Check only; nothing is saved. */
+  dryRun: z.boolean().default(true),
+});
+export type AccessImportRequest = z.input<typeof accessImportRequestSchema>;
+
+/** create: new personal account; skip: no register account and no matching user (a finding). */
+export const ACCESS_IMPORT_ACTIONS = ['create', 'update', 'unchanged', 'skip', 'error'] as const;
+/** Why a row cannot be imported (i18n: `common:access.import.issue.<code>`). */
+export const ACCESS_IMPORT_ISSUES = [
+  'account_missing',
+  'account_duplicate',
+  'role_unknown',
+  'status_invalid',
+  'date_invalid',
+  'too_long',
+] as const;
+export type AccessImportIssue = (typeof ACCESS_IMPORT_ISSUES)[number];
+
+/** Reconciliation findings (i18n: `common:access.import.finding.<kind>`). */
+export const ACCESS_FINDING_KINDS = [
+  'not_in_register',
+  'not_in_file',
+  'role_not_in_file',
+  'orphan',
+  'dormant',
+] as const;
+export type AccessFindingKind = (typeof ACCESS_FINDING_KINDS)[number];
+
+export const accessImportRowSchema = z.object({
+  /** Line (CSV) or row (XLSX) in the file; the header is 1. */
+  line: z.number().int(),
+  accountName: z.string(),
+  action: z.enum(ACCESS_IMPORT_ACTIONS),
+  /** The register account's user, or the user matched by email / employee ID. */
+  user: personSchema.nullable(),
+  /** Roles in the file the account does not have yet (granted on apply). */
+  addRoles: z.array(z.string()),
+  issues: z.array(z.object({ code: z.enum(ACCESS_IMPORT_ISSUES), column: z.string() })),
+});
+export type AccessImportRow = z.infer<typeof accessImportRowSchema>;
+
+export const accessFindingSchema = z.object({
+  kind: z.enum(ACCESS_FINDING_KINDS),
+  accountName: z.string(),
+  /** Register account, when there is one. */
+  accountId: z.string().nullable(),
+  /** Role name (role_not_in_file), last login date (dormant) or user name (orphan). */
+  detail: z.string().nullable(),
+});
+export type AccessFinding = z.infer<typeof accessFindingSchema>;
+
+export const accessImportResultSchema = z.object({
+  dryRun: z.boolean(),
+  /** False when any row has an issue: then nothing was saved. */
+  applied: z.boolean(),
+  /** The saved import record (applied runs only). */
+  importId: z.string().nullable(),
+  /** Headers found in the file, and the mapping used. */
+  header: z.array(z.string()),
+  mapping: z.partialRecord(z.enum(ACCESS_IMPORT_COLUMNS), z.string()),
+  totals: z.object({
+    create: z.number().int(),
+    update: z.number().int(),
+    unchanged: z.number().int(),
+    skip: z.number().int(),
+    error: z.number().int(),
+  }),
+  rows: z.array(accessImportRowSchema),
+  findings: z.array(accessFindingSchema),
+});
+export type AccessImportResult = z.infer<typeof accessImportResultSchema>;

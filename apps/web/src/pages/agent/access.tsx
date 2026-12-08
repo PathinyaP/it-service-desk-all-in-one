@@ -1,4 +1,8 @@
 import type {
+  AccessFindingKind,
+  AccessImportColumn,
+  AccessImportIssue,
+  AccessImportResult,
   SYSTEM_ACCOUNT_STATUS,
   SYSTEM_ACCOUNT_TYPES,
   SYSTEM_AUTHENTICATION,
@@ -8,6 +12,8 @@ import type {
   SYSTEM_STATUS,
 } from '@itdesk/shared';
 import {
+  ACCESS_IMPORT_COLUMNS,
+  ACCESS_IMPORT_MAX_CHARS,
   SYSTEM_ROLE_RISK,
   type AccessGrant,
   type SystemAccountDetail,
@@ -19,6 +25,7 @@ import {
 } from '@itdesk/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { Upload } from 'lucide-react';
 import { useId, useState } from 'react';
 import {
   Badge,
@@ -47,6 +54,7 @@ import {
   deleteSystem,
   grantAccess,
   historySubject,
+  importAccess,
   revokeAccess,
   saveAccount,
   saveRole,
@@ -121,6 +129,7 @@ const ACTION: Record<string, () => string> = {
   'access.account.deleted': () => t('common:access.history.accountDeleted'),
   'access.grant.created': () => t('common:access.history.grantCreated'),
   'access.grant.revoked': () => t('common:access.history.grantRevoked'),
+  'access.import': () => t('common:access.history.imported'),
 };
 
 const options = <K extends string>(labels: Record<K, () => string>) =>
@@ -656,12 +665,20 @@ function AccountsSection({ system }: { system: SystemDetail }) {
         title={t('common:access.accounts')}
         actions={
           canWrite && (
-            <NewButton
-              label={t('common:access.newAccount')}
-              onClick={() => {
-                setAdding(true);
-              }}
-            />
+            <>
+              <Button variant="outline" asChild>
+                <Link to="/agent/systems/$systemId/import" params={{ systemId: system.id }}>
+                  <Upload aria-hidden="true" />
+                  {t('common:access.import.title')}
+                </Link>
+              </Button>
+              <NewButton
+                label={t('common:access.newAccount')}
+                onClick={() => {
+                  setAdding(true);
+                }}
+              />
+            </>
           )
         }
       />
@@ -1216,5 +1233,274 @@ function HistorySection({ system }: { system: SystemDetail }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+// --- import (docs/11 §3.3) ---
+
+const IMPORT_COLUMN: Record<AccessImportColumn, () => string> = {
+  accountName: () => t('common:access.import.column.accountName'),
+  email: () => t('common:access.import.column.email'),
+  employeeId: () => t('common:access.import.column.employeeId'),
+  roles: () => t('common:access.import.column.roles'),
+  status: () => t('common:access.import.column.status'),
+  lastLogin: () => t('common:access.import.column.lastLogin'),
+};
+const IMPORT_TONE = {
+  create: 'good',
+  update: 'warn',
+  unchanged: 'neutral',
+  skip: 'neutral',
+  error: 'bad',
+} as const;
+const IMPORT_ACTION: Record<AccessImportResult['rows'][number]['action'], () => string> = {
+  create: () => t('common:access.import.action.create'),
+  update: () => t('common:access.import.action.update'),
+  unchanged: () => t('common:access.import.action.unchanged'),
+  skip: () => t('common:access.import.action.skip'),
+  error: () => t('common:access.import.action.error'),
+};
+const IMPORT_ISSUE: Record<AccessImportIssue, () => string> = {
+  account_missing: () => t('common:access.import.issue.account_missing'),
+  account_duplicate: () => t('common:access.import.issue.account_duplicate'),
+  role_unknown: () => t('common:access.import.issue.role_unknown'),
+  status_invalid: () => t('common:access.import.issue.status_invalid'),
+  date_invalid: () => t('common:access.import.issue.date_invalid'),
+  too_long: () => t('common:access.import.issue.too_long'),
+};
+const FINDING: Record<AccessFindingKind, (detail: string) => string> = {
+  not_in_register: () => t('common:access.import.finding.not_in_register'),
+  not_in_file: () => t('common:access.import.finding.not_in_file'),
+  role_not_in_file: (detail) => t('common:access.import.finding.role_not_in_file', { detail }),
+  orphan: (detail) => t('common:access.import.finding.orphan', { detail }),
+  dormant: (detail) => t('common:access.import.finding.dormant', { detail }),
+};
+
+interface ImportFile {
+  format: 'CSV' | 'XLSX';
+  content: string;
+  fileName: string;
+}
+
+async function readImportFile(file: File): Promise<ImportFile | null> {
+  const fileName = file.name.slice(0, 255);
+  if (/\.xlsx$/i.test(file.name)) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    const content = btoa(binary);
+    return content.length > ACCESS_IMPORT_MAX_CHARS ? null : { format: 'XLSX', content, fileName };
+  }
+  const content = await file.text();
+  return content.length > ACCESS_IMPORT_MAX_CHARS ? null : { format: 'CSV', content, fileName };
+}
+
+export function SystemImportPage({ id }: { id: string }): React.JSX.Element {
+  const queryClient = useQueryClient();
+  const fileId = useId();
+  const system = useQuery(systemQuery(id));
+  const [file, setFile] = useState<ImportFile | null>(null);
+  const [fileError, setFileError] = useState(false);
+  const [mapping, setMapping] = useState<Partial<Record<AccessImportColumn, string>>>();
+  const [dormantDays, setDormantDays] = useState(90);
+  const run = useMutation({
+    mutationFn: (dryRun: boolean) =>
+      importAccess({ systemId: id, ...(file ?? { content: '' }), mapping, dormantDays, dryRun }),
+    onSuccess: (result) => {
+      setMapping(result.mapping);
+      if (result.applied) {
+        void queryClient.invalidateQueries({ queryKey: ['systems'] });
+        void queryClient.invalidateQueries({ queryKey: ['system-accounts'] });
+      }
+    },
+  });
+  const result = run.data;
+  const changes = result ? result.totals.create + result.totals.update : 0;
+
+  return (
+    <section className="grid gap-4 p-4">
+      <Link
+        to="/agent/systems/$systemId"
+        params={{ systemId: id }}
+        className="text-sm text-muted-foreground hover:underline"
+      >
+        {system.data ? `${system.data.code} · ${system.data.name}` : t('common:access.back')}
+      </Link>
+      <PageHeader title={t('common:access.import.title')} />
+      <p className="max-w-3xl text-muted-foreground">{t('common:access.import.description')}</p>
+
+      <div className="grid max-w-4xl gap-3 sm:grid-cols-2">
+        <div className="grid gap-2">
+          <Label htmlFor={fileId}>{t('common:access.import.file')}</Label>
+          <input
+            id={fileId}
+            type="file"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5"
+            onChange={(event) => {
+              const chosen = event.target.files?.[0];
+              run.reset();
+              setFile(null);
+              setMapping(undefined);
+              setFileError(false);
+              if (!chosen) return;
+              void readImportFile(chosen).then((read) => {
+                if (read) setFile(read);
+                else setFileError(true);
+              });
+            }}
+          />
+          {fileError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('common:access.import.badFile')}
+            </p>
+          ) : null}
+        </div>
+        <Field
+          label={t('common:access.import.dormantDays')}
+          type="number"
+          min={1}
+          max={3650}
+          value={dormantDays}
+          onChange={(e) => {
+            run.reset();
+            setDormantDays(Number(e.target.value) || 90);
+          }}
+        />
+      </div>
+
+      {result && mapping ? (
+        <fieldset className="grid max-w-4xl gap-3 sm:grid-cols-3">
+          <legend className="mb-2 font-medium">{t('common:access.import.mapping')}</legend>
+          {ACCESS_IMPORT_COLUMNS.map((column) => (
+            <SelectField
+              key={column}
+              label={IMPORT_COLUMN[column]()}
+              value={mapping[column] ?? ''}
+              options={[
+                ['', t('common:access.import.skip')],
+                ...result.header.map((h) => [h, h] as const),
+              ]}
+              onChange={(e) => {
+                run.reset();
+                const value = e.target.value;
+                setMapping((old) => {
+                  const rest = Object.fromEntries(
+                    Object.entries(old ?? {}).filter(([key]) => key !== column),
+                  );
+                  return value ? { ...rest, [column]: value } : rest;
+                });
+              }}
+            />
+          ))}
+        </fieldset>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant={result && !result.dryRun ? 'outline' : 'default'}
+          disabled={file === null || run.isPending}
+          onClick={() => {
+            run.mutate(true);
+          }}
+        >
+          {t('common:access.import.check')}
+        </Button>
+        {result?.dryRun && result.totals.error === 0 && changes > 0 ? (
+          <Button
+            disabled={run.isPending}
+            onClick={() => {
+              run.mutate(false);
+            }}
+          >
+            {t('common:access.import.apply', { count: changes })}
+          </Button>
+        ) : null}
+      </div>
+
+      <FormError error={run.error} />
+      {result ? (
+        <div className="grid gap-4">
+          <p role="status" className="font-medium">
+            {result.applied
+              ? t('common:access.import.applied')
+              : result.totals.error > 0
+                ? t('common:access.import.blocked')
+                : t('common:access.import.totals', { ...result.totals })}
+          </p>
+          <DataTable label={t('common:access.import.title')}>
+            <thead>
+              <tr>
+                <th className={th}>{t('common:access.import.line')}</th>
+                <th className={th}>{t('common:access.field.accountName')}</th>
+                <th className={th}>{t('common:access.field.user')}</th>
+                <th className={th}>{t('common:access.import.result')}</th>
+                <th className={th}>{t('common:access.import.addRoles')}</th>
+                <th className={th}>{t('common:access.import.issues')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {/* Problems first: they are what the user has to fix. */}
+              {[...result.rows]
+                .sort(
+                  (a, b) =>
+                    Number(b.action === 'error') - Number(a.action === 'error') || a.line - b.line,
+                )
+                .map((row) => (
+                  <tr key={row.line}>
+                    <td className={td}>{row.line}</td>
+                    <td className={td}>{row.accountName}</td>
+                    <td className={td}>{row.user?.displayName ?? ''}</td>
+                    <td className={td}>
+                      <Badge tone={IMPORT_TONE[row.action]}>{IMPORT_ACTION[row.action]()}</Badge>
+                    </td>
+                    <td className={td}>{row.addRoles.join(', ')}</td>
+                    <td className={td}>
+                      <ul className="grid gap-0.5">
+                        {row.issues.map((issue) => (
+                          <li key={`${issue.code}-${issue.column}`}>
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {issue.column}
+                            </span>{' '}
+                            {IMPORT_ISSUE[issue.code]()}
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </DataTable>
+
+          <h2 className="font-medium">{t('common:access.import.findings')}</h2>
+          {result.findings.length === 0 ? (
+            <p className="text-muted-foreground">{t('common:access.import.noFindings')}</p>
+          ) : (
+            <ul className="grid gap-1">
+              {result.findings.map((finding, i) => (
+                <li key={`${finding.kind}-${finding.accountName}-${String(i)}`}>
+                  {finding.accountId ? (
+                    <Link
+                      to="/agent/system-accounts/$accountId"
+                      params={{ accountId: finding.accountId }}
+                      className="font-medium hover:underline"
+                    >
+                      {finding.accountName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{finding.accountName}</span>
+                  )}{' '}
+                  <span className="text-muted-foreground">
+                    {FINDING[finding.kind](finding.detail ?? '')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </section>
   );
 }

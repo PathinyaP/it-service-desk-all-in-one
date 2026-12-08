@@ -4,7 +4,9 @@ IT audit & access governance (docs/11-it-audit.md): system register, system role
 access grants (M9b task 1).
 
 - `repo.ts` — systems, roles, accounts, grants, and the user/team/ticket lookups the checks need.
-- `service.ts` — `AccessService`: CRUD, grant and revoke, history from the audit log.
+- `service.ts` — `AccessService`: CRUD, grant and revoke, import, history from the audit log.
+- `import.ts` — pure import plan and reconciliation; `sheet.ts` — first XLSX sheet as records
+  (exceljs).
 - `routes.ts` — `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`,
   `/api/v1/system-accounts`, `/api/v1/access-grants` (+ `/:id/revoke`).
 
@@ -31,5 +33,13 @@ access grants (M9b task 1).
   active grants (accounts with that `userId`) and live assets assigned to them. With setting
   `access.leaverCheck` = BLOCK (default) `TicketService` refuses to resolve or close the ticket
   while any remain (409 `leaver_open_items`, through `addCloseCheck`); WARN only shows the list.
-- Not built yet: linked assets/services on a system; import, reports, review campaigns (later M9b
-  tasks).
+- Import (FR-AUD-5, docs/11 §3.3): `POST /api/v1/access-imports` (`audit.access.write`) takes the
+  system's own user list as CSV text or XLSX (base64), with a column mapping (guessed from header
+  names when absent) and `dryRun` (default true). Rows match accounts by name, any case; a new
+  account (PERSONAL) is created only when its user is found by email or employee ID, otherwise
+  the row is skipped and reported. Missing roles are granted; nothing is revoked or removed.
+  Findings: `not_in_register`, `not_in_file`, `role_not_in_file`, `orphan` (active account,
+  inactive user), `dormant` (no login for `dormantDays`). Nothing is written while any row has an
+  issue. An applied import writes an `AccessImport` row, the usual `access.*` history rows (with
+  `importId`) and an `access.import` row; unreadable files and bad mappings give 400 `csv_invalid`.
+- Not built yet: linked assets/services on a system; reports, review campaigns (later M9b tasks).
