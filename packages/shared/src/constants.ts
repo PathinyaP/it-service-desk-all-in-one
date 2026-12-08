@@ -39,6 +39,21 @@ export const JOB_STATUS = ['QUEUED', 'RUNNING', 'DONE', 'FAILED', 'DEAD'] as con
 
 // IT audit / access governance (docs/11-it-audit.md §2)
 export const SYSTEM_CRITICALITY = ['LOW', 'MEDIUM', 'HIGH'] as const;
+export const SYSTEM_CATEGORIES = [
+  'ERP',
+  'EMAIL',
+  'FILE_SHARE',
+  'VPN',
+  'SAAS',
+  'NETWORK_DEVICE',
+  'DATABASE',
+  'IN_HOUSE',
+  'OTHER',
+] as const;
+export const SYSTEM_HOSTING = ['ON_PREM', 'SAAS', 'CLOUD'] as const;
+export const SYSTEM_AUTHENTICATION = ['LOCAL', 'AD', 'ENTRA_SSO', 'OTHER'] as const;
+export const SYSTEM_STATUS = ['ACTIVE', 'RETIRED'] as const;
+export const SYSTEM_ROLE_RISK = ['LOW', 'MEDIUM', 'HIGH'] as const;
 export const SYSTEM_ACCOUNT_TYPES = ['PERSONAL', 'SHARED', 'SERVICE', 'VENDOR', 'TEST'] as const;
 export const SYSTEM_ACCOUNT_STATUS = ['ACTIVE', 'DISABLED', 'REMOVED'] as const;
 export const ACCESS_REVIEW_DECISIONS = ['KEEP', 'REMOVE', 'MODIFY', 'NOT_SURE'] as const;

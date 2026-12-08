@@ -53,5 +53,7 @@
   "holiday_exists": "This calendar already has a holiday on that date.",
   "ticket_not_resolved": "Only a resolved or closed ticket can become a knowledge article.",
   "asset_tag_taken": "Another asset already has this asset tag.",
-  "invalid_custom_field": "A custom field value is missing or not valid for this asset type."
+  "invalid_custom_field": "A custom field value is missing or not valid for this asset type.",
+  "grant_exists": "This account already has this role.",
+  "grant_revoked": "This access was already revoked."
 }

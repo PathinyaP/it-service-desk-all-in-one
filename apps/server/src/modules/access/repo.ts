@@ -1,0 +1,453 @@
+import { BaseRepository, notDeleted } from '@itdesk/db';
+import type {
+  SystemAccountStatus,
+  SystemAccountType,
+  SystemCategory,
+  SystemCriticality,
+  SystemRoleRisk,
+  SystemStatus,
+} from '@itdesk/shared';
+
+/** What a system stores (docs/11-it-audit.md §2). */
+export interface SystemData {
+  name: string;
+  code: string;
+  category: SystemCategory;
+  businessOwnerId: string | null;
+  technicalTeamId: string | null;
+  criticality: SystemCriticality;
+  dataClassification: string | null;
+  hosting: string | null;
+  authentication: string | null;
+  reviewFrequencyMonths: number;
+  privilegedReviewFrequencyMonths: number;
+  status: SystemStatus;
+  notes: string | null;
+}
+
+export interface SystemRow extends SystemData {
+  id: string;
+  businessOwnerName: string | null;
+  technicalTeamName: string | null;
+  roleCount: number;
+  accountCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface RoleData {
+  name: string;
+  description: string | null;
+  isPrivileged: boolean;
+  riskLevel: SystemRoleRisk;
+}
+
+export interface RoleRow extends RoleData {
+  id: string;
+  systemId: string;
+  activeGrantCount: number;
+}
+
+export interface AccountData {
+  systemId: string;
+  accountName: string;
+  type: SystemAccountType;
+  userId: string | null;
+  ownerUserId: string | null;
+  status: SystemAccountStatus;
+  lastLoginAt: Date | null;
+  expiresAt: Date | null;
+}
+
+export interface AccountRow extends AccountData {
+  id: string;
+  systemName: string;
+  userName: string | null;
+  ownerName: string | null;
+  activeGrantCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface GrantData {
+  accountId: string;
+  roleId: string;
+  grantedAt: Date;
+  grantedById: string | null;
+  requestTicketId: string | null;
+  validUntil: Date | null;
+  reason: string | null;
+}
+
+export interface GrantRow extends GrantData {
+  id: string;
+  roleName: string;
+  isPrivileged: boolean;
+  revokedAt: Date | null;
+  revokedById: string | null;
+  revokeTicketId: string | null;
+}
+
+export interface SystemFilter {
+  search?: string | undefined;
+  category?: SystemCategory | undefined;
+  criticality?: SystemCriticality | undefined;
+  status?: SystemStatus | undefined;
+}
+
+export interface AccountFilter {
+  search?: string | undefined;
+  systemId?: string | undefined;
+  userId?: string | undefined;
+  type?: SystemAccountType | undefined;
+  status?: SystemAccountStatus | undefined;
+}
+
+const active = { revokedAt: null };
+
+const systemSelect = {
+  id: true,
+  name: true,
+  code: true,
+  category: true,
+  businessOwnerId: true,
+  technicalTeamId: true,
+  criticality: true,
+  dataClassification: true,
+  hosting: true,
+  authentication: true,
+  reviewFrequencyMonths: true,
+  privilegedReviewFrequencyMonths: true,
+  status: true,
+  notes: true,
+  createdAt: true,
+  updatedAt: true,
+  _count: {
+    select: { roles: { where: notDeleted }, accounts: { where: notDeleted } },
+  },
+} as const;
+
+const accountSelect = {
+  id: true,
+  systemId: true,
+  accountName: true,
+  type: true,
+  userId: true,
+  ownerUserId: true,
+  status: true,
+  lastLoginAt: true,
+  expiresAt: true,
+  createdAt: true,
+  updatedAt: true,
+  system: { select: { name: true } },
+  _count: { select: { grants: { where: active } } },
+} as const;
+
+/** System register, system roles, accounts and access grants. */
+export class AccessRepository extends BaseRepository {
+  // --- systems ---
+
+  async listSystems(filter: SystemFilter, limit = 500): Promise<SystemRow[]> {
+    const rows = await this.db.system.findMany({
+      where: {
+        ...notDeleted,
+        ...(filter.category ? { category: filter.category } : {}),
+        ...(filter.criticality ? { criticality: filter.criticality } : {}),
+        ...(filter.status ? { status: filter.status } : {}),
+        ...(filter.search ? this.search(['name', 'code'], filter.search) : {}),
+      },
+      orderBy: { name: 'asc' },
+      take: limit,
+      select: systemSelect,
+    });
+    return this.systemsWithNames(rows);
+  }
+
+  async findSystem(id: string): Promise<SystemRow | null> {
+    const row = await this.db.system.findFirst({
+      where: { id, ...notDeleted },
+      select: systemSelect,
+    });
+    return row ? ((await this.systemsWithNames([row]))[0] ?? null) : null;
+  }
+
+  /** Code in use, deleted systems excluded (their codes carry a suffix). */
+  async codeTaken(code: string, self?: string): Promise<boolean> {
+    const found = await this.db.system.findFirst({ where: { code }, select: { id: true } });
+    return found !== null && found.id !== self;
+  }
+
+  async createSystem(data: SystemData): Promise<string> {
+    const id = this.newId();
+    await this.db.system.create({ data: { id, ...data } });
+    return id;
+  }
+
+  async updateSystem(id: string, data: SystemData): Promise<void> {
+    await this.db.system.update({ where: { id }, data });
+  }
+
+  /** Soft delete; the code gets a suffix so it can be used again (it is unique). */
+  async deleteSystem(id: string, code: string, at: Date): Promise<void> {
+    await this.db.system.update({
+      where: { id },
+      data: { deletedAt: at, code: `${code}~deleted~${id}` },
+    });
+  }
+
+  // --- roles ---
+
+  async roles(systemId: string): Promise<RoleRow[]> {
+    const rows = await this.db.systemRole.findMany({
+      where: { systemId, ...notDeleted },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        systemId: true,
+        name: true,
+        description: true,
+        isPrivileged: true,
+        riskLevel: true,
+        _count: { select: { grants: { where: active } } },
+      },
+    });
+    return rows.map(({ _count, ...r }) => ({
+      ...r,
+      riskLevel: r.riskLevel as SystemRoleRisk,
+      activeGrantCount: _count.grants,
+    }));
+  }
+
+  async findRole(id: string): Promise<RoleRow | null> {
+    const row = await this.db.systemRole.findFirst({
+      where: { id, ...notDeleted },
+      select: { systemId: true },
+    });
+    return row ? ((await this.roles(row.systemId)).find((r) => r.id === id) ?? null) : null;
+  }
+
+  async roleNameTaken(systemId: string, name: string, self?: string): Promise<boolean> {
+    const found = await this.db.systemRole.findFirst({
+      where: { systemId, name, ...notDeleted },
+      select: { id: true },
+    });
+    return found !== null && found.id !== self;
+  }
+
+  async createRole(systemId: string, data: RoleData): Promise<string> {
+    const id = this.newId();
+    await this.db.systemRole.create({ data: { id, systemId, ...data } });
+    return id;
+  }
+
+  async updateRole(id: string, data: RoleData): Promise<void> {
+    await this.db.systemRole.update({ where: { id }, data });
+  }
+
+  /** Soft delete: revoked grants keep pointing at the role. */
+  async deleteRole(id: string, at: Date): Promise<void> {
+    await this.db.systemRole.update({ where: { id }, data: { deletedAt: at } });
+  }
+
+  // --- accounts ---
+
+  async listAccounts(filter: AccountFilter, limit = 500): Promise<AccountRow[]> {
+    const rows = await this.db.systemAccount.findMany({
+      where: {
+        ...notDeleted,
+        system: notDeleted,
+        ...(filter.systemId ? { systemId: filter.systemId } : {}),
+        ...(filter.userId
+          ? { OR: [{ userId: filter.userId }, { ownerUserId: filter.userId }] }
+          : {}),
+        ...(filter.type ? { type: filter.type } : {}),
+        ...(filter.status ? { status: filter.status } : {}),
+        ...(filter.search ? this.search(['accountName'], filter.search) : {}),
+      },
+      orderBy: [{ accountName: 'asc' }],
+      take: limit,
+      select: accountSelect,
+    });
+    return this.accountsWithNames(rows);
+  }
+
+  async findAccount(id: string): Promise<AccountRow | null> {
+    const row = await this.db.systemAccount.findFirst({
+      where: { id, ...notDeleted, system: notDeleted },
+      select: accountSelect,
+    });
+    return row ? ((await this.accountsWithNames([row]))[0] ?? null) : null;
+  }
+
+  async accountNameTaken(systemId: string, accountName: string, self?: string): Promise<boolean> {
+    const found = await this.db.systemAccount.findFirst({
+      where: { systemId, accountName, ...notDeleted },
+      select: { id: true },
+    });
+    return found !== null && found.id !== self;
+  }
+
+  async createAccount(data: AccountData): Promise<string> {
+    const id = this.newId();
+    await this.db.systemAccount.create({ data: { id, ...data } });
+    return id;
+  }
+
+  async updateAccount(id: string, data: AccountData): Promise<void> {
+    await this.db.systemAccount.update({ where: { id }, data });
+  }
+
+  async deleteAccount(id: string, at: Date): Promise<void> {
+    await this.db.systemAccount.update({ where: { id }, data: { deletedAt: at } });
+  }
+
+  // --- grants (never deleted: revoke sets revokedAt) ---
+
+  async grantsOf(accountId: string): Promise<GrantRow[]> {
+    const rows = await this.db.accessGrant.findMany({
+      where: { accountId },
+      orderBy: [{ grantedAt: 'desc' }, { id: 'desc' }],
+      take: 1000,
+      include: { role: { select: { name: true, isPrivileged: true } } },
+    });
+    const list = rows.map(({ role, ...r }) => ({
+      ...r,
+      roleName: role.name,
+      isPrivileged: role.isPrivileged,
+    }));
+    return [...list.filter((g) => !g.revokedAt), ...list.filter((g) => g.revokedAt)];
+  }
+
+  async findGrant(id: string): Promise<GrantRow | null> {
+    const row = await this.db.accessGrant.findFirst({
+      where: { id },
+      include: { role: { select: { name: true, isPrivileged: true } } },
+    });
+    if (!row) return null;
+    const { role, ...rest } = row;
+    return { ...rest, roleName: role.name, isPrivileged: role.isPrivileged };
+  }
+
+  async activeGrantExists(accountId: string, roleId: string): Promise<boolean> {
+    return (await this.db.accessGrant.count({ where: { accountId, roleId, ...active } })) > 0;
+  }
+
+  async createGrant(data: GrantData): Promise<string> {
+    const id = this.newId();
+    await this.db.accessGrant.create({ data: { id, ...data } });
+    return id;
+  }
+
+  /** Only an active grant is revoked; false when it already was (a parallel revoke). */
+  async revokeGrant(
+    id: string,
+    revokedAt: Date,
+    revokedById: string | null,
+    revokeTicketId: string | null,
+  ): Promise<boolean> {
+    const { count } = await this.db.accessGrant.updateMany({
+      where: { id, ...active },
+      data: { revokedAt, revokedById, revokeTicketId },
+    });
+    return count === 1;
+  }
+
+  // --- lookups ---
+
+  async activeUserExists(id: string): Promise<boolean> {
+    return (await this.db.user.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
+  }
+
+  async teamExists(id: string): Promise<boolean> {
+    return (await this.db.team.count({ where: { id, ...notDeleted } })) > 0;
+  }
+
+  /** Ticket numbers by id (live tickets only). */
+  async ticketNumbers(ids: readonly (string | null)[]): Promise<Map<string, string>> {
+    const wanted = [...new Set(ids.flatMap((id) => (id ? [id] : [])))];
+    if (wanted.length === 0) return new Map();
+    const rows = await this.db.ticket.findMany({
+      where: { id: { in: wanted }, ...notDeleted },
+      select: { id: true, number: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.number]));
+  }
+
+  /** Display names by user id. */
+  async userNames(ids: readonly (string | null)[]): Promise<Map<string, string>> {
+    const wanted = [...new Set(ids.flatMap((id) => (id ? [id] : [])))];
+    if (wanted.length === 0) return new Map();
+    const users = await this.db.user.findMany({
+      where: { id: { in: wanted } },
+      select: { id: true, displayName: true },
+    });
+    return new Map(users.map((u) => [u.id, u.displayName]));
+  }
+
+  // --- helpers ---
+
+  private async systemsWithNames(
+    rows: readonly (Omit<
+      SystemRow,
+      | 'businessOwnerName'
+      | 'technicalTeamName'
+      | 'roleCount'
+      | 'accountCount'
+      | 'category'
+      | 'criticality'
+      | 'status'
+    > & {
+      category: string;
+      criticality: string;
+      status: string;
+      _count: { roles: number; accounts: number };
+    })[],
+  ): Promise<SystemRow[]> {
+    const teamIds = [
+      ...new Set(rows.flatMap((r) => (r.technicalTeamId ? [r.technicalTeamId] : []))),
+    ];
+    const [names, teams] = await Promise.all([
+      this.userNames(rows.map((r) => r.businessOwnerId)),
+      teamIds.length > 0
+        ? this.db.team.findMany({
+            where: { id: { in: teamIds } },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const teamNames = new Map(teams.map((t) => [t.id, t.name]));
+    return rows.map(({ _count, ...r }) => ({
+      ...r,
+      category: r.category as SystemCategory,
+      criticality: r.criticality as SystemCriticality,
+      status: r.status as SystemStatus,
+      businessOwnerName: r.businessOwnerId ? (names.get(r.businessOwnerId) ?? null) : null,
+      technicalTeamName: r.technicalTeamId ? (teamNames.get(r.technicalTeamId) ?? null) : null,
+      roleCount: _count.roles,
+      accountCount: _count.accounts,
+    }));
+  }
+
+  private async accountsWithNames(
+    rows: readonly (Omit<
+      AccountRow,
+      'systemName' | 'userName' | 'ownerName' | 'activeGrantCount' | 'type' | 'status'
+    > & {
+      type: string;
+      status: string;
+      system: { name: string };
+      _count: { grants: number };
+    })[],
+  ): Promise<AccountRow[]> {
+    const names = await this.userNames(rows.flatMap((r) => [r.userId, r.ownerUserId]));
+    return rows.map(({ system, _count, ...r }) => ({
+      ...r,
+      type: r.type as SystemAccountType,
+      status: r.status as SystemAccountStatus,
+      systemName: system.name,
+      userName: r.userId ? (names.get(r.userId) ?? null) : null,
+      ownerName: r.ownerUserId ? (names.get(r.ownerUserId) ?? null) : null,
+      activeGrantCount: _count.grants,
+    }));
+  }
+}

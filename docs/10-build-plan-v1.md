@@ -76,7 +76,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [01 §3.6](01-requirements-v1.md#36-assets-basic--m) · [03 §2](03-data-model.md#2-tables-by-module-v1)
 
 ## M9b — IT audit & access governance (3–4 days)
-- [ ] System register, system roles, accounts, access grants (CRUD + history) per [11-it-audit](11-it-audit.md).
+- [x] System register, system roles, accounts, access grants (CRUD + history) per [11-it-audit](11-it-audit.md). _(History = audit log rows with entity `System` and the system id; the system page shows the last 100. Grants are append-only: revoke sets `revokedAt`, its reason lives in the history. One active grant per account and role; PERSONAL accounts need a user, other types an owner (inactive users allowed for leavers). Request/revoke ticket is typed as a ticket number in the UI. Not built: linked assets/services on a system.)_
   - Docs: [11 §2](11-it-audit.md#2-data-model-additions) · [11 §5](11-it-audit.md#5-permissions)
 - [ ] Link grants/revokes to request and offboarding tickets; onboarding/offboarding catalogue items use the system list.
   - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)

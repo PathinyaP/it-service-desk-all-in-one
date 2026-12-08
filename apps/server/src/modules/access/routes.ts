@@ -1,0 +1,349 @@
+import {
+  accessGrantInputSchema,
+  accessRevokeInputSchema,
+  idParamsSchema,
+  systemAccountDetailSchema,
+  systemAccountInputSchema,
+  systemAccountListQuerySchema,
+  systemAccountSummarySchema,
+  systemDetailSchema,
+  systemInputSchema,
+  systemListQuerySchema,
+  systemRoleInputSchema,
+  systemSummarySchema,
+} from '@itdesk/shared';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { RouteDocs } from '../../core/openapi/docs.ts';
+import { parseInput } from '../../core/validation.ts';
+import { auditActor } from '../identity/routes.ts';
+import type { AccessService } from './service.ts';
+
+const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['access'], ...docs });
+const created = { 201: { description: 'Created', schema: z.object({ id: z.string() }) } };
+const saved = { 204: { description: 'Saved' } } as const;
+const deleted = { 204: { description: 'Deleted' } } as const;
+
+export function registerAccessRoutes(app: FastifyInstance, access: AccessService): void {
+  registerSystems(app, access);
+  registerRoles(app, access);
+  registerAccounts(app, access);
+  registerGrants(app, access);
+}
+
+function registerSystems(app: FastifyInstance, access: AccessService): void {
+  const base = '/api/v1/systems';
+  app.get(
+    base,
+    {
+      config: {
+        access: 'audit.system.read',
+        docs: doc({
+          summary: 'List systems (system register)',
+          description: '`search` matches name and code. First 500.',
+          query: systemListQuerySchema,
+          responses: { 200: { description: 'Systems', schema: z.array(systemSummarySchema) } },
+        }),
+      },
+    },
+    (request) => access.listSystems(parseInput(systemListQuerySchema, request.query)),
+  );
+
+  app.post(
+    base,
+    {
+      config: {
+        access: 'audit.system.write',
+        docs: doc({
+          summary: 'Add a system',
+          description: 'Code unique (409 `name_taken`).',
+          body: systemInputSchema,
+          responses: created,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const input = parseInput(systemInputSchema, request.body);
+      return reply.status(201).send(await access.createSystem(input, auditActor(request)));
+    },
+  );
+
+  app.get(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.system.read',
+        docs: doc({
+          summary: 'One system with its roles and change history',
+          description:
+            'History: the last 100 audit log rows about the system, its roles, accounts and grants.',
+          params: idParamsSchema,
+          responses: { 200: { description: 'System', schema: systemDetailSchema } },
+        }),
+      },
+    },
+    (request) => access.getSystem(parseInput(idParamsSchema, request.params).id),
+  );
+
+  app.put(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.system.write',
+        docs: doc({
+          summary: 'Change a system',
+          params: idParamsSchema,
+          body: systemInputSchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      await access.updateSystem(
+        id,
+        parseInput(systemInputSchema, request.body),
+        auditActor(request),
+      );
+      return reply.status(204).send();
+    },
+  );
+
+  app.delete(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.system.write',
+        docs: doc({
+          summary: 'Delete a system',
+          description: '409 `in_use` while it has accounts; set the status to RETIRED instead.',
+          params: idParamsSchema,
+          responses: deleted,
+        }),
+      },
+    },
+    async (request, reply) => {
+      await access.deleteSystem(parseInput(idParamsSchema, request.params).id, auditActor(request));
+      return reply.status(204).send();
+    },
+  );
+
+  app.post(
+    `${base}/:id/roles`,
+    {
+      config: {
+        access: 'audit.system.write',
+        docs: doc({
+          summary: 'Add a role to a system',
+          description: 'Name unique within the system (409 `name_taken`).',
+          params: idParamsSchema,
+          body: systemRoleInputSchema,
+          responses: created,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      const input = parseInput(systemRoleInputSchema, request.body);
+      return reply.status(201).send(await access.createRole(id, input, auditActor(request)));
+    },
+  );
+}
+
+function registerRoles(app: FastifyInstance, access: AccessService): void {
+  const base = '/api/v1/system-roles/:id';
+  app.put(
+    base,
+    {
+      config: {
+        access: 'audit.system.write',
+        docs: doc({
+          summary: 'Change a system role',
+          params: idParamsSchema,
+          body: systemRoleInputSchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      await access.updateRole(
+        id,
+        parseInput(systemRoleInputSchema, request.body),
+        auditActor(request),
+      );
+      return reply.status(204).send();
+    },
+  );
+
+  app.delete(
+    base,
+    {
+      config: {
+        access: 'audit.system.write',
+        docs: doc({
+          summary: 'Delete a system role',
+          description: '409 `in_use` while an account has it. Revoked grants keep their record.',
+          params: idParamsSchema,
+          responses: deleted,
+        }),
+      },
+    },
+    async (request, reply) => {
+      await access.deleteRole(parseInput(idParamsSchema, request.params).id, auditActor(request));
+      return reply.status(204).send();
+    },
+  );
+}
+
+function registerAccounts(app: FastifyInstance, access: AccessService): void {
+  const base = '/api/v1/system-accounts';
+  app.get(
+    base,
+    {
+      config: {
+        access: 'audit.access.read',
+        docs: doc({
+          summary: 'List system accounts',
+          description:
+            '`userId` matches the account user or owner. `search` matches the account name. First 500.',
+          query: systemAccountListQuerySchema,
+          responses: {
+            200: { description: 'Accounts', schema: z.array(systemAccountSummarySchema) },
+          },
+        }),
+      },
+    },
+    (request) => access.listAccounts(parseInput(systemAccountListQuerySchema, request.query)),
+  );
+
+  app.post(
+    base,
+    {
+      config: {
+        access: 'audit.access.write',
+        docs: doc({
+          summary: 'Add an account on a system',
+          description:
+            'A PERSONAL account needs `userId`; other types need `ownerUserId`. Account name unique per system (409 `name_taken`).',
+          body: systemAccountInputSchema,
+          responses: created,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const input = parseInput(systemAccountInputSchema, request.body);
+      return reply.status(201).send(await access.createAccount(input, auditActor(request)));
+    },
+  );
+
+  app.get(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.access.read',
+        docs: doc({
+          summary: 'One account with its grants (active and revoked)',
+          params: idParamsSchema,
+          responses: { 200: { description: 'Account', schema: systemAccountDetailSchema } },
+        }),
+      },
+    },
+    (request) => access.getAccount(parseInput(idParamsSchema, request.params).id),
+  );
+
+  app.put(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.access.write',
+        docs: doc({
+          summary: 'Change an account',
+          description: 'The system cannot change (400 `unknown_reference`).',
+          params: idParamsSchema,
+          body: systemAccountInputSchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      await access.updateAccount(
+        id,
+        parseInput(systemAccountInputSchema, request.body),
+        auditActor(request),
+      );
+      return reply.status(204).send();
+    },
+  );
+
+  app.delete(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.access.write',
+        docs: doc({
+          summary: 'Delete an account',
+          description:
+            '409 `in_use` while it has active grants. For a real account set the status to REMOVED instead.',
+          params: idParamsSchema,
+          responses: deleted,
+        }),
+      },
+    },
+    async (request, reply) => {
+      await access.deleteAccount(
+        parseInput(idParamsSchema, request.params).id,
+        auditActor(request),
+      );
+      return reply.status(204).send();
+    },
+  );
+}
+
+function registerGrants(app: FastifyInstance, access: AccessService): void {
+  app.post(
+    '/api/v1/access-grants',
+    {
+      config: {
+        access: 'audit.access.write',
+        docs: doc({
+          summary: 'Grant a role to an account',
+          description:
+            'The role must belong to the account system (400 `unknown_reference`). 409 `grant_exists` while the account already has the role. `requestTicketId` is the approval evidence.',
+          body: accessGrantInputSchema,
+          responses: created,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const input = parseInput(accessGrantInputSchema, request.body);
+      return reply.status(201).send(await access.grant(input, auditActor(request)));
+    },
+  );
+
+  app.post(
+    '/api/v1/access-grants/:id/revoke',
+    {
+      config: {
+        access: 'audit.access.write',
+        docs: doc({
+          summary: 'Revoke a grant',
+          description: 'Grants are never deleted. 409 `grant_revoked` when already revoked.',
+          params: idParamsSchema,
+          body: accessRevokeInputSchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      await access.revoke(
+        id,
+        parseInput(accessRevokeInputSchema, request.body ?? {}),
+        auditActor(request),
+      );
+      return reply.status(204).send();
+    },
+  );
+}

@@ -20,3 +20,4 @@ export * from './sla.ts';
 export * from './catalog.ts';
 export * from './kb.ts';
 export * from './assets.ts';
+export * from './access.ts';

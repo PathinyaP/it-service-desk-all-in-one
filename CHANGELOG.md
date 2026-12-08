@@ -473,3 +473,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/asset-types` (custom fields), `/api/v1/assets` (CRUD, history events, own/all row scope, `warrantyBefore`), `/api/v1/tickets/:id/assets` links; audited type/delete/import actions; error codes `asset_tag_taken`, `invalid_custom_field`.
 - CSV: `/api/v1/assets/import` (column mapping, dry run, all or nothing) and `/export` (same column names, formula guard); shared `toCsv`. Seed: 8 default asset types.
 - Web: agent Assets list/page/types/import, assets panel on tickets, portal "My assets". No schema migration (models existed since M1).
+
+### M9b.1 — System register, accounts and access grants (2026-12-08)
+- `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`, `/api/v1/system-accounts`, `/api/v1/access-grants` (+ `/:id/revoke`); permissions `audit.system.*` / `audit.access.*`; error codes `grant_exists`, `grant_revoked`.
+- History is the audit log (entity `System`, actions `access.*`, updates keep `changes`); grants are never edited or deleted, a revoke closes them; soft deletes blocked while in use.
+- Web: agent Systems list, system page (roles, accounts, history), account page (grant with request ticket number, revoke). No schema migration (models existed since M1).

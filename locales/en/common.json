@@ -647,5 +647,125 @@
         "too_long": "Too long."
       }
     }
+  },
+  "access": {
+    "title": "Systems",
+    "newSystem": "New system",
+    "back": "All systems",
+    "search": "Search name or code",
+    "any": "Any",
+    "none": "No systems found.",
+    "none_": "None",
+    "saved": "Saved.",
+    "codeHint": "Short unique code, e.g. SAP or M365. Letters, digits, _ . -",
+    "deleteSystemTitle": "Delete this system?",
+    "deleteSystemText": "Only a system without accounts can be deleted. To keep its record, set the status to Retired instead.",
+    "deleteAccountTitle": "Delete this account?",
+    "deleteAccountText": "Only an account without active access can be deleted. For a real account, set the status to Removed instead.",
+    "roles": "Roles",
+    "newRole": "New role",
+    "noRoles": "No roles yet.",
+    "privileged": "Privileged",
+    "privilegedHint": "Privileged role (admin rights)",
+    "activeGrants": "Active grants",
+    "accounts": "Accounts",
+    "newAccount": "New account",
+    "noAccounts": "No accounts yet.",
+    "userRequired": "Required for a personal account.",
+    "ownerRequired": "Required for shared, service, vendor and test accounts.",
+    "grants": "Access",
+    "grant": "Grant access",
+    "noGrants": "No access recorded.",
+    "revoke": "Revoke",
+    "chooseRole": "Choose a role",
+    "noApproval": "No approval",
+    "ticketHint": "Ticket number, e.g. REQ-000123. Optional.",
+    "ticketNotFound": "No ticket {{number}} found.",
+    "historyTitle": "History",
+    "field": {
+      "name": "Name",
+      "code": "Code",
+      "category": "Category",
+      "criticality": "Criticality",
+      "businessOwner": "Business owner",
+      "technicalTeam": "Technical team",
+      "hosting": "Hosting",
+      "authentication": "Sign-in",
+      "dataClassification": "Data classification",
+      "status": "Status",
+      "reviewFrequencyMonths": "Access review every (months)",
+      "privilegedReviewFrequencyMonths": "Privileged access review every (months)",
+      "notes": "Notes",
+      "description": "Description",
+      "riskLevel": "Risk",
+      "accountName": "Account name",
+      "type": "Type",
+      "user": "User",
+      "owner": "Owner",
+      "expiresAt": "Expires",
+      "role": "Role",
+      "granted": "Granted",
+      "requestTicket": "Request ticket",
+      "validUntil": "Valid until",
+      "revoked": "Revoked",
+      "revokeTicket": "Ticket for the removal",
+      "reason": "Reason"
+    },
+    "category": {
+      "ERP": "ERP",
+      "EMAIL": "Email",
+      "FILE_SHARE": "File share",
+      "VPN": "VPN",
+      "SAAS": "SaaS app",
+      "NETWORK_DEVICE": "Network device",
+      "DATABASE": "Database",
+      "IN_HOUSE": "In-house app",
+      "OTHER": "Other"
+    },
+    "level": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    },
+    "systemStatus": {
+      "ACTIVE": "Active",
+      "RETIRED": "Retired"
+    },
+    "hosting": {
+      "ON_PREM": "On premises",
+      "SAAS": "SaaS",
+      "CLOUD": "Cloud"
+    },
+    "auth": {
+      "LOCAL": "Local accounts",
+      "AD": "Active Directory",
+      "ENTRA_SSO": "Entra ID single sign-on",
+      "OTHER": "Other"
+    },
+    "accountType": {
+      "PERSONAL": "Personal",
+      "SHARED": "Shared",
+      "SERVICE": "Service",
+      "VENDOR": "Vendor",
+      "TEST": "Test"
+    },
+    "accountStatus": {
+      "ACTIVE": "Active",
+      "DISABLED": "Disabled",
+      "REMOVED": "Removed"
+    },
+    "history": {
+      "systemCreated": "System added",
+      "systemUpdated": "System changed",
+      "systemDeleted": "System deleted",
+      "roleCreated": "Role added",
+      "roleUpdated": "Role changed",
+      "roleDeleted": "Role deleted",
+      "accountCreated": "Account added",
+      "accountUpdated": "Account changed",
+      "accountDeleted": "Account deleted",
+      "grantCreated": "Access granted",
+      "grantRevoked": "Access revoked"
+    }
   }
 }

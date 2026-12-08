@@ -1,0 +1,26 @@
+# Module: access
+
+IT audit & access governance (docs/11-it-audit.md): system register, system roles, accounts and
+access grants (M9b task 1).
+
+- `repo.ts` — systems, roles, accounts, grants, and the user/team/ticket lookups the checks need.
+- `service.ts` — `AccessService`: CRUD, grant and revoke, history from the audit log.
+- `routes.ts` — `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`,
+  `/api/v1/system-accounts`, `/api/v1/access-grants` (+ `/:id/revoke`).
+
+## Rules worth knowing
+- Permissions: `audit.system.read/write` for systems and roles, `audit.access.read/write` for
+  accounts and grants. Agents read; Auditor reads; Admin has all.
+- History is the audit log: every change writes a row with entity `System` and the system id
+  (actions `access.system.*`, `access.role.*`, `access.account.*`, `access.grant.created|revoked`).
+  The system page shows the last 100. Updates store `changes: { field: [old, new] }`.
+- Grants are never edited or deleted. A revoke sets `revokedAt`/`revokedById`/`revokeTicketId`;
+  its reason is kept in the history only (the grant's `reason` is why it was given).
+- One active grant per account and role (409 `grant_exists`); the role must belong to the
+  account's system; no new grants on a REMOVED account.
+- A PERSONAL account needs its user; other types need an owner. Users may be inactive (leavers'
+  accounts stay on record). Account names are unique per system; an account cannot move system.
+- Deletes are soft: a system only without accounts (code gets a `~deleted~<id>` suffix), a role or
+  account only without active grants. Retire with status RETIRED / REMOVED instead.
+- Not built yet: linked assets/services on a system; ticket links, leaver check, import, reports,
+  review campaigns (later M9b tasks).

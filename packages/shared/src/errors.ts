@@ -73,6 +73,9 @@ export const ERROR_CODES = [
   // assets
   'asset_tag_taken',
   'invalid_custom_field',
+  // access governance
+  'grant_exists',
+  'grant_revoked',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

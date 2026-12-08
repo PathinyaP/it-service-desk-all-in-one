@@ -29,6 +29,7 @@ import { TeamPage } from '@/pages/admin/team';
 import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
+import { AccountPage, SystemPage, SystemsPage } from '@/pages/agent/access';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
 import { CannedPage } from '@/pages/agent/canned';
 import { KbEditorPage, KbManagePage } from '@/pages/agent/kb';
@@ -248,7 +249,8 @@ function adminPage<TPath extends string>(
  * route tree's type depend on itself (this file declares both), which TypeScript resolves as `any`.
  */
 function useParam(
-  name: 'userId' | 'roleId' | 'teamId' | 'itemId' | 'articleId' | 'assetId',
+  name:
+    'userId' | 'roleId' | 'teamId' | 'itemId' | 'articleId' | 'assetId' | 'systemId' | 'accountId',
 ): string {
   const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
   return params[name] ?? '';
@@ -287,6 +289,16 @@ function AgentKbArticle(): React.JSX.Element {
 function AgentAsset(): React.JSX.Element {
   const id = useParam('assetId');
   return <AssetPage key={id} id={id} />;
+}
+
+function AgentSystem(): React.JSX.Element {
+  const id = useParam('systemId');
+  return <SystemPage key={id} id={id} />;
+}
+
+function AgentAccount(): React.JSX.Element {
+  const id = useParam('accountId');
+  return <AccountPage key={id} id={id} />;
 }
 
 function AdminTeam(): React.JSX.Element {
@@ -399,6 +411,17 @@ const routeTree = rootRoute.addChildren([
         getParentRoute: () => agentRoute,
         path: '/assets/$assetId',
         component: AgentAsset,
+      }),
+      createRoute({ getParentRoute: () => agentRoute, path: '/systems', component: SystemsPage }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/systems/$systemId',
+        component: AgentSystem,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/system-accounts/$accountId',
+        component: AgentAccount,
       }),
     ]),
     adminRoute.addChildren([
