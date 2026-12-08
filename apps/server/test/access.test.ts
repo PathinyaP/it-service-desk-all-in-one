@@ -2,6 +2,7 @@
 import { createDatabase, newId, seedDefaults, type Database } from '@itdesk/db';
 import {
   catalogSystemSchema,
+  leaverCheckSchema,
   systemAccountDetailSchema,
   systemAccountSummarySchema,
   systemDetailSchema,
@@ -22,6 +23,7 @@ let app: FastifyInstance;
 let admin: Actor;
 let reader: Actor;
 let user: Actor;
+let actors: Actors;
 
 const send = (actor: Actor, method: 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
   app.inject(as(actor, { method, url, ...(payload ? { payload } : {}) }));
@@ -50,7 +52,7 @@ beforeAll(async () => {
     database: await createDatabase({ provider: inject('dbProvider'), url: inject('dbUrl') }),
     authRateLimits: { login: 10_000, reset: 10_000 },
   });
-  const actors = new Actors(app, database);
+  actors = new Actors(app, database);
   admin = await actors.create([
     'audit.system.read',
     'audit.system.write',
@@ -59,6 +61,8 @@ beforeAll(async () => {
     'ticket.create',
     'ticket.read.own',
     'settings.servicedesk.write',
+    'ticket.read.all',
+    'ticket.update.all',
   ]);
   reader = await actors.create(['audit.system.read', 'audit.access.read']);
   user = await actors.create([]);
@@ -353,5 +357,110 @@ describe('accounts and grants', () => {
     expect(
       (await send(reader, 'POST', `/api/v1/access-grants/${newId()}/revoke`, {})).statusCode,
     ).toBe(403);
+  });
+});
+
+describe('leaver check', () => {
+  it('lists what the leaver still has and blocks resolving until it is gone', async () => {
+    const leaver = await actors.create([]);
+    const systemId = created(await newSystem(`L${run}`));
+    const roleId = created(
+      await send(admin, 'POST', `/api/v1/systems/${systemId}/roles`, { name: 'Viewer' }),
+    );
+    const accountId = created(
+      await send(admin, 'POST', '/api/v1/system-accounts', {
+        systemId,
+        accountName: `leaver${run}`,
+        type: 'PERSONAL',
+        userId: leaver.id,
+      }),
+    );
+    const grantId = created(
+      await send(admin, 'POST', '/api/v1/access-grants', { accountId, roleId }),
+    );
+    const db = database.client;
+    const type = await db.assetType.findFirst({ select: { id: true } });
+    if (!type) throw new Error('no asset type');
+    const assetId = newId();
+    await db.asset.create({
+      data: {
+        id: assetId,
+        assetTag: `LV-${run}`,
+        name: 'Laptop',
+        typeId: type.id,
+        status: 'IN_USE',
+        assignedToId: leaver.id,
+      },
+    });
+
+    const itemId = created(
+      await send(admin, 'POST', '/api/v1/catalog-items', {
+        name: `Offboarding ${run}`,
+        form: {
+          fields: [{ key: 'person', type: 'leaver', label: 'Who is leaving', required: true }],
+        },
+      }),
+    );
+    // The person leaving may already be deactivated.
+    await db.user.update({ where: { id: leaver.id }, data: { isActive: false } });
+    const ticketId = created(
+      await send(admin, 'POST', `/api/v1/catalog/items/${itemId}/requests`, {
+        answers: { person: leaver.id },
+      }),
+    );
+
+    const check = async () => {
+      const res = await get(reader, `/api/v1/tickets/${ticketId}/leaver-check`);
+      expect(res.statusCode, res.body).toBe(200);
+      return leaverCheckSchema.parse(res.json());
+    };
+    let result = await check();
+    expect(result.leaver?.id).toBe(leaver.id);
+    expect(result.mode).toBe('BLOCK');
+    expect(result.grants.map((g) => g.id)).toEqual([grantId]);
+    expect(result.assets).toEqual([{ id: assetId, assetTag: `LV-${run}`, name: 'Laptop' }]);
+
+    const statuses = z
+      .array(z.object({ id: z.string(), category: z.string() }))
+      .parse((await get(admin, '/api/v1/ticket-statuses')).json());
+    const resolved = statuses.find((s) => s.category === 'RESOLVED');
+    const resolve = () =>
+      send(admin, 'PUT', `/api/v1/tickets/${ticketId}/status`, {
+        statusId: resolved?.id,
+        resolutionCode: 'FIXED',
+        resolutionNote: 'Done',
+      });
+    expect((await resolve()).json()).toMatchObject({ code: 'leaver_open_items' });
+
+    const revoke = await send(admin, 'POST', `/api/v1/access-grants/${grantId}/revoke`, {
+      revokeTicketId: ticketId,
+    });
+    expect(revoke.statusCode, revoke.body).toBe(204);
+    expect((await resolve()).json()).toMatchObject({ code: 'leaver_open_items' });
+    await db.asset.update({ where: { id: assetId }, data: { assignedToId: null } });
+    result = await check();
+    expect([result.grants.length, result.assets.length]).toEqual([0, 0]);
+    expect((await resolve()).statusCode).toBe(204);
+
+    // Other tickets have no leaver; readers without access permission get 403.
+    const plain = created(
+      await send(admin, 'POST', '/api/v1/tickets', { title: 'x', descriptionHtml: '<p>x</p>' }),
+    );
+    const other = await get(reader, `/api/v1/tickets/${plain}/leaver-check`);
+    expect(leaverCheckSchema.parse(other.json()).leaver).toBeNull();
+    expect((await get(user, `/api/v1/tickets/${plain}/leaver-check`)).statusCode).toBe(403);
+  });
+
+  it('only one person-leaving question per form', async () => {
+    const res = await send(admin, 'POST', '/api/v1/catalog-items', {
+      name: `Two leavers ${run}`,
+      form: {
+        fields: [
+          { key: 'a', type: 'leaver', label: 'A' },
+          { key: 'b', type: 'leaver', label: 'B' },
+        ],
+      },
+    });
+    expect(res.statusCode).toBe(400);
   });
 });

@@ -275,6 +275,14 @@ export class CatalogService {
         throw new UnknownReferenceError(`answers.${field.key}`);
       }
     }
+    // A leaver may already be deactivated; any user on record will do.
+    const leaverKeys = item.form.fields.filter((f) => f.type === 'leaver' && f.key in answers);
+    const leavers = await this.repo.knownPeople(leaverKeys.map((f) => String(answers[f.key])));
+    for (const field of leaverKeys) {
+      if (!leavers.has(String(answers[field.key]))) {
+        throw new UnknownReferenceError(`answers.${field.key}`);
+      }
+    }
     const roleKeys = item.form.fields.filter((f) => f.type === 'systems' && f.key in answers);
     const roleIds = (key: string) => answers[key] as string[];
     const roles = await this.repo.roleLabels(roleKeys.flatMap((f) => roleIds(f.key)));
@@ -290,7 +298,11 @@ export class CatalogService {
       ticketCreateSchema.parse({
         type: item.ticketType,
         title: item.name,
-        descriptionHtml: answersHtml(item.form, answers, new Map([...people, ...roles])),
+        descriptionHtml: answersHtml(
+          item.form,
+          answers,
+          new Map([...people, ...leavers, ...roles]),
+        ),
         categoryId: item.categoryId,
         serviceId: item.serviceId,
         attachmentIds: files,
@@ -399,7 +411,7 @@ export function answersHtml(
         ? answer === true
           ? '✓'
           : '✗'
-        : field.type === 'user'
+        : field.type === 'user' || field.type === 'leaver'
           ? (names.get(String(answer)) ?? '')
           : field.type === 'systems' && Array.isArray(answer)
             ? answer.map((roleId) => names.get(roleId) ?? '').join('\n')

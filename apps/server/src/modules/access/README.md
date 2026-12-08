@@ -26,5 +26,10 @@ access grants (M9b task 1).
   `revokeTicketId` (e.g. an offboarding request). `/api/v1/tickets/:id/access-grants` lists both
   for a ticket (`audit.access.read`). Catalogue forms ask for access with a `systems` question
   (module catalog, `/api/v1/catalog/systems`).
-- Not built yet: linked assets/services on a system; leaver check, import, reports, review
-  campaigns (later M9b tasks).
+- Leaver check (FR-AUD-4): an offboarding ticket is one raised from a catalogue form with a
+  `leaver` ("Person leaving") question. `/api/v1/tickets/:id/leaver-check` lists that person's
+  active grants (accounts with that `userId`) and live assets assigned to them. With setting
+  `access.leaverCheck` = BLOCK (default) `TicketService` refuses to resolve or close the ticket
+  while any remain (409 `leaver_open_items`, through `addCloseCheck`); WARN only shows the list.
+- Not built yet: linked assets/services on a system; import, reports, review campaigns (later M9b
+  tasks).

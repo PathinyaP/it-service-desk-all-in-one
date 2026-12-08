@@ -23,6 +23,8 @@ Ticket categories and the service catalogue (FR-TKT-2, FR-PRT-3, docs/05 "Admin 
 - A `systems` question (onboarding/offboarding) answers with role ids of active systems in the
   system register, offered by `/api/v1/catalog/systems` (names only); the description lists them
   as "System: Role".
+- A `leaver` question (one per form) picks the person leaving; inactive users are accepted. It
+  makes the ticket an offboarding ticket for the leaver check (module access).
 - The portal hides inactive items and items of inactive services (404 on the detail and request).
 - Asset picker questions wait for assets (M9). An item may name an approval chain: the request then
   starts it (module `approvals`) right after the ticket is created.

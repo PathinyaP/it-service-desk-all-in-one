@@ -186,6 +186,7 @@ function FormFieldView({
         </div>
       );
     case 'user':
+    case 'leaver':
       input = <PersonPicker inputId={id} aria={aria} value={text} onChange={onChange} />;
       break;
     case 'systems':

@@ -767,6 +767,12 @@
       "accountDeleted": "Account deleted",
       "grantCreated": "Access granted",
       "grantRevoked": "Access revoked"
+    },
+    "leaver": {
+      "title": "Leaver check",
+      "clear": "No access or assets left.",
+      "blocked": "Revoke this access and return these assets before resolving the ticket.",
+      "warn": "This person still has access or assets."
     }
   },
   "approval": {

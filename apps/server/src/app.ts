@@ -419,7 +419,9 @@ async function registerModules(
     app,
     new AssetService({ repo: new AssetRepository(database), audit, tickets }),
   );
-  registerAccessRoutes(app, new AccessService({ repo: new AccessRepository(database), audit }));
+  const access = new AccessService({ repo: new AccessRepository(database), audit, settings });
+  tickets.addCloseCheck((ticketId) => access.beforeClose(ticketId));
+  registerAccessRoutes(app, access);
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

@@ -34,6 +34,8 @@ export const FORM_FIELD_TYPES = [
   'user',
   /** Roles in the system register (onboarding/offboarding); the answer is role ids. */
   'systems',
+  /** The person leaving: makes the request an offboarding ticket with a leaver check. */
+  'leaver',
   'file',
   'section',
   'info',
@@ -80,6 +82,9 @@ export const formSchemaSchema = z
         ctx.addIssue({ code: 'custom', path: ['fields', index, path], message });
       };
       if (seen.has(field.key)) at('key', 'Used by another field');
+      if (field.type === 'leaver' && [...seen.values()].some((f) => f.type === 'leaver')) {
+        at('type', 'Only one person-leaving question per form');
+      }
       const choice = field.type === 'select' || field.type === 'multiselect';
       if (choice && field.options.length === 0) at('options', 'Add at least one option');
       if (new Set(field.options.map((o) => o.value)).size !== field.options.length) {
@@ -162,6 +167,7 @@ function answerSchema(field: FormField): z.ZodType<FormAnswer> {
     case 'checkbox':
       return z.boolean();
     case 'user':
+    case 'leaver':
       return id;
     case 'systems':
       return z

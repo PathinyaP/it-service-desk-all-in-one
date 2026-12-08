@@ -61,6 +61,7 @@ const FIELD_TYPE: Record<FormFieldType, () => string> = {
   checkbox: () => t('admin:catalog.fieldType.checkbox'),
   user: () => t('admin:catalog.fieldType.user'),
   systems: () => t('admin:catalog.fieldType.systems'),
+  leaver: () => t('admin:catalog.fieldType.leaver'),
   file: () => t('admin:catalog.fieldType.file'),
   section: () => t('admin:catalog.fieldType.section'),
   info: () => t('admin:catalog.fieldType.info'),

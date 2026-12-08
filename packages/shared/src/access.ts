@@ -220,6 +220,22 @@ export const ticketAccessGrantSchema = accessGrantSchema.extend({
 });
 export type TicketAccessGrant = z.infer<typeof ticketAccessGrantSchema>;
 
+/** How the leaver check acts on resolving or closing an offboarding ticket (FR-AUD-4). */
+export const LEAVER_CHECK_MODES = ['BLOCK', 'WARN'] as const;
+export type LeaverCheckMode = (typeof LEAVER_CHECK_MODES)[number];
+
+/**
+ * Offboarding ticket: what the person leaving still has. `leaver` is null when the ticket has
+ * no person-leaving answer (not an offboarding ticket).
+ */
+export const leaverCheckSchema = z.object({
+  leaver: personSchema.nullable(),
+  mode: z.enum(LEAVER_CHECK_MODES),
+  grants: z.array(ticketAccessGrantSchema),
+  assets: z.array(z.object({ id: z.string(), assetTag: z.string(), name: z.string() })),
+});
+export type LeaverCheck = z.infer<typeof leaverCheckSchema>;
+
 export const systemAccountDetailSchema = systemAccountSummarySchema.extend({
   createdAt: z.iso.datetime(),
   /** Active first, then revoked; newest first within each. */

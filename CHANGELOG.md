@@ -487,3 +487,7 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 ### M9b.2 — Access linked to tickets, systems question (2026-12-08)
 - `/api/v1/tickets/:id/access-grants`: grants given (`requestTicketId`) or revoked (`revokeTicketId`) under a ticket; agent ticket side panel "Access".
 - Catalogue form question type `systems` with `/api/v1/catalog/systems` (active systems and roles, names only); answers are checked role ids, written into the description as "System: Role". No schema migration.
+
+### M9b.3 — Leaver check (2026-12-08)
+- Catalogue question type `leaver` (person leaving) marks offboarding tickets; `/api/v1/tickets/:id/leaver-check` lists the person's active grants and assigned assets; agent ticket panel "Leaver check".
+- Setting `access.leaverCheck` (BLOCK default / WARN): BLOCK refuses resolving or closing while anything remains (409 `leaver_open_items`), via the new `TicketService.addCloseCheck`. No schema migration.

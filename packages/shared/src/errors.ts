@@ -80,6 +80,7 @@ export const ERROR_CODES = [
   'approval_pending',
   'approval_decided',
   'approval_link_invalid',
+  'leaver_open_items',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

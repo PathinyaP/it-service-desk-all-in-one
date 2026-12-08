@@ -90,6 +90,11 @@ export const SETTINGS = {
   'approvals.fallbackApproverId': defineSetting(z.string().max(64), ''),
   /** Days an emailed approve/reject link stays valid (FR-APR-2). */
   'approvals.linkExpiryDays': defineSetting(z.number().int().min(1).max(30), 7),
+  /**
+   * Offboarding tickets while the leaver still has access or assets (FR-AUD-4): BLOCK refuses
+   * to resolve or close them, WARN only shows the list.
+   */
+  'access.leaverCheck': defineSetting(z.enum(['BLOCK', 'WARN']), 'BLOCK'),
 
   'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
@@ -154,6 +159,7 @@ const AREA_WRITE_PERMISSION: Readonly<Record<string, Permission>> = {
   tickets: 'settings.servicedesk.write',
   sla: 'settings.sla.write',
   approvals: 'settings.servicedesk.write',
+  access: 'settings.servicedesk.write',
 };
 
 export function settingWritePermission(key: string): Permission {

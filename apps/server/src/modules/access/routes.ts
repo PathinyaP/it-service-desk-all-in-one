@@ -2,6 +2,7 @@ import {
   accessGrantInputSchema,
   accessRevokeInputSchema,
   idParamsSchema,
+  leaverCheckSchema,
   systemAccountDetailSchema,
   systemAccountInputSchema,
   systemAccountListQuerySchema,
@@ -365,5 +366,22 @@ function registerGrants(app: FastifyInstance, access: AccessService): void {
       },
     },
     (request) => access.ticketGrants(parseInput(idParamsSchema, request.params).id),
+  );
+
+  app.get(
+    '/api/v1/tickets/:id/leaver-check',
+    {
+      config: {
+        access: 'audit.access.read',
+        docs: doc({
+          summary: 'Leaver check of an offboarding ticket',
+          description:
+            "For a ticket with a person-leaving answer: the person's active access grants and assigned assets. `leaver` is null for other tickets. With setting `access.leaverCheck` = BLOCK the ticket cannot be resolved or closed while any remain (409 `leaver_open_items`).",
+          params: idParamsSchema,
+          responses: { 200: { description: 'Leaver check', schema: leaverCheckSchema } },
+        }),
+      },
+    },
+    (request) => access.leaverCheck(parseInput(idParamsSchema, request.params).id),
   );
 }

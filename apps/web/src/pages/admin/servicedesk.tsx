@@ -467,7 +467,36 @@ export function TicketSettingsPage(): React.JSX.Element {
       <PageHeader title={t('admin:ticketSettings.title')} />
       <PriorityMatrixForm />
       <NumberingForm />
+      <LeaverCheckSetting />
     </section>
+  );
+}
+
+/** FR-AUD-4: BLOCK refuses to resolve offboarding tickets while the leaver has access or assets. */
+function LeaverCheckSetting() {
+  const queryClient = useQueryClient();
+  const settings = useQuery(settingsQuery);
+  const stored = settings.data?.find((s) => s.key === 'access.leaverCheck')?.value;
+  const save = useMutation({
+    mutationFn: (block: boolean) =>
+      apiSend('PUT', '/api/v1/settings/access.leaverCheck', { value: block ? 'BLOCK' : 'WARN' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['settings'] }),
+  });
+  return (
+    <div className="grid max-w-2xl gap-2">
+      <h2 className="text-lg font-semibold">{t('admin:ticketSettings.leaverTitle')}</h2>
+      <FormError error={save.error} />
+      <CheckboxField
+        label={t('admin:ticketSettings.leaverBlock')}
+        hint={t('admin:ticketSettings.leaverBlockHint')}
+        checked={stored !== 'WARN'}
+        disabled={settings.isPending || save.isPending}
+        onChange={(e) => {
+          save.mutate(e.target.checked);
+        }}
+      />
+      <SavedNote show={save.isSuccess} text={t('admin:ticketSettings.saved')} />
+    </div>
   );
 }
 

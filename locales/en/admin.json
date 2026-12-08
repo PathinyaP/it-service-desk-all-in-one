@@ -393,7 +393,10 @@
     "required": "Resolving needs a resolution code and note",
     "codes": "Resolution codes",
     "codesHint": "Separate with commas. Capital letters, digits and _ (spaces become _).",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "leaverTitle": "Offboarding",
+    "leaverBlock": "Block resolving an offboarding ticket while the person leaving still has access or assets",
+    "leaverBlockHint": "When off, the ticket only shows a warning. An offboarding ticket is one raised from a catalogue form with a \"Person leaving\" question."
   },
   "calendars": {
     "title": "Business hours",
@@ -514,7 +517,8 @@
       "file": "Files",
       "section": "Section header",
       "info": "Info text",
-      "systems": "Systems and roles"
+      "systems": "Systems and roles",
+      "leaver": "Person leaving (offboarding)"
     },
     "approvalChain": "Approval chain",
     "approvalChainHint": "Requests for this item wait for these approvals before the desk works on them."

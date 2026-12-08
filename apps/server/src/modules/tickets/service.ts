@@ -86,6 +86,7 @@ export class TicketService {
   private readonly priorities: PriorityLookup;
   private readonly files: FileService;
   private readonly sla: SlaClockLookup | null;
+  private readonly closeChecks: ((ticketId: string) => Promise<void>)[] = [];
   private readonly now: () => Date;
 
   constructor(options: {
@@ -104,6 +105,14 @@ export class TicketService {
     this.settings = options.settings;
     this.bus = options.bus;
     this.now = options.now ?? (() => new Date());
+  }
+
+  /**
+   * A check run before the desk resolves or closes a ticket; it throws to refuse (e.g. the leaver
+   * check of module access). Added after construction because those modules depend on tickets.
+   */
+  addCloseCheck(check: (ticketId: string) => Promise<void>): void {
+    this.closeChecks.push(check);
   }
 
   listStatuses(): Promise<TicketStatus[]> {
@@ -483,6 +492,9 @@ export class TicketService {
         'invalid_status_change',
         `Cannot move from ${row.statusCategory} to ${status.category}`,
       );
+    }
+    if (status.category === 'RESOLVED' || status.category === 'CLOSED') {
+      for (const check of this.closeChecks) await check(row.id);
     }
     const changes: TicketChanges = {
       statusId: status.id,

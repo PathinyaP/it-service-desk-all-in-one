@@ -58,5 +58,6 @@
   "grant_revoked": "This access was already revoked.",
   "approval_pending": "This request is waiting for approval. Until then it can only be cancelled.",
   "approval_decided": "This approval was already decided or is no longer needed.",
-  "approval_link_invalid": "This approval link is not valid or has expired. Open My approvals instead."
+  "approval_link_invalid": "This approval link is not valid or has expired. Open My approvals instead.",
+  "leaver_open_items": "The person leaving still has access or assets. Revoke the access and return the assets first."
 }

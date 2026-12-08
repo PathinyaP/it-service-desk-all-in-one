@@ -1,4 +1,5 @@
 import {
+  leaverCheckSchema,
   systemAccountDetailSchema,
   systemAccountSummarySchema,
   systemDetailSchema,
@@ -58,6 +59,13 @@ export const ticketAccessQuery = (ticketId: string) =>
     queryKey: ['ticket-access', ticketId],
     queryFn: ({ signal }) =>
       apiGet(`/api/v1/tickets/${ticketId}/access-grants`, z.array(ticketAccessGrantSchema), signal),
+  });
+
+export const leaverCheckQuery = (ticketId: string) =>
+  queryOptions({
+    queryKey: ['ticket-access', ticketId, 'leaver'],
+    queryFn: ({ signal }) =>
+      apiGet(`/api/v1/tickets/${ticketId}/leaver-check`, leaverCheckSchema, signal),
   });
 
 const created = z.object({ id: z.string() });

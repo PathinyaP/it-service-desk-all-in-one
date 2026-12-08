@@ -2,6 +2,7 @@ import type {
   AccessGrant,
   accessGrantInputSchema,
   accessRevokeInputSchema,
+  LeaverCheck,
   SystemAccountDetail,
   systemAccountInputSchema,
   systemAccountListQuerySchema,
@@ -15,8 +16,16 @@ import type {
 } from '@itdesk/shared';
 import type { z } from 'zod';
 import { ConflictError, NotFoundError, UnknownReferenceError } from '../../core/errors.ts';
+import type { SettingsService } from '../../core/settings/service.ts';
 import type { AuditActor, AuditService } from '../audit/service.ts';
-import type { AccessRepository, AccountRow, GrantRow, RoleRow, SystemRow } from './repo.ts';
+import type {
+  AccessRepository,
+  AccountRow,
+  GrantRow,
+  RoleRow,
+  SystemRow,
+  TicketGrantRow,
+} from './repo.ts';
 
 type SystemInput = z.infer<typeof systemInputSchema>;
 type RoleInput = z.infer<typeof systemRoleInputSchema>;
@@ -44,11 +53,18 @@ const person = (id: string | null, names: Map<string, string>) =>
 export class AccessService {
   private readonly repo: AccessRepository;
   private readonly audit: AuditService;
+  private readonly settings: SettingsService;
   private readonly now: () => Date;
 
-  constructor(options: { repo: AccessRepository; audit: AuditService; now?: () => Date }) {
+  constructor(options: {
+    repo: AccessRepository;
+    audit: AuditService;
+    settings: SettingsService;
+    now?: () => Date;
+  }) {
     this.repo = options.repo;
     this.audit = options.audit;
+    this.settings = options.settings;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -164,18 +180,39 @@ export class AccessService {
 
   /** Access given or removed under a ticket (request or offboarding evidence). */
   async ticketGrants(ticketId: string): Promise<TicketAccessGrant[]> {
-    const grants = await this.repo.grantsOfTicket(ticketId);
-    const [names, tickets] = await Promise.all([
-      this.repo.userNames(grants.flatMap((g) => [g.grantedById, g.revokedById, g.userId])),
-      this.repo.ticketNumbers(grants.flatMap((g) => [g.requestTicketId, g.revokeTicketId])),
+    return this.withNames(await this.repo.grantsOfTicket(ticketId));
+  }
+
+  /**
+   * Leaver check (FR-AUD-4): for a ticket with a person-leaving answer, the access and assets the
+   * person still has. `leaver` is null for any other ticket.
+   */
+  async leaverCheck(ticketId: string): Promise<LeaverCheck> {
+    const mode = await this.settings.get('access.leaverCheck');
+    const leaverId = await this.repo.ticketLeaverId(ticketId);
+    if (!leaverId) return { leaver: null, mode, grants: [], assets: [] };
+    const [grants, assets, names] = await Promise.all([
+      this.repo.activeGrantsOfUser(leaverId),
+      this.repo.assetsOfUser(leaverId),
+      this.repo.userNames([leaverId]),
     ]);
-    return grants.map((g) => ({
-      ...grant(g, names, tickets),
-      systemId: g.systemId,
-      systemName: g.systemName,
-      accountName: g.accountName,
-      user: person(g.userId, names),
-    }));
+    return {
+      leaver: person(leaverId, names),
+      mode,
+      grants: await this.withNames(grants),
+      assets,
+    };
+  }
+
+  /** Ticket close check: refuses to resolve or close while the leaver still has something. */
+  async beforeClose(ticketId: string): Promise<void> {
+    const check = await this.leaverCheck(ticketId);
+    if (check.mode === 'BLOCK' && (check.grants.length > 0 || check.assets.length > 0)) {
+      throw new ConflictError(
+        'leaver_open_items',
+        `The person leaving still has ${String(check.grants.length)} access grant(s) and ${String(check.assets.length)} asset(s)`,
+      );
+    }
   }
 
   async createAccount(input: AccountInput, actor: AuditActor): Promise<{ id: string }> {
@@ -275,6 +312,20 @@ export class AccessService {
   }
 
   // --- helpers ---
+
+  private async withNames(grants: readonly TicketGrantRow[]): Promise<TicketAccessGrant[]> {
+    const [names, tickets] = await Promise.all([
+      this.repo.userNames(grants.flatMap((g) => [g.grantedById, g.revokedById, g.userId])),
+      this.repo.ticketNumbers(grants.flatMap((g) => [g.requestTicketId, g.revokeTicketId])),
+    ]);
+    return grants.map((g) => ({
+      ...grant(g, names, tickets),
+      systemId: g.systemId,
+      systemName: g.systemName,
+      accountName: g.accountName,
+      user: person(g.userId, names),
+    }));
+  }
 
   private async checkSystem(input: SystemInput): Promise<void> {
     if (input.businessOwnerId && !(await this.repo.activeUserExists(input.businessOwnerId))) {

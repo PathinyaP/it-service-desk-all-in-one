@@ -337,6 +337,16 @@ export class CatalogRepository extends BaseRepository {
     return new Map(rows.map((r) => [r.id, `${r.system.name}: ${r.name}`]));
   }
 
+  /** Display names of users on record (active or not) among `ids`. */
+  async knownPeople(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db.user.findMany({
+      where: { id: { in: [...ids] }, ...notDeleted },
+      select: { id: true, displayName: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.displayName]));
+  }
+
   /** Display names of active users among `ids`. */
   async activePeople(ids: readonly string[]): Promise<Map<string, string>> {
     if (ids.length === 0) return new Map();

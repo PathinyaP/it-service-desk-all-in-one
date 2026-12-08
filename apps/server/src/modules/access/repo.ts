@@ -1,12 +1,14 @@
-import { BaseRepository, notDeleted } from '@itdesk/db';
-import type {
-  SystemAccountStatus,
-  SystemAccountType,
-  SystemCategory,
-  SystemCriticality,
-  SystemRoleRisk,
-  SystemStatus,
+import { BaseRepository, notDeleted, parseJsonText } from '@itdesk/db';
+import {
+  formSchemaSchema,
+  type SystemAccountStatus,
+  type SystemAccountType,
+  type SystemCategory,
+  type SystemCriticality,
+  type SystemRoleRisk,
+  type SystemStatus,
 } from '@itdesk/shared';
+import { z } from 'zod';
 
 /** What a system stores (docs/11-it-audit.md §2). */
 export interface SystemData {
@@ -336,9 +338,53 @@ export class AccessRepository extends BaseRepository {
   }
 
   /** Grants given or revoked under a ticket, newest first, with their account and system. */
-  async grantsOfTicket(ticketId: string): Promise<TicketGrantRow[]> {
+  grantsOfTicket(ticketId: string): Promise<TicketGrantRow[]> {
+    return this.grantsWithAccount({ ticketId });
+  }
+
+  /** Active grants on the user's accounts (leaver check). */
+  activeGrantsOfUser(userId: string): Promise<TicketGrantRow[]> {
+    return this.grantsWithAccount({ userId });
+  }
+
+  /** Live assets still assigned to the user (leaver check). */
+  assetsOfUser(userId: string): Promise<{ id: string; assetTag: string; name: string }[]> {
+    return this.db.asset.findMany({
+      where: { assignedToId: userId, ...notDeleted },
+      orderBy: { assetTag: 'asc' },
+      take: 200,
+      select: { id: true, assetTag: true, name: true },
+    });
+  }
+
+  /** The person-leaving answer of a ticket raised from a catalogue form, or null. */
+  async ticketLeaverId(ticketId: string): Promise<string | null> {
+    const ticket = await this.db.ticket.findFirst({
+      where: { id: ticketId, ...notDeleted },
+      select: { formAnswers: true, catalogItemId: true },
+    });
+    if (!ticket?.formAnswers || !ticket.catalogItemId) return null;
+    const item = await this.db.catalogItem.findFirst({
+      where: { id: ticket.catalogItemId },
+      select: { formSchema: true },
+    });
+    if (!item?.formSchema) return null;
+    const field = parseJsonText(item.formSchema, formSchemaSchema).fields.find(
+      (f) => f.type === 'leaver',
+    );
+    const answers = parseJsonText(ticket.formAnswers, z.record(z.string(), z.unknown()));
+    const answer = field ? answers[field.key] : undefined;
+    return typeof answer === 'string' ? answer : null;
+  }
+
+  private async grantsWithAccount(
+    by: { ticketId: string } | { userId: string },
+  ): Promise<TicketGrantRow[]> {
     const rows = await this.db.accessGrant.findMany({
-      where: { OR: [{ requestTicketId: ticketId }, { revokeTicketId: ticketId }] },
+      where:
+        'ticketId' in by
+          ? { OR: [{ requestTicketId: by.ticketId }, { revokeTicketId: by.ticketId }] }
+          : { ...active, account: { userId: by.userId, ...notDeleted } },
       orderBy: [{ grantedAt: 'desc' }, { id: 'desc' }],
       take: 200,
       include: {

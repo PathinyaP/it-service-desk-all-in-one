@@ -80,7 +80,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [11 §2](11-it-audit.md#2-data-model-additions) · [11 §5](11-it-audit.md#5-permissions)
 - [x] Link grants/revokes to request and offboarding tickets; onboarding/offboarding catalogue items use the system list. _(Grants carry `requestTicketId`, revokes `revokeTicketId` (typed as a ticket number on the account page); the agent ticket panel lists both (`audit.access.read`). New form question "Systems and roles" (type `systems`): requesters tick roles of active systems, the description lists "System: Role". No onboarding/offboarding items are seeded; admins build them with this question. Grants are still recorded by hand from the account page, not created from the answers.)_
   - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)
-- [ ] Leaver check on offboarding tickets (grants + assets), warn/block setting.
+- [x] Leaver check on offboarding tickets (grants + assets), warn/block setting. _(An offboarding ticket is one raised from a catalogue form with the new "Person leaving" question (type `leaver`, one per form, inactive users accepted). The agent ticket panel lists that person's active grants and assigned assets. Setting `access.leaverCheck` (Admin → Ticket settings): BLOCK (default) refuses resolving or closing the ticket while any remain (409 `leaver_open_items`), WARN only shows the list. Merging the ticket as a duplicate is not checked. Leaver removal timeliness is the reports task.)_
   - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)
 - [ ] CSV/XLSX access import with mapping + dry run.
   - Docs: [11 §3.3](11-it-audit.md#33-reconciliation-import-and-compare)
