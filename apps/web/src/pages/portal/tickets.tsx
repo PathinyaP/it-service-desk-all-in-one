@@ -40,12 +40,15 @@ export function PortalHomePage() {
           {t('common:portal.greeting', { name: session.user.displayName })}
         </h1>
         <p className="text-muted-foreground">{t('common:portal.intro')}</p>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button asChild>
             <Link to="/portal/new">
               <Plus />
               {t('common:portal.report')}
             </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/portal/catalog">{t('common:portal.request')}</Link>
           </Button>
         </div>
       </section>

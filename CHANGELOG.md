@@ -458,3 +458,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/sla-policies` (+ `/order`): conditions, targets per priority × metric, escalations; audited. Seeded "Standard" policy; migration `sla_policy_escalations`.
 - `SlaEngine`: clocks follow ticket events (start, first response, resolve, pause in PENDING, resume, reopen, priority change); `sla.check` job every minute warns, breaches, raises priority / moves team.
 - Tickets list and detail carry `sla` clocks; chips in the agent workspace; admin page SLA policies with the `sla.recalcOnPriorityChange` switch.
+
+### M7 — Services, catalogue items and forms (2026-12-08)
+- Shared form schema (`packages/shared/src/catalog.ts`): 11 question types, required, help, choices, `showIf` on an earlier question; `formAnswersSchema()` checks answers in browser and server.
+- `/api/v1/services`, `/api/v1/catalog-items` (+ `/translations/:locale`), audited; portal `/api/v1/catalog`, `/catalog/items/:id` (in the reader's language), `/catalog/items/:id/requests` (ticket routed to the item's team, answers in `Ticket.formAnswers` and the description), `/catalog/people` (names only, for the person question).
+- Seed: sample catalogue (3 services, 7 items). Web: admin Service catalogue page with form builder, live preview and translations; portal "Request something". Asset picker waits for M9.

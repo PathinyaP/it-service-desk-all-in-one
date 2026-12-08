@@ -17,3 +17,4 @@ export * from './tickets.ts';
 export * from './servicedesk.ts';
 export * from './canned.ts';
 export * from './sla.ts';
+export * from './catalog.ts';

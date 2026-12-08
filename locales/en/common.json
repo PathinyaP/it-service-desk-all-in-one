@@ -419,7 +419,8 @@
       "comment": "Anything to add? (optional)",
       "send": "Send rating",
       "thanks": "Thank you for your rating ({{rating}}/5)."
-    }
+    },
+    "request": "Request something"
   },
   "canned": {
     "title": "Canned responses",
@@ -455,5 +456,16 @@
     "met": "{{metric}}: met",
     "missed": "{{metric}}: missed",
     "due": "Due {{when}}"
+  },
+  "catalog": {
+    "title": "Request something",
+    "empty": "Nothing to request yet.",
+    "other": "Other requests",
+    "back": "← All requests",
+    "choose": "Choose…",
+    "submit": "Send request",
+    "required": "Please answer this question.",
+    "invalid": "Please check this answer.",
+    "tooManyFiles": "At most {{max}} files."
   }
 }

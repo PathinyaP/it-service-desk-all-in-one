@@ -19,6 +19,7 @@ import { LoginPage, nextStepFor } from '@/pages/auth/login';
 import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
+import { CatalogItemPage, CatalogPage } from '@/pages/admin/catalog';
 import { RolePage, RolesPage } from '@/pages/admin/roles';
 import { DepartmentsPage, LocationsPage, TeamsPage } from '@/pages/admin/org';
 import { CategoriesPage, StatusesPage, TicketSettingsPage } from '@/pages/admin/servicedesk';
@@ -30,6 +31,7 @@ import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
 import { CannedPage } from '@/pages/agent/canned';
 import { TicketsPage } from '@/pages/agent/tickets';
+import { CatalogBrowsePage, RequestItemPage } from '@/pages/portal/catalog';
 import {
   MyTicketsPage,
   PortalHomePage,
@@ -241,7 +243,7 @@ function adminPage<TPath extends string>(
  * A path parameter of the current match. Read loosely: the typed `route.useParams()` makes the
  * route tree's type depend on itself (this file declares both), which TypeScript resolves as `any`.
  */
-function useParam(name: 'userId' | 'roleId' | 'teamId'): string {
+function useParam(name: 'userId' | 'roleId' | 'teamId' | 'itemId'): string {
   const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
   return params[name] ?? '';
 }
@@ -254,6 +256,16 @@ function AdminUser(): React.JSX.Element {
 function AdminRole(): React.JSX.Element {
   const id = useParam('roleId');
   return <RolePage key={id} id={id} />;
+}
+
+function AdminCatalogItem(): React.JSX.Element {
+  const id = useParam('itemId');
+  return <CatalogItemPage key={id} id={id} />;
+}
+
+function PortalCatalogItem(): React.JSX.Element {
+  const id = useParam('itemId');
+  return <RequestItemPage key={id} id={id} />;
 }
 
 function AdminTeam(): React.JSX.Element {
@@ -317,6 +329,16 @@ const routeTree = rootRoute.addChildren([
         component: PortalTicket,
       }),
       createRoute({ getParentRoute: () => portalRoute, path: '/new', component: ReportPage }),
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/catalog',
+        component: CatalogBrowsePage,
+      }),
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/catalog/$itemId',
+        component: PortalCatalogItem,
+      }),
     ]),
     agentRoute.addChildren([
       createRoute({
@@ -344,6 +366,8 @@ const routeTree = rootRoute.addChildren([
       adminPage('/statuses', 'settings.servicedesk.write', StatusesPage),
       adminPage('/categories', 'settings.servicedesk.write', CategoriesPage),
       adminPage('/ticket-settings', 'settings.servicedesk.write', TicketSettingsPage),
+      adminPage('/catalog', 'settings.servicedesk.write', CatalogPage),
+      adminPage('/catalog/$itemId', 'settings.servicedesk.write', AdminCatalogItem),
       adminPage('/business-hours', 'settings.sla.write', CalendarsPage),
       adminPage('/sla-policies', 'settings.sla.write', SlaPoliciesPage),
     ]),

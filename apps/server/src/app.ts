@@ -66,6 +66,8 @@ import { OrgService } from './modules/org/service.ts';
 import { registerAccessControl } from './modules/rbac/guard.ts';
 import { RbacRepository, RoleRepository } from './modules/rbac/repo.ts';
 import { registerRoleRoutes } from './modules/rbac/roles-routes.ts';
+import { CatalogService } from './modules/catalog/catalog.ts';
+import { registerServiceCatalogRoutes } from './modules/catalog/catalog-routes.ts';
 import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
@@ -370,7 +372,12 @@ async function registerModules(
     new CannedService({ repo: new CannedRepository(database), tickets, audit }),
   );
   registerStatusRoutes(app, new StatusService({ repo: ticketRepo, audit }));
-  registerCatalogRoutes(app, new CategoryService({ repo: new CatalogRepository(database), audit }));
+  const catalogRepo = new CatalogRepository(database);
+  registerCatalogRoutes(app, new CategoryService({ repo: catalogRepo, audit }));
+  registerServiceCatalogRoutes(
+    app,
+    new CatalogService({ repo: catalogRepo, audit, tickets, locales: () => i18n.available() }),
+  );
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

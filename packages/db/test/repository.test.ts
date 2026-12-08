@@ -88,6 +88,8 @@ describe(`database (${inject('dbProvider')})`, () => {
       calendars: 0,
       holidays: 0,
       slaPolicies: 0,
+      services: 0,
+      catalogItems: 0,
       permissions: 0,
       roles: 0,
       rolePermissions: 0,

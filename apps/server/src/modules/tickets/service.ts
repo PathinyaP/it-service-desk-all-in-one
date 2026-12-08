@@ -58,6 +58,13 @@ export interface SlaClockLookup {
   clocksFor(ticketIds: readonly string[]): Promise<Map<string, SlaClockView[]>>;
 }
 
+/** A ticket raised from a catalogue item: routed to the item's team, answers kept as JSON. */
+export interface CatalogOrigin {
+  catalogItemId: string;
+  formAnswers: string;
+  teamId: string | null;
+}
+
 /** What an SLA escalation does to a ticket (docs/04-workflows.md §4). */
 export interface SlaEscalation {
   kind: 'SLA_WARNING' | 'SLA_BREACHED';
@@ -105,7 +112,11 @@ export class TicketService {
 
   // --- create ---
 
-  async create(input: CreateInput, principal: Principal): Promise<{ id: string; number: string }> {
+  async create(
+    input: CreateInput,
+    principal: Principal,
+    catalog?: CatalogOrigin,
+  ): Promise<{ id: string; number: string }> {
     const me = principal.userId;
     const agent = principal.scope('ticket.update') !== null;
     if (
@@ -125,7 +136,9 @@ export class TicketService {
       throw new UnknownReferenceError('onBehalfOfId');
     }
     await this.checkReferences(input);
-    if (input.teamId && !(await this.repo.activeTeamExists(input.teamId))) {
+    // The item's team is the catalogue's routing, not the requester's choice.
+    const teamId = input.teamId ?? catalog?.teamId ?? null;
+    if (teamId && !(await this.repo.activeTeamExists(teamId))) {
       throw new UnknownReferenceError('teamId');
     }
     await this.checkAssignment(principal, input.teamId, input.assigneeId, null);
@@ -154,10 +167,12 @@ export class TicketService {
         requesterId,
         onBehalfOfId: input.onBehalfOfId,
         assigneeId: input.assigneeId,
-        teamId: input.teamId,
+        teamId,
         categoryId: input.categoryId,
         serviceId: input.serviceId,
         locationId: input.locationId,
+        catalogItemId: catalog?.catalogItemId ?? null,
+        formAnswers: catalog?.formAnswers ?? null,
       },
       ticketCounterKey(input.type, year),
       (sequence) => formatTicketNumber(prefixes[input.type], year, sequence),
@@ -173,7 +188,7 @@ export class TicketService {
       type: input.type,
       actorId: me,
       requesterId,
-      teamId: input.teamId,
+      teamId,
       assigneeId: input.assigneeId,
       statusCategory: status.category,
     });

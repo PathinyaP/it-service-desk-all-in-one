@@ -10,14 +10,14 @@ import {
 import type { Database } from './client.ts';
 import { newId } from './ids.ts';
 import { toJsonText } from './repo/base.ts';
+import { seedCatalog } from './seed-catalog.ts';
 import { THAI_HOLIDAYS } from './thai-holidays.ts';
 
 /**
  * First-run defaults (docs/03-data-model.md §6). Idempotent: safe to run on every start/upgrade;
  * it only adds what is missing and never overwrites admin edits.
  *
- * Seeded by later milestones: catalogue (M7),
- * starter KB articles (M8), demo data (setup wizard, M3).
+ * Seeded by later milestones: starter KB articles (M8), demo data (setup wizard, M3).
  */
 export interface SeedResult {
   statuses: number;
@@ -27,6 +27,8 @@ export interface SeedResult {
   calendars: number;
   holidays: number;
   slaPolicies: number;
+  services: number;
+  catalogItems: number;
   permissions: number;
   roles: number;
   rolePermissions: number;
@@ -104,6 +106,8 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     calendars: 0,
     holidays: 0,
     slaPolicies: 0,
+    services: 0,
+    catalogItems: 0,
     permissions: 0,
     roles: 0,
     rolePermissions: 0,
@@ -200,6 +204,8 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     result.slaPolicies += 1;
   }
 
+  // After categories: sample items link to them by name.
+  [result.services, result.catalogItems] = await seedCatalog(database);
   await seedRbac(database, result);
   return result;
 }

@@ -71,6 +71,9 @@ export interface NewTicket {
   categoryId: string | null;
   serviceId: string | null;
   locationId: string | null;
+  catalogItemId?: string | null;
+  /** Catalogue form answers (JSON text). */
+  formAnswers?: string | null;
 }
 
 /** Column changes; `undefined` keeps a column. */

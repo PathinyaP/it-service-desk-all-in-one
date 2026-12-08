@@ -62,7 +62,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [01 §3.5](01-requirements-v1.md#35-sla--m) · [04 §4](04-workflows.md#4-sla-calculation) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [02 §6](02-architecture.md#6-background-jobs)
 
 ## M7 — Catalogue, forms & approvals (3 days)
-- [ ] Services, catalogue items, translations; form builder + renderer (shared Zod-like form schema).
+- [x] Services, catalogue items, translations; form builder + renderer (shared Zod-like form schema). _(Question types: text, long text, number, date, choice, several choices, checkbox, person, files, section header, info text; the asset picker waits for assets (M9). Conditions use one earlier question. Answers are kept in `Ticket.formAnswers` and written into the ticket description. Requesters find colleagues for a person question through `/api/v1/catalog/people` (active users, names only). Translations edit only when a language besides the default is enabled. Drag-and-drop is up/down buttons.)_
   - Docs: [01 §3.2](01-requirements-v1.md#32-self-service-portal--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [05 form builder](05-ui-ux.md#admin-form-builder) · [07 §1](07-i18n.md#1-two-kinds-of-text)
 - [ ] Approval chains; signed email approve/reject links; portal "My approvals".
   - Docs: [01 §3.7](01-requirements-v1.md#37-approvals--m) · [04 §3](04-workflows.md#3-service-request-with-approval) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes)
