@@ -16,6 +16,7 @@ import { Plus, Star, UserCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { Badge, ConfirmDialog, SelectField, UserPicker, type PickedUser } from '@/components/admin';
+import { TicketAssets } from '@/components/ticket-assets';
 import { CommentThread, FileList, UploadButton, useUploads } from '@/components/comment-thread';
 import { FormError } from '@/components/form-error';
 import { RichTextEditor } from '@/components/rich-text-editor';
@@ -844,6 +845,7 @@ function RequesterPanel({ ticket }: { ticket: TicketDetail }) {
           </p>
         )}
       </section>
+      <TicketAssets ticketId={ticket.id} />
       <section className="grid gap-1 rounded-md border p-3 text-sm">
         <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {t('common:workspace.requester.recent')}

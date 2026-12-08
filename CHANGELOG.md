@@ -468,3 +468,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/kb-articles` (+ `/status`, `/versions`, `/translations/:locale`, `/from-ticket`), `/api/v1/kb-categories`; status flow with writer/publisher rules, versions per language, audited status/delete/category changes; error code `ticket_not_resolved`.
 - `/api/v1/kb` search (all languages, reader's language first, tag/category filter) and `/api/v1/kb/:id` (view count, own vote) + `/feedback`. Migration `kb_article_tags` (`KbArticleTag`).
 - Web: portal Knowledge base pages, suggestions in "Report a problem", popular articles on portal home; agent KB list/editor (translations, version history, categories); "Create knowledge article" on resolved tickets. Seed: 10 starter articles.
+
+### M9 — Assets, basic (2026-12-08)
+- `/api/v1/asset-types` (custom fields), `/api/v1/assets` (CRUD, history events, own/all row scope, `warrantyBefore`), `/api/v1/tickets/:id/assets` links; audited type/delete/import actions; error codes `asset_tag_taken`, `invalid_custom_field`.
+- CSV: `/api/v1/assets/import` (column mapping, dry run, all or nothing) and `/export` (same column names, formula guard); shared `toCsv`. Seed: 8 default asset types.
+- Web: agent Assets list/page/types/import, assets panel on tickets, portal "My assets". No schema migration (models existed since M1).

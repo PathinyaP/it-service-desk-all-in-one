@@ -72,7 +72,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [01 §3.4](01-requirements-v1.md#34-knowledge-base--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [07 §6](07-i18n.md#6-search-across-languages)
 
 ## M9 — Assets (basic) (2 days)
-- [ ] Asset types + custom fields, assets CRUD, assignment, ticket links, CSV import (mapping + dry run) / export.
+- [x] Asset types + custom fields, assets CRUD, assignment, ticket links, CSV import (mapping + dry run) / export. _(`asset.write` also manages types (no new permission). Custom fields: text, number, date, choice, required; values stored as text. Assignment is the `assignedToId` field on the asset form and writes ASSIGNED/RETURNED history. Links: ticket side panel (agents with `asset.write`); asset page lists linked tickets for `asset.read.all`. Import maps file headers to columns (`cf.<key>` for custom fields), dry run first, all or nothing; export uses the same names. Warranty list = "ends within 90 days" filter (FR-AST-5). Portal "My assets" (read only). Seed: 8 default types. Not built: asset question in the catalogue form builder.)_
   - Docs: [01 §3.6](01-requirements-v1.md#36-assets-basic--m) · [03 §2](03-data-model.md#2-tables-by-module-v1)
 
 ## M9b — IT audit & access governance (3–4 days)

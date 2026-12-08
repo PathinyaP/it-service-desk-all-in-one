@@ -51,5 +51,7 @@
   "survey_done": "You have already rated this ticket. Thank you!",
   "calendar_default_required": "One business calendar must be the default. Make another calendar the default first.",
   "holiday_exists": "This calendar already has a holiday on that date.",
-  "ticket_not_resolved": "Only a resolved or closed ticket can become a knowledge article."
+  "ticket_not_resolved": "Only a resolved or closed ticket can become a knowledge article.",
+  "asset_tag_taken": "Another asset already has this asset tag.",
+  "invalid_custom_field": "A custom field value is missing or not valid for this asset type."
 }

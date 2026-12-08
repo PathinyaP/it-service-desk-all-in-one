@@ -71,6 +71,9 @@ import { registerServiceCatalogRoutes } from './modules/catalog/catalog-routes.t
 import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
+import { AssetRepository } from './modules/assets/repo.ts';
+import { registerAssetRoutes } from './modules/assets/routes.ts';
+import { AssetService } from './modules/assets/service.ts';
 import { KbRepository } from './modules/kb/repo.ts';
 import { registerKbRoutes } from './modules/kb/routes.ts';
 import { KbService } from './modules/kb/service.ts';
@@ -390,6 +393,10 @@ async function registerModules(
       locales: () => i18n.available(),
       defaultLocale: () => settings.get('general.defaultLocale'),
     }),
+  );
+  registerAssetRoutes(
+    app,
+    new AssetService({ repo: new AssetRepository(database), audit, tickets }),
   );
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };

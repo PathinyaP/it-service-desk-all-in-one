@@ -92,6 +92,7 @@ describe(`database (${inject('dbProvider')})`, () => {
       catalogItems: 0,
       kbCategories: 0,
       kbArticles: 0,
+      assetTypes: 0,
       permissions: 0,
       roles: 0,
       rolePermissions: 0,

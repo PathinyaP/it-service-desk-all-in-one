@@ -104,3 +104,16 @@ export function parseCsvRecords(input: string): {
     })),
   };
 }
+
+/**
+ * CSV text (CRLF, every cell quoted when needed) with a UTF-8 BOM so Excel reads Thai correctly.
+ * Cells starting with `= + - @` get a leading `'` so spreadsheets do not run them as formulas
+ * (CSV injection).
+ */
+export function toCsv(rows: readonly (readonly string[])[]): string {
+  const cell = (value: string): string => {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return /[",;\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  };
+  return `\uFEFF${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
+}

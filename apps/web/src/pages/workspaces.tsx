@@ -9,6 +9,8 @@ import { VIEW_IDS, viewLabel } from '@/lib/workspace';
 // milestones that build each area; until then the rails show their structure only.
 
 export function PortalLayout(): React.JSX.Element {
+  const permissions = useSession().permissions;
+  const assets = ['asset.read.own', 'asset.read.all'].some((p) => permissions.includes(p));
   return (
     <WorkspaceShell workspace="portal">
       <div className="mx-auto grid w-full max-w-4xl gap-4">
@@ -51,6 +53,15 @@ export function PortalLayout(): React.JSX.Element {
           >
             {t('common:kb.title')}
           </Link>
+          {assets && (
+            <Link
+              to="/portal/assets"
+              className="rounded-md px-3 py-1.5 hover:bg-accent"
+              activeProps={{ className: 'bg-accent font-medium' }}
+            >
+              {t('common:asset.mine')}
+            </Link>
+          )}
         </nav>
         <Outlet />
       </div>
@@ -61,6 +72,7 @@ export function PortalLayout(): React.JSX.Element {
 export function AgentLayout(): React.JSX.Element {
   const permissions = useSession().permissions;
   const kb = ['kb.write', 'kb.publish', 'kb.read.internal'].some((p) => permissions.includes(p));
+  const assets = permissions.includes('asset.read.all');
   return (
     <WorkspaceShell
       workspace="agent"
@@ -104,6 +116,17 @@ export function AgentLayout(): React.JSX.Element {
                   activeProps={{ className: 'bg-accent font-medium' }}
                 >
                   {t('common:kb.title')}
+                </Link>
+              </li>
+            )}
+            {assets && (
+              <li>
+                <Link
+                  to="/agent/assets"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:asset.title')}
                 </Link>
               </li>
             )}

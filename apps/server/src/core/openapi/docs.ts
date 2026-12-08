@@ -45,6 +45,7 @@ export const API_TAGS = {
   catalog: 'Service catalogue: services, items, forms (admin) and requests (portal)',
   sla: 'SLA: business calendars, holidays and policies (admin)',
   kb: 'Knowledge base: articles, translations, versions (writers) and reading (everyone)',
+  assets: 'Assets: types with custom fields, assets, history, ticket links, CSV import/export',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

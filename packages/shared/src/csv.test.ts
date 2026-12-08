@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CsvError, detectSeparator, parseCsv, parseCsvRecords } from './csv.ts';
+import { CsvError, detectSeparator, parseCsv, parseCsvRecords, toCsv } from './csv.ts';
 import { roleKeyFromName } from './roles.ts';
 import { isValidTimeZone } from './org.ts';
 
@@ -67,5 +67,21 @@ describe('helpers', () => {
     expect(isValidTimeZone('Asia/Bangkok')).toBe(true);
     expect(isValidTimeZone('UTC')).toBe(true);
     expect(isValidTimeZone('Mars/Olympus')).toBe(false);
+  });
+});
+
+describe('toCsv', () => {
+  it('quotes when needed, guards formulas, and reads back with parseCsv', () => {
+    const text = toCsv([
+      ['tag', 'note'],
+      ['A-1', 'say "hi", ok'],
+      ['=1+1', 'สมชาย\nline 2'],
+    ]);
+    expect(text.startsWith('﻿')).toBe(true);
+    expect(parseCsv(text).map((row) => row.cells)).toEqual([
+      ['tag', 'note'],
+      ['A-1', 'say "hi", ok'],
+      ["'=1+1", 'สมชาย\nline 2'],
+    ]);
   });
 });
