@@ -60,6 +60,7 @@ const FIELD_TYPE: Record<FormFieldType, () => string> = {
   multiselect: () => t('admin:catalog.fieldType.multiselect'),
   checkbox: () => t('admin:catalog.fieldType.checkbox'),
   user: () => t('admin:catalog.fieldType.user'),
+  systems: () => t('admin:catalog.fieldType.systems'),
   file: () => t('admin:catalog.fieldType.file'),
   section: () => t('admin:catalog.fieldType.section'),
   info: () => t('admin:catalog.fieldType.info'),

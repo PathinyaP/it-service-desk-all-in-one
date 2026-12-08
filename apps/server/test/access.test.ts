@@ -1,10 +1,12 @@
 // IT audit: system register, roles, accounts, grants and revokes, history in the audit log.
 import { createDatabase, newId, seedDefaults, type Database } from '@itdesk/db';
 import {
+  catalogSystemSchema,
   systemAccountDetailSchema,
   systemAccountSummarySchema,
   systemDetailSchema,
   systemSummarySchema,
+  ticketAccessGrantSchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -56,6 +58,7 @@ beforeAll(async () => {
     'audit.access.write',
     'ticket.create',
     'ticket.read.own',
+    'settings.servicedesk.write',
   ]);
   reader = await actors.create(['audit.system.read', 'audit.access.read']);
   user = await actors.create([]);
@@ -263,6 +266,75 @@ describe('accounts and grants', () => {
     ]);
     expect(history[1]?.details).toMatchObject({ grantId, reason: 'Left project' });
     expect(history[1]?.actor?.id).toBe(admin.id);
+  });
+
+  it('lists access given and removed under a ticket', async () => {
+    const accountId = created(
+      await send(admin, 'POST', '/api/v1/system-accounts', {
+        systemId,
+        accountName: `t${run}`,
+        type: 'PERSONAL',
+        userId: admin.id,
+      }),
+    );
+    const ticket = async (title: string) =>
+      created(await send(admin, 'POST', '/api/v1/tickets', { title, descriptionHtml: '<p>x</p>' }));
+    const joiner = await ticket(`Onboarding ${run}`);
+    const leaver = await ticket(`Offboarding ${run}`);
+    const grantId = created(
+      await send(admin, 'POST', '/api/v1/access-grants', {
+        accountId,
+        roleId,
+        requestTicketId: joiner,
+      }),
+    );
+    const revoke = await send(admin, 'POST', `/api/v1/access-grants/${grantId}/revoke`, {
+      revokeTicketId: leaver,
+    });
+    expect(revoke.statusCode, revoke.body).toBe(204);
+
+    const linked = async (ticketId: string) => {
+      const res = await get(reader, `/api/v1/tickets/${ticketId}/access-grants`);
+      expect(res.statusCode, res.body).toBe(200);
+      return z.array(ticketAccessGrantSchema).parse(res.json());
+    };
+    for (const ticketId of [joiner, leaver]) {
+      const rows = await linked(ticketId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        id: grantId,
+        systemId,
+        accountName: `t${run}`,
+        roleName: 'Domain Admin',
+      });
+      expect(rows[0]?.user?.id).toBe(admin.id);
+      expect(rows[0]?.revokeTicket?.id).toBe(leaver);
+    }
+    expect((await get(user, `/api/v1/tickets/${joiner}/access-grants`)).statusCode).toBe(403);
+  });
+
+  it('offers systems and roles as a catalogue question', async () => {
+    const choices = await get(admin, '/api/v1/catalog/systems');
+    expect(choices.statusCode, choices.body).toBe(200);
+    const systems = z.array(catalogSystemSchema).parse(choices.json());
+    expect(systems.find((s) => s.id === systemId)?.roles.map((r) => r.id)).toContain(roleId);
+
+    const itemId = created(
+      await send(admin, 'POST', '/api/v1/catalog-items', {
+        name: `Onboarding ${run}`,
+        form: { fields: [{ key: 'access', type: 'systems', label: 'Systems', required: true }] },
+      }),
+    );
+    const request = (answers: object) =>
+      send(admin, 'POST', `/api/v1/catalog/items/${itemId}/requests`, { answers });
+    expect((await request({ access: [roleId, newId()] })).json()).toMatchObject({
+      code: 'unknown_reference',
+    });
+    const ticketId = created(await request({ access: [roleId, otherRoleId] }));
+    const ticket = await get(admin, `/api/v1/tickets/${ticketId}`);
+    const html = z.object({ descriptionHtml: z.string() }).parse(ticket.json()).descriptionHtml;
+    expect(html).toContain(`ERP G${run}: Domain Admin`);
+    expect(html).toContain(`ERP O${run}: User`);
   });
 
   it('lists accounts by user and keeps accounts on their system', async () => {

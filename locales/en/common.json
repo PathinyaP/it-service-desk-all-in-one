@@ -466,7 +466,8 @@
     "submit": "Send request",
     "required": "Please answer this question.",
     "invalid": "Please check this answer.",
-    "tooManyFiles": "At most {{max}} files."
+    "tooManyFiles": "At most {{max}} files.",
+    "noSystems": "No systems to choose from yet."
   },
   "kb": {
     "title": "Knowledge base",

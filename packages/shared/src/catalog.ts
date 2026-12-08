@@ -32,6 +32,8 @@ export const FORM_FIELD_TYPES = [
   'multiselect',
   'checkbox',
   'user',
+  /** Roles in the system register (onboarding/offboarding); the answer is role ids. */
+  'systems',
   'file',
   'section',
   'info',
@@ -161,6 +163,11 @@ function answerSchema(field: FormField): z.ZodType<FormAnswer> {
       return z.boolean();
     case 'user':
       return id;
+    case 'systems':
+      return z
+        .array(id)
+        .max(50)
+        .transform((list) => [...new Set(list)]);
     case 'file':
       return z.array(id).max(FORM_MAX_FILES);
     default:
@@ -350,3 +357,11 @@ export type CatalogRequestInput = z.input<typeof catalogRequestSchema>;
 export const peopleQuerySchema = z.object({ search: z.string().trim().min(2).max(100) });
 export const personSchema = z.object({ id: z.string(), displayName: z.string() });
 export type Person = z.infer<typeof personSchema>;
+
+/** Active systems and their roles for a `systems` question (names only). */
+export const catalogSystemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  roles: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type CatalogSystem = z.infer<typeof catalogSystemSchema>;

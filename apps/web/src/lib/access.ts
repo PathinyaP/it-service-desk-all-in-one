@@ -3,6 +3,7 @@ import {
   systemAccountSummarySchema,
   systemDetailSchema,
   systemSummarySchema,
+  ticketAccessGrantSchema,
   ticketPageSchema,
   type AccessGrantInput,
   type AccessRevokeInput,
@@ -50,6 +51,13 @@ export const accountQuery = (id: string) =>
     queryKey: ['system-accounts', id],
     queryFn: ({ signal }) =>
       apiGet(`/api/v1/system-accounts/${id}`, systemAccountDetailSchema, signal),
+  });
+
+export const ticketAccessQuery = (ticketId: string) =>
+  queryOptions({
+    queryKey: ['ticket-access', ticketId],
+    queryFn: ({ signal }) =>
+      apiGet(`/api/v1/tickets/${ticketId}/access-grants`, z.array(ticketAccessGrantSchema), signal),
   });
 
 const created = z.object({ id: z.string() });

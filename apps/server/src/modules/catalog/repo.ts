@@ -8,6 +8,7 @@ import {
   type FormLabels,
   type FormSchema,
   type ItemTranslation,
+  type CatalogSystem,
   type Person,
   type Service,
   type V1TicketType,
@@ -293,7 +294,9 @@ export class CatalogRepository extends BaseRepository {
   // --- lookups ---
 
   async activeChainExists(id: string): Promise<boolean> {
-    return (await this.db.approvalChain.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
+    return (
+      (await this.db.approvalChain.count({ where: { id, isActive: true, ...notDeleted } })) > 0
+    );
   }
 
   async categoryExists(id: string): Promise<boolean> {
@@ -308,6 +311,30 @@ export class CatalogRepository extends BaseRepository {
       take: 8,
       select: { id: true, displayName: true },
     });
+  }
+
+  /** Active systems with their roles, for a `systems` question (names only). */
+  async systemChoices(): Promise<CatalogSystem[]> {
+    const systems = await this.db.system.findMany({
+      where: { status: 'ACTIVE', ...notDeleted },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        roles: { where: notDeleted, orderBy: { name: 'asc' }, select: { id: true, name: true } },
+      },
+    });
+    return systems.filter((s) => s.roles.length > 0);
+  }
+
+  /** "System: Role" for live roles of active systems among `ids`. */
+  async roleLabels(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db.systemRole.findMany({
+      where: { id: { in: [...ids] }, ...notDeleted, system: { status: 'ACTIVE', ...notDeleted } },
+      select: { id: true, name: true, system: { select: { name: true } } },
+    });
+    return new Map(rows.map((r) => [r.id, `${r.system.name}: ${r.name}`]));
   }
 
   /** Display names of active users among `ids`. */

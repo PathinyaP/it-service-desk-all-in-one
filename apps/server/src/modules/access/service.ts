@@ -11,6 +11,7 @@ import type {
   systemListQuerySchema,
   systemRoleInputSchema,
   SystemSummary,
+  TicketAccessGrant,
 } from '@itdesk/shared';
 import type { z } from 'zod';
 import { ConflictError, NotFoundError, UnknownReferenceError } from '../../core/errors.ts';
@@ -159,6 +160,22 @@ export class AccessService {
       createdAt: row.createdAt.toISOString(),
       grants: grants.map((g) => grant(g, names, tickets)),
     };
+  }
+
+  /** Access given or removed under a ticket (request or offboarding evidence). */
+  async ticketGrants(ticketId: string): Promise<TicketAccessGrant[]> {
+    const grants = await this.repo.grantsOfTicket(ticketId);
+    const [names, tickets] = await Promise.all([
+      this.repo.userNames(grants.flatMap((g) => [g.grantedById, g.revokedById, g.userId])),
+      this.repo.ticketNumbers(grants.flatMap((g) => [g.requestTicketId, g.revokeTicketId])),
+    ]);
+    return grants.map((g) => ({
+      ...grant(g, names, tickets),
+      systemId: g.systemId,
+      systemName: g.systemName,
+      accountName: g.accountName,
+      user: person(g.userId, names),
+    }));
   }
 
   async createAccount(input: AccountInput, actor: AuditActor): Promise<{ id: string }> {

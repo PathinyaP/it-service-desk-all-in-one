@@ -11,6 +11,7 @@ import {
   systemListQuerySchema,
   systemRoleInputSchema,
   systemSummarySchema,
+  ticketAccessGrantSchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -345,5 +346,24 @@ function registerGrants(app: FastifyInstance, access: AccessService): void {
       );
       return reply.status(204).send();
     },
+  );
+
+  app.get(
+    '/api/v1/tickets/:id/access-grants',
+    {
+      config: {
+        access: 'audit.access.read',
+        docs: doc({
+          summary: 'Access given or removed under a ticket',
+          description:
+            'Grants whose request ticket or revoke ticket is this ticket (request and offboarding evidence), newest first.',
+          params: idParamsSchema,
+          responses: {
+            200: { description: 'Grants', schema: z.array(ticketAccessGrantSchema) },
+          },
+        }),
+      },
+    },
+    (request) => access.ticketGrants(parseInput(idParamsSchema, request.params).id),
   );
 }

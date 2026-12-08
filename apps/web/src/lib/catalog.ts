@@ -1,5 +1,6 @@
 import {
   catalogItemSchema,
+  catalogSystemSchema,
   contentTranslationSchema,
   itemTranslationSchema,
   personSchema,
@@ -78,6 +79,12 @@ export const peopleQuery = (search: string) =>
         signal,
       ),
   });
+
+export const catalogSystemsQuery = queryOptions({
+  queryKey: ['catalog-systems'],
+  queryFn: ({ signal }) => apiGet('/api/v1/catalog/systems', z.array(catalogSystemSchema), signal),
+  staleTime: 60_000,
+});
 
 /** A new field of `type` with a key not used yet (`text1`, `text2` …). */
 export function newField(

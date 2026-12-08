@@ -513,7 +513,8 @@
       "user": "Person",
       "file": "Files",
       "section": "Section header",
-      "info": "Info text"
+      "info": "Info text",
+      "systems": "Systems and roles"
     },
     "approvalChain": "Approval chain",
     "approvalChainHint": "Requests for this item wait for these approvals before the desk works on them."

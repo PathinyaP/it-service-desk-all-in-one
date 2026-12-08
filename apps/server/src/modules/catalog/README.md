@@ -20,6 +20,9 @@ Ticket categories and the service catalogue (FR-TKT-2, FR-PRT-3, docs/05 "Admin 
   `Ticket.formAnswers` and written into the description (labels as the admin wrote them).
 - User answers must be active users; file answers are the requester's pending uploads and become
   ticket attachments. `/api/v1/catalog/people` gives requesters names only, for the user picker.
+- A `systems` question (onboarding/offboarding) answers with role ids of active systems in the
+  system register, offered by `/api/v1/catalog/systems` (names only); the description lists them
+  as "System: Role".
 - The portal hides inactive items and items of inactive services (404 on the detail and request).
 - Asset picker questions wait for assets (M9). An item may name an approval chain: the request then
   starts it (module `approvals`) right after the ticket is created.

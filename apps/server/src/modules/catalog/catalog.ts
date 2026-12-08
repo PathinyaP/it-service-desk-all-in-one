@@ -12,6 +12,7 @@ import {
   type FormSchema,
   type ItemTranslation,
   type itemTranslationInputSchema,
+  type CatalogSystem,
   type Person,
   type PortalCatalog,
   type PortalCatalogItemDetail,
@@ -246,6 +247,10 @@ export class CatalogService {
     return this.repo.findPeople(search);
   }
 
+  systemChoices(): Promise<CatalogSystem[]> {
+    return this.repo.systemChoices();
+  }
+
   /** Checks the answers against the item's form and raises a ticket routed to the item's team. */
   async request(
     id: string,
@@ -270,6 +275,14 @@ export class CatalogService {
         throw new UnknownReferenceError(`answers.${field.key}`);
       }
     }
+    const roleKeys = item.form.fields.filter((f) => f.type === 'systems' && f.key in answers);
+    const roleIds = (key: string) => answers[key] as string[];
+    const roles = await this.repo.roleLabels(roleKeys.flatMap((f) => roleIds(f.key)));
+    for (const field of roleKeys) {
+      if (!roleIds(field.key).every((roleId) => roles.has(roleId))) {
+        throw new UnknownReferenceError(`answers.${field.key}`);
+      }
+    }
     const files = item.form.fields.flatMap((f) =>
       f.type === 'file' ? ((answers[f.key] as string[] | undefined) ?? []) : [],
     );
@@ -277,7 +290,7 @@ export class CatalogService {
       ticketCreateSchema.parse({
         type: item.ticketType,
         title: item.name,
-        descriptionHtml: answersHtml(item.form, answers, people),
+        descriptionHtml: answersHtml(item.form, answers, new Map([...people, ...roles])),
         categoryId: item.categoryId,
         serviceId: item.serviceId,
         attachmentIds: files,
@@ -368,11 +381,12 @@ export class CatalogService {
 /**
  * The answers as the ticket description, so agents read them without a special view. Labels as
  * written by the admin (not translated); the raw answers are kept in `Ticket.formAnswers`.
+ * `names` holds user names and "System: Role" labels by id.
  */
 export function answersHtml(
   form: FormSchema,
   answers: Readonly<FormAnswers>,
-  people: ReadonlyMap<string, string>,
+  names: ReadonlyMap<string, string>,
 ): string {
   const parts: string[] = [];
   for (const field of form.fields) {
@@ -386,10 +400,12 @@ export function answersHtml(
           ? '✓'
           : '✗'
         : field.type === 'user'
-          ? (people.get(String(answer)) ?? '')
-          : Array.isArray(answer)
-            ? answer.map(label).join(', ')
-            : label(String(answer));
+          ? (names.get(String(answer)) ?? '')
+          : field.type === 'systems' && Array.isArray(answer)
+            ? answer.map((roleId) => names.get(roleId) ?? '').join('\n')
+            : Array.isArray(answer)
+              ? answer.map(label).join(', ')
+              : label(String(answer));
     const value = escapeHtml(text).replace(/\r?\n/g, '<br>');
     parts.push(`<p><strong>${escapeHtml(field.label)}</strong><br>${value}</p>`);
   }

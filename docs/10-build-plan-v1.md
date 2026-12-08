@@ -78,7 +78,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 ## M9b — IT audit & access governance (3–4 days)
 - [x] System register, system roles, accounts, access grants (CRUD + history) per [11-it-audit](11-it-audit.md). _(History = audit log rows with entity `System` and the system id; the system page shows the last 100. Grants are append-only: revoke sets `revokedAt`, its reason lives in the history. One active grant per account and role; PERSONAL accounts need a user, other types an owner (inactive users allowed for leavers). Request/revoke ticket is typed as a ticket number in the UI. Not built: linked assets/services on a system.)_
   - Docs: [11 §2](11-it-audit.md#2-data-model-additions) · [11 §5](11-it-audit.md#5-permissions)
-- [ ] Link grants/revokes to request and offboarding tickets; onboarding/offboarding catalogue items use the system list.
+- [x] Link grants/revokes to request and offboarding tickets; onboarding/offboarding catalogue items use the system list. _(Grants carry `requestTicketId`, revokes `revokeTicketId` (typed as a ticket number on the account page); the agent ticket panel lists both (`audit.access.read`). New form question "Systems and roles" (type `systems`): requesters tick roles of active systems, the description lists "System: Role". No onboarding/offboarding items are seeded; admins build them with this question. Grants are still recorded by hand from the account page, not created from the answers.)_
   - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)
 - [ ] Leaver check on offboarding tickets (grants + assets), warn/block setting.
   - Docs: [11 §3.1](11-it-audit.md#31-joiner--mover--leaver-jml)

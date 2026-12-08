@@ -7,7 +7,7 @@ import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { peopleQuery } from '@/lib/catalog';
+import { catalogSystemsQuery, peopleQuery } from '@/lib/catalog';
 import { t } from '@/lib/i18n';
 
 // Renders a catalogue form (docs/05-ui-ux.md "Admin form builder"): the portal request page and
@@ -188,6 +188,14 @@ function FormFieldView({
     case 'user':
       input = <PersonPicker inputId={id} aria={aria} value={text} onChange={onChange} />;
       break;
+    case 'systems':
+      return (
+        <fieldset className="grid gap-3" aria-describedby={describedBy || undefined}>
+          <legend className="mb-1 text-sm font-medium">{label}</legend>
+          <SystemRoles value={list} onChange={onChange} />
+          <Help id={id} help={field.help} error={error} />
+        </fieldset>
+      );
     case 'file':
       return (
         <div className="grid gap-2">
@@ -308,6 +316,41 @@ function PersonPicker({
         </ul>
       ) : null}
     </>
+  );
+}
+
+/** Roles grouped by system (the system register); the answer is the ticked role ids. */
+function SystemRoles({ value, onChange }: { value: string[]; onChange: (value: unknown) => void }) {
+  const systems = useQuery(catalogSystemsQuery);
+  if (systems.error) return <FormError error={systems.error} />;
+  if (!systems.data) return <p role="status">{t('common:status.loading')}</p>;
+  if (systems.data.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t('common:catalog.noSystems')}</p>;
+  }
+  return (
+    <div className="grid gap-3">
+      {systems.data.map((system) => (
+        <div key={system.id} className="grid gap-1">
+          <span className="text-sm font-medium">{system.name}</span>
+          {system.roles.map((role) => (
+            <label key={role.id} className="flex items-center gap-2 pl-4 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={value.includes(role.id)}
+                onChange={(e) => {
+                  const next = e.target.checked
+                    ? [...value, role.id]
+                    : value.filter((v) => v !== role.id);
+                  onChange(next.length > 0 ? next : undefined);
+                }}
+              />
+              {role.name}
+            </label>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

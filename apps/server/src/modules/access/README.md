@@ -22,5 +22,9 @@ access grants (M9b task 1).
   accounts stay on record). Account names are unique per system; an account cannot move system.
 - Deletes are soft: a system only without accounts (code gets a `~deleted~<id>` suffix), a role or
   account only without active grants. Retire with status RETIRED / REMOVED instead.
-- Not built yet: linked assets/services on a system; ticket links, leaver check, import, reports,
-  review campaigns (later M9b tasks).
+- Ticket links: a grant's `requestTicketId` (approval evidence, e.g. an onboarding request) and
+  `revokeTicketId` (e.g. an offboarding request). `/api/v1/tickets/:id/access-grants` lists both
+  for a ticket (`audit.access.read`). Catalogue forms ask for access with a `systems` question
+  (module catalog, `/api/v1/catalog/systems`).
+- Not built yet: linked assets/services on a system; leaver check, import, reports, review
+  campaigns (later M9b tasks).

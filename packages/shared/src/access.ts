@@ -211,6 +211,15 @@ export const accessGrantSchema = z.object({
 });
 export type AccessGrant = z.infer<typeof accessGrantSchema>;
 
+/** A grant given or revoked under a ticket, with its account and system (ticket side panel). */
+export const ticketAccessGrantSchema = accessGrantSchema.extend({
+  systemId: z.string(),
+  systemName: z.string(),
+  accountName: z.string(),
+  user: personSchema.nullable(),
+});
+export type TicketAccessGrant = z.infer<typeof ticketAccessGrantSchema>;
+
 export const systemAccountDetailSchema = systemAccountSummarySchema.extend({
   createdAt: z.iso.datetime(),
   /** Active first, then revoked; newest first within each. */

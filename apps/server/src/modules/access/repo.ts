@@ -88,6 +88,13 @@ export interface GrantRow extends GrantData {
   revokeTicketId: string | null;
 }
 
+export interface TicketGrantRow extends GrantRow {
+  accountName: string;
+  userId: string | null;
+  systemId: string;
+  systemName: string;
+}
+
 export interface SystemFilter {
   search?: string | undefined;
   category?: SystemCategory | undefined;
@@ -326,6 +333,35 @@ export class AccessRepository extends BaseRepository {
     if (!row) return null;
     const { role, ...rest } = row;
     return { ...rest, roleName: role.name, isPrivileged: role.isPrivileged };
+  }
+
+  /** Grants given or revoked under a ticket, newest first, with their account and system. */
+  async grantsOfTicket(ticketId: string): Promise<TicketGrantRow[]> {
+    const rows = await this.db.accessGrant.findMany({
+      where: { OR: [{ requestTicketId: ticketId }, { revokeTicketId: ticketId }] },
+      orderBy: [{ grantedAt: 'desc' }, { id: 'desc' }],
+      take: 200,
+      include: {
+        role: { select: { name: true, isPrivileged: true } },
+        account: {
+          select: {
+            accountName: true,
+            userId: true,
+            systemId: true,
+            system: { select: { name: true } },
+          },
+        },
+      },
+    });
+    return rows.map(({ role, account, ...r }) => ({
+      ...r,
+      roleName: role.name,
+      isPrivileged: role.isPrivileged,
+      accountName: account.accountName,
+      userId: account.userId,
+      systemId: account.systemId,
+      systemName: account.system.name,
+    }));
   }
 
   async activeGrantExists(accountId: string, roleId: string): Promise<boolean> {

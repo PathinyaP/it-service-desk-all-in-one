@@ -9,6 +9,7 @@ import {
   itemTranslationSchema,
   localeParamsSchema,
   localeQuerySchema,
+  catalogSystemSchema,
   peopleQuerySchema,
   personSchema,
   portalCatalogItemDetailSchema,
@@ -417,5 +418,23 @@ function registerPortal(app: FastifyInstance, catalog: CatalogService): void {
       },
     },
     (request) => catalog.findPeople(parseInput(peopleQuerySchema, request.query).search),
+  );
+
+  app.get(
+    '/api/v1/catalog/systems',
+    {
+      config: {
+        access: PORTAL,
+        docs: doc({
+          summary: 'Systems and roles for a form question',
+          description:
+            'Active systems of the system register with their roles, names only (onboarding and offboarding forms).',
+          responses: {
+            200: { description: 'Systems', schema: z.array(catalogSystemSchema) },
+          },
+        }),
+      },
+    },
+    () => catalog.systemChoices(),
   );
 }

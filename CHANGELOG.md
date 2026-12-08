@@ -483,3 +483,7 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/approval-chains` (admin, audited), `/api/v1/approvals` (mine + decision), `/api/v1/approval-links/:token` (signed, expiring, sign-in required), `/api/v1/tickets/:id/approvals`; error codes `approval_pending`, `approval_decided`, `approval_link_invalid`.
 - Catalogue items take an approval chain; requests wait in the new seeded `pending_approval` status; settings `approvals.fallbackApproverId`, `approvals.linkExpiryDays`; ticket events `APPROVAL_REQUESTED` / `APPROVAL_DECIDED`.
 - Web: admin Approval chains (+ settings), chain on the item editor, portal My approvals, link page `/portal/approve/<token>`, approvals panel on tickets. No schema migration (models existed since M1).
+
+### M9b.2 — Access linked to tickets, systems question (2026-12-08)
+- `/api/v1/tickets/:id/access-grants`: grants given (`requestTicketId`) or revoked (`revokeTicketId`) under a ticket; agent ticket side panel "Access".
+- Catalogue form question type `systems` with `/api/v1/catalog/systems` (active systems and roles, names only); answers are checked role ids, written into the description as "System: Role". No schema migration.
