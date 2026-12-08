@@ -31,6 +31,7 @@ import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
 import { AccountPage, SystemImportPage, SystemPage, SystemsPage } from '@/pages/agent/access';
+import { AccessReportsPage } from '@/pages/agent/access-reports';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
 import { CannedPage } from '@/pages/agent/canned';
 import { KbEditorPage, KbManagePage } from '@/pages/agent/kb';
@@ -455,6 +456,11 @@ const routeTree = rootRoute.addChildren([
         component: AgentAsset,
       }),
       createRoute({ getParentRoute: () => agentRoute, path: '/systems', component: SystemsPage }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/access-reports',
+        component: AccessReportsPage,
+      }),
       createRoute({
         getParentRoute: () => agentRoute,
         path: '/systems/$systemId',

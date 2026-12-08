@@ -372,3 +372,145 @@ export const accessImportResultSchema = z.object({
   findings: z.array(accessFindingSchema),
 });
 export type AccessImportResult = z.infer<typeof accessImportResultSchema>;
+
+// --- reports (docs/11 §4, FR-AUD-6); `format=csv` gives the same rows as a CSV file ---
+
+export const ACCESS_REPORTS = ['grants', 'matrix', 'accounts', 'leavers'] as const;
+export type AccessReport = (typeof ACCESS_REPORTS)[number];
+/** Rows a report returns at most; `truncated` says when there were more. */
+export const ACCESS_REPORT_MAX_ROWS = 5000;
+
+const flag = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((value) => value === 'true');
+const reportFormat = z.enum(['json', 'csv']).default('json');
+
+/** Access register: one row per grant. User profile = `userId` (+ `includeRevoked`). */
+export const accessGrantReportQuerySchema = z.object({
+  userId: id.optional(),
+  systemId: id.optional(),
+  departmentId: id.optional(),
+  privileged: flag,
+  /** Only grants without a request ticket (no approval evidence). */
+  withoutApproval: flag,
+  includeRevoked: flag,
+  /** Granted on or after / on or before (dates, UTC). */
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+  format: reportFormat,
+});
+export type AccessGrantReportQuery = z.input<typeof accessGrantReportQuerySchema>;
+
+export const accessGrantReportRowSchema = z.object({
+  grantId: z.string(),
+  systemId: z.string(),
+  systemCode: z.string(),
+  systemName: z.string(),
+  accountId: z.string(),
+  accountName: z.string(),
+  accountType: systemAccountTypeSchema,
+  accountStatus: systemAccountStatusSchema,
+  user: personSchema.nullable(),
+  department: z.string().nullable(),
+  roleName: z.string(),
+  isPrivileged: z.boolean(),
+  grantedAt: z.string(),
+  grantedBy: personSchema.nullable(),
+  requestTicket: ticketRefSchema.nullable(),
+  validUntil: z.string().nullable(),
+  revokedAt: z.string().nullable(),
+  revokeTicket: ticketRefSchema.nullable(),
+});
+export type AccessGrantReportRow = z.infer<typeof accessGrantReportRowSchema>;
+export const accessGrantReportSchema = z.object({
+  rows: z.array(accessGrantReportRowSchema),
+  truncated: z.boolean(),
+});
+export type AccessGrantReport = z.infer<typeof accessGrantReportSchema>;
+
+/** Users × systems, active roles in the cells (accounts with a user only). */
+export const accessMatrixQuerySchema = z.object({
+  systemId: id.optional(),
+  departmentId: id.optional(),
+  privileged: flag,
+  format: reportFormat,
+});
+export type AccessMatrixQuery = z.input<typeof accessMatrixQuerySchema>;
+export const accessMatrixSchema = z.object({
+  systems: z.array(z.object({ id: z.string(), code: z.string(), name: z.string() })),
+  rows: z.array(
+    z.object({
+      user: personSchema,
+      email: z.string().nullable(),
+      department: z.string().nullable(),
+      isActive: z.boolean(),
+      /** Role names by system id. */
+      cells: z.record(z.string(), z.array(z.string())),
+    }),
+  ),
+  truncated: z.boolean(),
+});
+export type AccessMatrix = z.infer<typeof accessMatrixSchema>;
+
+/** Shared, service, vendor and test accounts with their owners and expiry. */
+export const accessAccountReportQuerySchema = z.object({
+  systemId: id.optional(),
+  type: systemAccountTypeSchema.exclude(['PERSONAL']).optional(),
+  format: reportFormat,
+});
+export type AccessAccountReportQuery = z.input<typeof accessAccountReportQuerySchema>;
+export const accessAccountReportSchema = z.object({
+  rows: z.array(
+    z.object({
+      accountId: z.string(),
+      systemCode: z.string(),
+      systemName: z.string(),
+      accountName: z.string(),
+      type: systemAccountTypeSchema,
+      status: systemAccountStatusSchema,
+      owner: personSchema.nullable(),
+      ownerActive: z.boolean().nullable(),
+      expiresAt: z.string().nullable(),
+      lastLoginAt: z.string().nullable(),
+      roles: z.array(z.string()),
+      isPrivileged: z.boolean(),
+    }),
+  ),
+  truncated: z.boolean(),
+});
+export type AccessAccountReport = z.infer<typeof accessAccountReportSchema>;
+
+/**
+ * Leaver removal timeliness: offboarding tickets (catalogue form with a person-leaving question)
+ * raised in the period, and every grant the leaver had when the ticket was raised.
+ */
+export const accessLeaverReportQuerySchema = z.object({
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+  format: reportFormat,
+});
+export type AccessLeaverReportQuery = z.input<typeof accessLeaverReportQuerySchema>;
+export const accessLeaverReportSchema = z.object({
+  tickets: z.array(
+    z.object({
+      ticket: ticketRefSchema,
+      leaver: personSchema.nullable(),
+      requestedAt: z.string(),
+      grants: z.array(
+        z.object({
+          systemName: z.string(),
+          accountName: z.string(),
+          roleName: z.string(),
+          isPrivileged: z.boolean(),
+          revokedAt: z.string().nullable(),
+          revokeTicket: ticketRefSchema.nullable(),
+          /** Days from the request to the removal (1 decimal); null while still active. */
+          days: z.number().nullable(),
+        }),
+      ),
+    }),
+  ),
+  truncated: z.boolean(),
+});
+export type AccessLeaverReport = z.infer<typeof accessLeaverReportSchema>;

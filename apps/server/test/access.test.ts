@@ -1,7 +1,11 @@
 // IT audit: system register, roles, accounts, grants and revokes, history in the audit log.
 import { createDatabase, newId, seedDefaults, type Database } from '@itdesk/db';
 import {
+  accessAccountReportSchema,
+  accessGrantReportSchema,
   accessImportResultSchema,
+  accessLeaverReportSchema,
+  accessMatrixSchema,
   catalogSystemSchema,
   leaverCheckSchema,
   systemAccountDetailSchema,
@@ -65,6 +69,7 @@ beforeAll(async () => {
     'settings.servicedesk.write',
     'ticket.read.all',
     'ticket.update.all',
+    'audit.reports.read',
   ]);
   reader = await actors.create(['audit.system.read', 'audit.access.read']);
   user = await actors.create([]);
@@ -614,5 +619,175 @@ describe('access import', () => {
     expect(res.rows).toEqual([
       expect.objectContaining({ line: 3, accountName: 'kept', action: 'update', addRoles: [] }),
     ]);
+  });
+});
+
+describe('access reports', () => {
+  let systemId: string;
+  let staff: Actor;
+  let leaver: Actor;
+  let owner: Actor;
+  let ticketId: string;
+  let departmentId: string;
+  const report = async <T>(url: string, schema: z.ZodType<T>) => {
+    const res = await get(admin, url);
+    expect(res.statusCode, res.body).toBe(200);
+    return schema.parse(res.json());
+  };
+
+  beforeAll(async () => {
+    systemId = created(await newSystem(`RP${run}`));
+    const role = async (name: string, isPrivileged = false) =>
+      created(
+        await send(admin, 'POST', `/api/v1/systems/${systemId}/roles`, { name, isPrivileged }),
+      );
+    const adminRole = await role('Admin', true);
+    const userRole = await role('User');
+    staff = await actors.create([]);
+    leaver = await actors.create([]);
+    owner = await actors.create([]);
+    departmentId = newId();
+    await database.client.department.create({
+      data: { id: departmentId, name: `Finance ${run}` },
+    });
+    await database.client.user.update({ where: { id: staff.id }, data: { departmentId } });
+    await database.client.user.update({ where: { id: owner.id }, data: { isActive: false } });
+    const account = async (body: object) =>
+      created(await send(admin, 'POST', '/api/v1/system-accounts', { systemId, ...body }));
+    const grant = (accountId: string, roleId: string, body: object = {}) =>
+      send(admin, 'POST', '/api/v1/access-grants', { accountId, roleId, ...body });
+    const staffAccount = await account({ accountName: 'staff', userId: staff.id });
+    ticketId = created(
+      await send(admin, 'POST', '/api/v1/tickets', {
+        title: `Access ${run}`,
+        descriptionHtml: '<p>x</p>',
+      }),
+    );
+    created(
+      await grant(staffAccount, adminRole, {
+        requestTicketId: ticketId,
+        grantedAt: '2026-01-15T08:00:00.000Z',
+      }),
+    );
+    created(await grant(staffAccount, userRole));
+    const leaverAccount = await account({ accountName: 'leaver', userId: leaver.id });
+    const leaverGrant = created(await grant(leaverAccount, userRole));
+    const service = await account({
+      accountName: 'svc-backup',
+      type: 'SERVICE',
+      ownerUserId: owner.id,
+      expiresAt: '2027-06-30',
+    });
+    created(await grant(service, adminRole));
+
+    const itemId = created(
+      await send(admin, 'POST', '/api/v1/catalog-items', {
+        name: `Offboarding report ${run}`,
+        form: { fields: [{ key: 'who', type: 'leaver', label: 'Who', required: true }] },
+      }),
+    );
+    const offboarding = created(
+      await send(admin, 'POST', `/api/v1/catalog/items/${itemId}/requests`, {
+        answers: { who: leaver.id },
+      }),
+    );
+    const revoke = await send(admin, 'POST', `/api/v1/access-grants/${leaverGrant}/revoke`, {
+      revokeTicketId: offboarding,
+    });
+    expect(revoke.statusCode, revoke.body).toBe(204);
+  });
+
+  it('lists grants with filters and as CSV', async () => {
+    const all = await report(
+      `/api/v1/access-reports/grants?systemId=${systemId}`,
+      accessGrantReportSchema,
+    );
+    expect(all.rows.map((r) => [r.accountName, r.roleName])).toEqual([
+      ['staff', 'Admin'],
+      ['staff', 'User'],
+      ['svc-backup', 'Admin'],
+    ]);
+    expect(all.rows[0]).toMatchObject({
+      department: `Finance ${run}`,
+      isPrivileged: true,
+      requestTicket: { id: ticketId },
+    });
+    const q = (extra: string) =>
+      report(
+        `/api/v1/access-reports/grants?systemId=${systemId}&${extra}`,
+        accessGrantReportSchema,
+      );
+    expect((await q('privileged=true')).rows).toHaveLength(2);
+    expect((await q('withoutApproval=true')).rows.map((r) => r.accountName)).toEqual([
+      'staff',
+      'svc-backup',
+    ]);
+    expect((await q('to=2026-01-15')).rows.map((r) => r.roleName)).toEqual(['Admin']);
+    expect((await q(`departmentId=${departmentId}`)).rows).toHaveLength(2);
+    const profile = await q(`userId=${leaver.id}&includeRevoked=true`);
+    expect(profile.rows).toEqual([
+      expect.objectContaining({ accountName: 'leaver', revokedAt: expect.any(String) as unknown }),
+    ]);
+
+    const csv = await get(admin, `/api/v1/access-reports/grants?systemId=${systemId}&format=csv`);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.body.split(/\r?\n/)[0]).toContain('System code');
+    expect(csv.body).toContain('svc-backup');
+    expect((await get(reader, '/api/v1/access-reports/grants')).statusCode).toBe(403);
+  });
+
+  it('builds the users by systems matrix', async () => {
+    const matrix = await report(
+      `/api/v1/access-reports/matrix?systemId=${systemId}`,
+      accessMatrixSchema,
+    );
+    expect(matrix.systems.map((s) => s.code)).toEqual([`RP${run}`]);
+    expect(matrix.rows.map((r) => [r.user.id, r.cells[systemId]])).toEqual([
+      [staff.id, ['Admin', 'User']],
+    ]);
+    const privileged = await report(
+      `/api/v1/access-reports/matrix?systemId=${systemId}&privileged=true`,
+      accessMatrixSchema,
+    );
+    expect(privileged.rows[0]?.cells[systemId]).toEqual(['Admin']);
+    const csv = await get(admin, `/api/v1/access-reports/matrix?systemId=${systemId}&format=csv`);
+    expect(csv.body.split(/\r?\n/)[1]).toContain('Admin; User');
+  });
+
+  it('lists non-personal accounts with owners', async () => {
+    const accounts = await report(
+      `/api/v1/access-reports/accounts?systemId=${systemId}`,
+      accessAccountReportSchema,
+    );
+    expect(accounts.rows).toEqual([
+      expect.objectContaining({
+        accountName: 'svc-backup',
+        type: 'SERVICE',
+        owner: { id: owner.id, displayName: expect.any(String) as unknown },
+        ownerActive: false,
+        expiresAt: '2027-06-30',
+        roles: ['Admin'],
+        isPrivileged: true,
+      }),
+    ]);
+  });
+
+  it('shows when leavers lost their access', async () => {
+    const leavers = await report('/api/v1/access-reports/leavers', accessLeaverReportSchema);
+    const mine = leavers.tickets.find((t) => t.leaver?.id === leaver.id);
+    expect(mine?.grants).toEqual([
+      expect.objectContaining({
+        accountName: 'leaver',
+        roleName: 'User',
+        revokedAt: expect.any(String) as unknown,
+        days: 0,
+      }),
+    ]);
+    expect(mine?.grants[0]?.revokeTicket?.id).toBe(mine?.ticket.id);
+    const none = await report(
+      '/api/v1/access-reports/leavers?to=2020-01-01',
+      accessLeaverReportSchema,
+    );
+    expect(none.tickets).toEqual([]);
   });
 });

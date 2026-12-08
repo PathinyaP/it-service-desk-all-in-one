@@ -43,6 +43,7 @@ interface FormState {
   locationId: string;
   manager: PickedUser | null;
   isVip: boolean;
+  accessUntil: string;
   locale: string;
   timeZone: string;
   roleIds: string[];
@@ -65,6 +66,7 @@ function initialState(user: UserDetail | undefined, locale: string, timeZone: st
         ? { id: user.managerId, displayName: user.managerName }
         : null,
     isVip: user?.isVip ?? false,
+    accessUntil: user?.accessUntil ?? '',
     locale: user?.locale ?? locale,
     timeZone: user?.timeZone ?? timeZone,
     roleIds: user?.roleIds ?? [],
@@ -160,6 +162,7 @@ function UserForm({
         locationId: form.locationId,
         managerId: form.manager?.id ?? '',
         isVip: form.isVip,
+        accessUntil: form.accessUntil,
         locale: form.locale,
         timeZone: form.timeZone,
         roleIds: form.roleIds,
@@ -241,6 +244,13 @@ function UserForm({
           maxLength={100}
           value={form.employeeId}
           onChange={text('employeeId')}
+        />
+        <Field
+          label={t('admin:user.accessUntil')}
+          hint={t('admin:user.accessUntilHint')}
+          type="date"
+          value={form.accessUntil}
+          onChange={text('accessUntil')}
         />
         <CheckboxField
           className="self-end pb-2"

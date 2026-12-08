@@ -5,12 +5,14 @@ access grants (M9b task 1).
 
 - `repo.ts` — systems, roles, accounts, grants, and the user/team/ticket lookups the checks need.
 - `service.ts` — `AccessService`: CRUD, grant and revoke, import, history from the audit log.
+- `reports.ts` — `AccessReports`: the audit reports and their CSV.
 - `import.ts` — pure import plan and reconciliation; `sheet.ts` — first XLSX sheet as records
   (exceljs).
 - `routes.ts` — `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`,
   `/api/v1/system-accounts`, `/api/v1/access-grants` (+ `/:id/revoke`).
 
 ## Rules worth knowing
+
 - Permissions: `audit.system.read/write` for systems and roles, `audit.access.read/write` for
   accounts and grants. Agents read; Auditor reads; Admin has all.
 - History is the audit log: every change writes a row with entity `System` and the system id
@@ -42,4 +44,14 @@ access grants (M9b task 1).
   inactive user), `dormant` (no login for `dormantDays`). Nothing is written while any row has an
   issue. An applied import writes an `AccessImport` row, the usual `access.*` history rows (with
   `importId`) and an `access.import` row; unreadable files and bad mappings give 400 `csv_invalid`.
-- Not built yet: linked assets/services on a system; reports, review campaigns (later M9b tasks).
+- Reports (FR-AUD-6, docs/11 §4): `GET /api/v1/access-reports/{grants|matrix|accounts|leavers}`
+  (`audit.reports.read`, seeded on Admin and Auditor), `format=csv` for the same rows as CSV, at
+  most 5000 rows (`truncated`). `grants` is the access register (user profile with `userId`,
+  `privileged`, `withoutApproval` = no request ticket, `includeRevoked`, granted date range);
+  `matrix` users × systems (accounts with a user); `accounts` non-personal accounts with owner
+  and expiry; `leavers` offboarding tickets with each grant the leaver had when the ticket was
+  raised and the days to its removal (ticket creation stands in for the leave date).
+- Time-limited users (FR-AUD-7): `User.accessUntil` (last day, UTC) on the admin user form; after
+  it sign-in is refused and sessions end, as for an inactive user (module identity).
+- Not built yet: linked assets/services on a system; review campaigns (later M9b task); PDF/XLSX
+  report export.

@@ -249,6 +249,36 @@ describe('deactivate, unlock, set password', () => {
     expect((await login(user.email ?? '', STRONG)).statusCode).toBe(200);
   });
 
+  it('a past access-until day ends sessions and blocks sign-in', async () => {
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const user = await createUser(superAdmin, {
+      email: mail('auditor'),
+      displayName: 'External auditor',
+      password: STRONG,
+      accessUntil: day(0),
+    });
+    expect(user.accessUntil).toBe(day(0));
+    const signIn = await login(user.email ?? '', STRONG);
+    expect(signIn.statusCode).toBe(200);
+    const cookie = signIn.cookies.find((c) => c.name === SESSION_COOKIE)?.value ?? '';
+
+    const res = await call(manager, 'PATCH', `/api/v1/users/${user.id}`, {
+      accessUntil: day(-1),
+    });
+    expect(userDetailSchema.parse(res.json()).accessUntil).toBe(day(-1));
+    const session = await app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/session',
+      cookies: { [SESSION_COOKIE]: cookie },
+    });
+    expect(session.statusCode).toBe(401);
+    expect((await login(user.email ?? '', STRONG)).statusCode).toBe(401);
+
+    await call(manager, 'PATCH', `/api/v1/users/${user.id}`, { accessUntil: '' });
+    expect((await login(user.email ?? '', STRONG)).statusCode).toBe(200);
+  });
+
   it('unlock clears a lockout; set password enforces the policy', async () => {
     const user = await createUser(superAdmin, { email: mail('locked'), displayName: 'Locked' });
     await database.client.user.update({

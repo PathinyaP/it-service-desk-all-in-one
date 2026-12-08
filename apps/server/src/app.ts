@@ -72,6 +72,7 @@ import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
 import { AccessRepository } from './modules/access/repo.ts';
+import { AccessReports } from './modules/access/reports.ts';
 import { ApprovalRepository } from './modules/approvals/repo.ts';
 import { registerApprovalRoutes } from './modules/approvals/routes.ts';
 import { ApprovalService } from './modules/approvals/service.ts';
@@ -419,9 +420,10 @@ async function registerModules(
     app,
     new AssetService({ repo: new AssetRepository(database), audit, tickets }),
   );
-  const access = new AccessService({ repo: new AccessRepository(database), audit, settings });
+  const accessRepo = new AccessRepository(database);
+  const access = new AccessService({ repo: accessRepo, audit, settings });
   tickets.addCloseCheck((ticketId) => access.beforeClose(ticketId));
-  registerAccessRoutes(app, access);
+  registerAccessRoutes(app, access, new AccessReports(accessRepo));
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

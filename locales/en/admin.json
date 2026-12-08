@@ -70,6 +70,8 @@
     "jobTitle": "Job title",
     "phone": "Phone",
     "employeeId": "Employee number",
+    "accessUntil": "Access until",
+    "accessUntilHint": "Last day this person can sign in (UTC), e.g. for an external auditor. Leave empty for no limit.",
     "department": "Department",
     "location": "Location",
     "manager": "Manager",

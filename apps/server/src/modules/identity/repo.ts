@@ -8,6 +8,8 @@ export interface AuthUserRow {
   timeZone: string;
   passwordHash: string | null;
   isActive: boolean;
+  /** Sign-in refused after this (time-limited accounts). */
+  accessUntil: Date | null;
   failedLogins: number;
   lockedUntil: Date | null;
   roles: string[];
@@ -37,6 +39,7 @@ const userSelect = {
   timeZone: true,
   passwordHash: true,
   isActive: true,
+  accessUntil: true,
   failedLogins: true,
   lockedUntil: true,
   roles: { select: { role: { select: { key: true, deletedAt: true } } } },
@@ -347,6 +350,7 @@ function toAuthUser(row: {
   timeZone: string;
   passwordHash: string | null;
   isActive: boolean;
+  accessUntil: Date | null;
   failedLogins: number;
   lockedUntil: Date | null;
   roles: { role: { key: string; deletedAt: Date | null } }[];

@@ -113,6 +113,19 @@ export interface AccountFilter {
   status?: SystemAccountStatus | undefined;
 }
 
+export interface ReportGrantFilter {
+  systemId?: string | undefined;
+  /** Accounts of these users only. */
+  userIds?: readonly string[] | undefined;
+  /** Accounts that have a user. */
+  withUser?: boolean;
+  privileged?: boolean;
+  withoutApproval?: boolean;
+  includeRevoked?: boolean;
+  from?: string | undefined;
+  to?: string | undefined;
+}
+
 const active = { revokedAt: null };
 
 const systemSelect = {
@@ -590,6 +603,159 @@ export class AccessRepository extends BaseRepository {
       select: { id: true, displayName: true },
     });
     return new Map(users.map((u) => [u.id, u.displayName]));
+  }
+
+  // --- reports (docs/11 §4) ---
+
+  /** Grants with account, system and role; `take` rows at most, ordered by system and account. */
+  reportGrants(filter: ReportGrantFilter, take: number) {
+    const day = 86_400_000;
+    return this.db.accessGrant.findMany({
+      where: {
+        ...(filter.includeRevoked ? {} : active),
+        ...(filter.withoutApproval ? { requestTicketId: null } : {}),
+        ...(filter.from || filter.to
+          ? {
+              grantedAt: {
+                ...(filter.from ? { gte: new Date(`${filter.from}T00:00:00.000Z`) } : {}),
+                ...(filter.to
+                  ? { lt: new Date(new Date(`${filter.to}T00:00:00.000Z`).getTime() + day) }
+                  : {}),
+              },
+            }
+          : {}),
+        ...(filter.privileged ? { role: { isPrivileged: true } } : {}),
+        account: {
+          // History keeps grants of accounts deleted after their access was removed.
+          ...(filter.includeRevoked ? {} : notDeleted),
+          system: notDeleted,
+          ...(filter.systemId ? { systemId: filter.systemId } : {}),
+          ...(filter.userIds
+            ? { userId: { in: [...filter.userIds] } }
+            : filter.withUser
+              ? { userId: { not: null } }
+              : {}),
+        },
+      },
+      orderBy: [
+        { account: { system: { name: 'asc' } } },
+        { account: { accountName: 'asc' } },
+        { grantedAt: 'asc' },
+        { id: 'asc' },
+      ],
+      take,
+      include: {
+        role: { select: { name: true, isPrivileged: true } },
+        account: {
+          select: {
+            id: true,
+            accountName: true,
+            type: true,
+            status: true,
+            userId: true,
+            systemId: true,
+            system: { select: { code: true, name: true } },
+          },
+        },
+      },
+    });
+  }
+
+  /** Non-personal accounts with their active roles. */
+  reportAccounts(
+    filter: { systemId?: string | undefined; type?: string | undefined },
+    take: number,
+  ) {
+    return this.db.systemAccount.findMany({
+      where: {
+        ...notDeleted,
+        system: notDeleted,
+        type: filter.type ?? { not: 'PERSONAL' },
+        ...(filter.systemId ? { systemId: filter.systemId } : {}),
+      },
+      orderBy: [{ system: { name: 'asc' } }, { accountName: 'asc' }],
+      take,
+      select: {
+        id: true,
+        accountName: true,
+        type: true,
+        status: true,
+        ownerUserId: true,
+        expiresAt: true,
+        lastLoginAt: true,
+        system: { select: { code: true, name: true } },
+        grants: {
+          where: active,
+          orderBy: { grantedAt: 'asc' },
+          select: { role: { select: { name: true, isPrivileged: true } } },
+        },
+      },
+    });
+  }
+
+  /** Users for report columns, any status (leavers are inactive). */
+  async reportUsers(ids: readonly string[]) {
+    if (ids.length === 0) return [];
+    return this.db.user.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        isActive: true,
+        department: { select: { name: true } },
+      },
+    });
+  }
+
+  async departmentUserIds(departmentId: string): Promise<string[]> {
+    const users = await this.db.user.findMany({ where: { departmentId }, select: { id: true } });
+    return users.map((u) => u.id);
+  }
+
+  /** Offboarding tickets (form with a `leaver` question) raised in the range, oldest first. */
+  async leaverTickets(
+    range: { from?: Date | undefined; before?: Date | undefined },
+    take: number,
+  ): Promise<{ id: string; number: string; createdAt: Date; leaverId: string | null }[]> {
+    const items = await this.db.catalogItem.findMany({
+      where: { formSchema: { contains: '"leaver"' } },
+      select: { id: true, formSchema: true },
+    });
+    const keys = new Map<string, string>();
+    for (const item of items) {
+      if (!item.formSchema) continue;
+      const field = parseJsonText(item.formSchema, formSchemaSchema).fields.find(
+        (f) => f.type === 'leaver',
+      );
+      if (field) keys.set(item.id, field.key);
+    }
+    if (keys.size === 0) return [];
+    const tickets = await this.db.ticket.findMany({
+      where: {
+        ...notDeleted,
+        catalogItemId: { in: [...keys.keys()] },
+        ...(range.from || range.before
+          ? {
+              createdAt: {
+                ...(range.from ? { gte: range.from } : {}),
+                ...(range.before ? { lt: range.before } : {}),
+              },
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take,
+      select: { id: true, number: true, createdAt: true, catalogItemId: true, formAnswers: true },
+    });
+    return tickets.map(({ catalogItemId, formAnswers, ...t }) => {
+      const key = catalogItemId ? keys.get(catalogItemId) : undefined;
+      const answer =
+        key && formAnswers
+          ? parseJsonText(formAnswers, z.record(z.string(), z.unknown()))[key]
+          : undefined;
+      return { ...t, leaverId: typeof answer === 'string' ? answer : null };
+    });
   }
 
   // --- helpers ---

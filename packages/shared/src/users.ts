@@ -28,6 +28,8 @@ export const userSummarySchema = z.object({
   locationId: z.string().nullable(),
   locationName: z.string().nullable(),
   isActive: z.boolean(),
+  /** Last day the user may sign in (time-limited accounts, e.g. external auditors). */
+  accessUntil: z.iso.date().nullable(),
   isVip: z.boolean(),
   /** Locked after too many failed sign-ins (until this time). */
   lockedUntil: z.iso.datetime().nullable(),
@@ -85,6 +87,12 @@ const userFields = {
   locationId: optionalId,
   managerId: optionalId,
   isVip: z.boolean(),
+  /** Last day the user may sign in (UTC); empty or null = no limit. */
+  accessUntil: z.iso
+    .date()
+    .or(z.literal(''))
+    .nullable()
+    .transform((value) => (value ? new Date(`${value}T00:00:00.000Z`) : null)),
   locale: z.string().trim().min(2).max(20),
   timeZone: timeZoneSchema,
   roleIds: z.array(z.string().min(1).max(64)).max(50),
@@ -102,6 +110,7 @@ export const userCreateSchema = z.object({
   locationId: userFields.locationId.default(null),
   managerId: userFields.managerId.default(null),
   isVip: userFields.isVip.default(false),
+  accessUntil: userFields.accessUntil.default(null),
   /** Default: the organisation's language and time zone. */
   locale: userFields.locale.optional(),
   timeZone: userFields.timeZone.optional(),

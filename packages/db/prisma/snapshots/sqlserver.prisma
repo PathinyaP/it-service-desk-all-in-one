@@ -312,6 +312,7 @@ model User {
   timeZone        String    @default("Asia/Bangkok") @db.NVarChar(450)
   passwordHash    String? @db.NVarChar(450) // argon2id; null for SSO-only / magic-link users
   isActive        Boolean   @default(true)
+  accessUntil     DateTime? // sign-in refused after this (time-limited accounts, e.g. external auditors)
   isVip           Boolean   @default(false)
   departmentId    String? @db.NVarChar(450)
   locationId      String? @db.NVarChar(450)

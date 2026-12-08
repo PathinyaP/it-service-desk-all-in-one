@@ -25,6 +25,8 @@ export interface UserData {
   locationId: string | null;
   managerId: string | null;
   isVip: boolean;
+  /** Last day the user may sign in (midnight UTC of that day). */
+  accessUntil: Date | null;
   locale: string;
   timeZone: string;
   isActive: boolean;
@@ -45,6 +47,7 @@ const editableSelect = {
   locationId: true,
   managerId: true,
   isVip: true,
+  accessUntil: true,
   locale: true,
   timeZone: true,
   isActive: true,
@@ -75,6 +78,7 @@ const summarySelect = {
   departmentId: true,
   locationId: true,
   isActive: true,
+  accessUntil: true,
   isVip: true,
   lockedUntil: true,
   lastLoginAt: true,
@@ -92,6 +96,7 @@ type SummaryRow = {
   departmentId: string | null;
   locationId: string | null;
   isActive: boolean;
+  accessUntil: Date | null;
   isVip: boolean;
   lockedUntil: Date | null;
   lastLoginAt: Date | null;
@@ -112,6 +117,7 @@ function toSummary(row: SummaryRow): UserSummary {
     locationId: row.locationId,
     locationName: row.location?.name ?? null,
     isActive: row.isActive,
+    accessUntil: row.accessUntil?.toISOString().slice(0, 10) ?? null,
     isVip: row.isVip,
     lockedUntil: row.lockedUntil?.toISOString() ?? null,
     lastLoginAt: row.lastLoginAt?.toISOString() ?? null,

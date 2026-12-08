@@ -495,3 +495,7 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 ### M9b.4 — Access import and reconciliation (2026-12-08)
 - `POST /api/v1/access-imports`: a system's user list as CSV or XLSX, column mapping (guessed when absent), dry run by default. Creates accounts for matched people, updates status and last login, grants missing roles; never revokes. Findings: not in register, not in file, role not in file, orphan, dormant.
 - Agent system page → Import accounts (check, then import). New server dependency `exceljs` 4.4.0. No schema migration (`AccessImport` already existed).
+
+### M9b.5 — Access reports and time-limited users (2026-12-08)
+- `GET /api/v1/access-reports/{grants,matrix,accounts,leavers}` (`audit.reports.read`), JSON or `format=csv`: access register (user profile, privileged, without approval, removed), access matrix, shared/service/vendor/test accounts, leaver removal timeliness (days from the offboarding ticket). Agent → Access reports page.
+- `User.accessUntil` (last day the user may sign in; admin user form): after it sign-in is refused and sessions end. Migration `user_access_until` (nullable column, all providers).

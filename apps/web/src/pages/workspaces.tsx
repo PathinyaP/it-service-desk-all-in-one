@@ -81,6 +81,7 @@ export function AgentLayout(): React.JSX.Element {
   const kb = ['kb.write', 'kb.publish', 'kb.read.internal'].some((p) => permissions.includes(p));
   const assets = permissions.includes('asset.read.all');
   const systems = permissions.includes('audit.system.read');
+  const accessReports = permissions.includes('audit.reports.read');
   return (
     <WorkspaceShell
       workspace="agent"
@@ -146,6 +147,17 @@ export function AgentLayout(): React.JSX.Element {
                   activeProps={{ className: 'bg-accent font-medium' }}
                 >
                   {t('common:access.title')}
+                </Link>
+              </li>
+            )}
+            {accessReports && (
+              <li>
+                <Link
+                  to="/agent/access-reports"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:access.report.title')}
                 </Link>
               </li>
             )}

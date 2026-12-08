@@ -1,7 +1,15 @@
 import {
+  accessAccountReportQuerySchema,
+  accessAccountReportSchema,
   accessGrantInputSchema,
+  accessGrantReportQuerySchema,
+  accessGrantReportSchema,
   accessImportRequestSchema,
   accessImportResultSchema,
+  accessLeaverReportQuerySchema,
+  accessLeaverReportSchema,
+  accessMatrixQuerySchema,
+  accessMatrixSchema,
   accessRevokeInputSchema,
   idParamsSchema,
   leaverCheckSchema,
@@ -21,6 +29,7 @@ import { z } from 'zod';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { parseInput } from '../../core/validation.ts';
 import { auditActor } from '../identity/routes.ts';
+import type { AccessReports } from './reports.ts';
 import type { AccessService } from './service.ts';
 
 const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['access'], ...docs });
@@ -28,11 +37,95 @@ const created = { 201: { description: 'Created', schema: z.object({ id: z.string
 const saved = { 204: { description: 'Saved' } } as const;
 const deleted = { 204: { description: 'Deleted' } } as const;
 
-export function registerAccessRoutes(app: FastifyInstance, access: AccessService): void {
+export function registerAccessRoutes(
+  app: FastifyInstance,
+  access: AccessService,
+  reports: AccessReports,
+): void {
   registerSystems(app, access);
   registerRoles(app, access);
   registerAccounts(app, access);
   registerGrants(app, access);
+  registerReports(app, reports);
+}
+
+/** JSON, or the same rows as a CSV download with `format=csv`. */
+function reportRoute<Q extends { format: 'json' | 'csv' }, R>(
+  app: FastifyInstance,
+  name: string,
+  summary: string,
+  description: string,
+  query: z.ZodType<Q>,
+  schema: z.ZodType<R>,
+  build: (q: Q) => Promise<R>,
+  csv: (report: R) => string,
+): void {
+  app.get(
+    `/api/v1/access-reports/${name}`,
+    {
+      config: {
+        access: 'audit.reports.read',
+        docs: doc({
+          summary,
+          description: `${description} With \`format=csv\` the same rows come as a CSV file.`,
+          query,
+          responses: { 200: { description: 'Report', schema } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const q = parseInput(query, request.query);
+      const report = await build(q);
+      if (q.format === 'json') return report;
+      return reply
+        .header('content-type', 'text/csv; charset=utf-8')
+        .header('content-disposition', `attachment; filename="access-${name}.csv"`)
+        .send(csv(report));
+    },
+  );
+}
+
+function registerReports(app: FastifyInstance, reports: AccessReports): void {
+  reportRoute(
+    app,
+    'grants',
+    'Access register: one row per grant',
+    'Active grants (add `includeRevoked` for history) with account, user, role and the request and revoke tickets. Filter by user (user access profile), system, department, `privileged`, `withoutApproval` (no request ticket) and granted date range.',
+    accessGrantReportQuerySchema,
+    accessGrantReportSchema,
+    (q) => reports.grants(q),
+    (r) => reports.grantsCsv(r),
+  );
+  reportRoute(
+    app,
+    'matrix',
+    'Access matrix: users by systems',
+    "Active roles of each user's accounts per system. Accounts without a user are in the accounts report.",
+    accessMatrixQuerySchema,
+    accessMatrixSchema,
+    (q) => reports.matrix(q),
+    (r) => reports.matrixCsv(r),
+  );
+  reportRoute(
+    app,
+    'accounts',
+    'Shared, service, vendor and test accounts',
+    'Non-personal accounts with owner (and whether the owner is still active), expiry, last login and active roles.',
+    accessAccountReportQuerySchema,
+    accessAccountReportSchema,
+    (q) => reports.accounts(q),
+    (r) => reports.accountsCsv(r),
+  );
+  reportRoute(
+    app,
+    'leavers',
+    'Leaver access removal timeliness',
+    'Offboarding tickets (catalogue form with a person-leaving question) raised in the period, each grant the leaver had when the ticket was raised, when it was removed and the days taken from the request.',
+    accessLeaverReportQuerySchema,
+    accessLeaverReportSchema,
+    (q) => reports.leavers(q),
+    (r) => reports.leaversCsv(r),
+  );
 }
 
 function registerSystems(app: FastifyInstance, access: AccessService): void {
@@ -369,10 +462,7 @@ function registerGrants(app: FastifyInstance, access: AccessService): void {
       },
     },
     async (request) =>
-      access.importAccess(
-        parseInput(accessImportRequestSchema, request.body),
-        auditActor(request),
-      ),
+      access.importAccess(parseInput(accessImportRequestSchema, request.body), auditActor(request)),
   );
 
   app.get(

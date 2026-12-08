@@ -9,6 +9,7 @@ import {
   ticketPageSchema,
   type AccessGrantInput,
   type AccessImportRequest,
+  type AccessReport,
   type AccessRevokeInput,
   type SystemAccountDetail,
   type SystemAccountInput,
@@ -176,4 +177,24 @@ export async function ticketIdByNumber(number: string): Promise<string | null> {
 
 export function importAccess(request: AccessImportRequest) {
   return apiSend('POST', '/api/v1/access-imports', request, accessImportResultSchema);
+}
+
+// --- reports (docs/11 §4) ---
+
+export type ReportFilter = Readonly<Record<string, string>>;
+
+export const accessReportQuery = <T>(
+  report: AccessReport,
+  filter: ReportFilter,
+  schema: z.ZodType<T>,
+) =>
+  queryOptions({
+    queryKey: ['access-reports', report, filter],
+    queryFn: ({ signal }) =>
+      apiGet(`/api/v1/access-reports/${report}?${queryString({ ...filter })}`, schema, signal),
+  });
+
+/** The same report as a CSV download. */
+export function accessReportCsvUrl(report: AccessReport, filter: ReportFilter): string {
+  return `/api/v1/access-reports/${report}?${queryString({ ...filter, format: 'csv' })}`;
 }

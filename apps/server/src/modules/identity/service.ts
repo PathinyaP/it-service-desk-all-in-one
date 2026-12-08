@@ -17,6 +17,10 @@ import { newTotpSecret, totpUri, verifyTotp } from './totp.ts';
 
 export type LoginStatus = (typeof LOGIN_STATUSES)[number];
 
+/** Past its access-until day (UTC): treated like an inactive user. */
+const expired = (user: { accessUntil: Date | null }, now: Date) =>
+  user.accessUntil !== null && now.getTime() >= user.accessUntil.getTime() + 86_400_000;
+
 export class InvalidCredentialsError extends AppError {
   override readonly name = 'InvalidCredentialsError';
   constructor() {
@@ -155,7 +159,7 @@ export class AuthService {
   ): Promise<AuthContext> {
     const now = this.now();
     const user = await this.repo.findUserByEmail(input.email);
-    if (!user?.passwordHash || !user.isActive) {
+    if (!user?.passwordHash || !user.isActive || expired(user, now)) {
       await burnPasswordCheck(input.password);
       await this.emit({
         type: 'login.failed',
@@ -197,7 +201,7 @@ export class AuthService {
     const session = await this.repo.findActiveSession(hashToken(token), now);
     if (!session) return null;
     const user = await this.repo.findUserById(session.userId);
-    if (!user?.isActive) {
+    if (!user?.isActive || expired(user, now)) {
       await this.repo.revokeSession(session.id, now);
       return null;
     }

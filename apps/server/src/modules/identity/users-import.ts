@@ -182,6 +182,7 @@ export function planImport(
         locationId: wanted.locationId ?? null,
         managerId: null,
         isVip: false,
+        accessUntil: null,
         locale: wanted.locale ?? ctx.defaultLocale,
         timeZone: wanted.timeZone ?? ctx.defaultTimeZone,
         isActive: wanted.isActive ?? true,
