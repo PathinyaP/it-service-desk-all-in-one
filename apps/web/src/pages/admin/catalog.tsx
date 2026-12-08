@@ -33,6 +33,7 @@ import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import { teamsQuery } from '@/lib/admin';
 import { apiSend } from '@/lib/api';
+import { approvalChainsQuery } from '@/lib/approvals';
 import {
   catalogItemQuery,
   catalogItemsQuery,
@@ -298,11 +299,13 @@ function ItemEditor({ item }: { item: CatalogItem | null }) {
   const services = useQuery(servicesQuery);
   const categories = useQuery(categoriesQuery);
   const teams = useQuery(teamsQuery);
+  const chains = useQuery(approvalChainsQuery);
   const [name, setName] = useState(item?.name ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
   const [serviceId, setService] = useState(item?.serviceId ?? '');
   const [categoryId, setCategory] = useState(item?.categoryId ?? '');
   const [defaultTeamId, setTeam] = useState(item?.defaultTeamId ?? '');
+  const [approvalChainId, setChain] = useState(item?.approvalChainId ?? '');
   const [ticketType, setType] = useState<CatalogItem['ticketType']>(
     item?.ticketType ?? 'SERVICE_REQUEST',
   );
@@ -367,6 +370,7 @@ function ItemEditor({ item }: { item: CatalogItem | null }) {
             serviceId,
             categoryId,
             defaultTeamId,
+            approvalChainId,
             ticketType,
             icon,
             sortOrder: Number(sortOrder) || 0,
@@ -425,6 +429,20 @@ function ItemEditor({ item }: { item: CatalogItem | null }) {
             options={[
               ['', t('admin:user.none')],
               ...(teams.data ?? []).map((team) => [team.id, team.name] as const),
+            ]}
+          />
+          <SelectField
+            label={t('admin:catalog.approvalChain')}
+            hint={t('admin:catalog.approvalChainHint')}
+            value={approvalChainId}
+            onChange={(e) => {
+              setChain(e.target.value);
+            }}
+            options={[
+              ['', t('admin:user.none')],
+              ...(chains.data ?? [])
+                .filter((c) => c.isActive || c.id === item?.approvalChainId)
+                .map((c) => [c.id, c.name] as const),
             ]}
           />
           <SelectField

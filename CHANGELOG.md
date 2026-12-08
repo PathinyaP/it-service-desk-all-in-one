@@ -478,3 +478,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`, `/api/v1/system-accounts`, `/api/v1/access-grants` (+ `/:id/revoke`); permissions `audit.system.*` / `audit.access.*`; error codes `grant_exists`, `grant_revoked`.
 - History is the audit log (entity `System`, actions `access.*`, updates keep `changes`); grants are never edited or deleted, a revoke closes them; soft deletes blocked while in use.
 - Web: agent Systems list, system page (roles, accounts, history), account page (grant with request ticket number, revoke). No schema migration (models existed since M1).
+
+### M7.2 — Approval chains and approvals (2026-12-08)
+- `/api/v1/approval-chains` (admin, audited), `/api/v1/approvals` (mine + decision), `/api/v1/approval-links/:token` (signed, expiring, sign-in required), `/api/v1/tickets/:id/approvals`; error codes `approval_pending`, `approval_decided`, `approval_link_invalid`.
+- Catalogue items take an approval chain; requests wait in the new seeded `pending_approval` status; settings `approvals.fallbackApproverId`, `approvals.linkExpiryDays`; ticket events `APPROVAL_REQUESTED` / `APPROVAL_DECIDED`.
+- Web: admin Approval chains (+ settings), chain on the item editor, portal My approvals, link page `/portal/approve/<token>`, approvals panel on tickets. No schema migration (models existed since M1).

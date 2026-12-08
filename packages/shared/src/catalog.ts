@@ -285,6 +285,8 @@ export const catalogItemSchema = z.object({
   ticketType: z.enum(V1_TICKET_TYPES),
   form: formSchemaSchema,
   defaultTeamId: z.string().nullable(),
+  /** Approval chain a request must pass before it is worked on (FR-APR-1). */
+  approvalChainId: z.string().nullable(),
   sortOrder: z.number().int(),
   isActive: z.boolean(),
 });
@@ -306,6 +308,7 @@ export const catalogItemInputSchema = z.object({
   form: formSchemaSchema.default({ fields: [] }),
   /** Team the request goes to. */
   defaultTeamId: optionalId.default(null),
+  approvalChainId: optionalId.default(null),
   sortOrder: z.number().int().min(0).max(100_000).default(0),
   isActive: z.boolean().default(true),
 });

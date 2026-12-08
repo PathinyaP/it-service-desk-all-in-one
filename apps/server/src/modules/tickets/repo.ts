@@ -266,6 +266,11 @@ export class TicketRepository extends BaseRepository {
     return (await this.db.team.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
   }
 
+  /** The ticket waits for an approval decision (approvals module rows, read by ticket id). */
+  async hasPendingApprovals(ticketId: string): Promise<boolean> {
+    return (await this.db.approval.count({ where: { ticketId, status: 'PENDING' } })) > 0;
+  }
+
   async isTeamMember(teamId: string, userId: string): Promise<boolean> {
     return (await this.db.teamMember.count({ where: { teamId, userId } })) > 0;
   }

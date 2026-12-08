@@ -53,6 +53,13 @@ export function PortalLayout(): React.JSX.Element {
           >
             {t('common:kb.title')}
           </Link>
+          <Link
+            to="/portal/approvals"
+            className="rounded-md px-3 py-1.5 hover:bg-accent"
+            activeProps={{ className: 'bg-accent font-medium' }}
+          >
+            {t('common:approval.mine')}
+          </Link>
           {assets && (
             <Link
               to="/portal/assets"
@@ -162,6 +169,7 @@ type AdminPath =
   | '/admin/categories'
   | '/admin/ticket-settings'
   | '/admin/catalog'
+  | '/admin/approval-chains'
   | '/admin/business-hours'
   | '/admin/sla-policies';
 
@@ -199,6 +207,7 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
         permission: SD,
       },
       { to: '/admin/catalog', label: () => t('admin:nav.catalog'), permission: SD },
+      { to: '/admin/approval-chains', label: () => t('admin:nav.approvalChains'), permission: SD },
       {
         to: '/admin/business-hours',
         label: () => t('admin:nav.calendars'),

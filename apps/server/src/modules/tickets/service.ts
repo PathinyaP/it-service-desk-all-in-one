@@ -283,6 +283,51 @@ export class TicketService {
     });
   }
 
+  /**
+   * Approval flow (docs/04-workflows.md §3): move the request to PENDING (the `pending_approval`
+   * status), OPEN (approved) or CANCELLED (rejected), or keep the status (`null`), writing
+   * `events` too. `actorId` is the deciding approver, or null for the system. Final tickets
+   * are left alone.
+   */
+  async approvalMove(
+    id: string,
+    to: 'PENDING' | 'OPEN' | 'CANCELLED' | null,
+    actorId: string | null,
+    events: readonly EventData[],
+  ): Promise<void> {
+    const row = await this.repo.find(id);
+    if (!row || isFinal(row.statusCategory)) return;
+    const status =
+      to === null
+        ? null
+        : to === 'PENDING'
+          ? ((await this.repo.listStatuses()).find(
+              (s) => s.isActive && s.key === 'pending_approval',
+            ) ?? (await this.firstStatus('PENDING')))
+          : await this.firstStatus(to);
+    const changes: TicketChanges = {};
+    const all: EventData[] = [];
+    if (status && status.id !== row.statusId) {
+      Object.assign(changes, {
+        statusId: status.id,
+        statusCategory: status.category,
+        ...lifecycleStamps(row.statusCategory, status.category, this.now()),
+      });
+      all.push(await this.statusEvent(row.statusId, status));
+    }
+    all.push(...events);
+    if (all.length === 0) return;
+    await this.repo.update(row.id, changes, actorId, all);
+    await this.bus.emit('ticket.changed', {
+      ticketId: row.id,
+      actorId,
+      kinds: all.map((e) => e.kind),
+      ...(status && status.category !== row.statusCategory
+        ? { statusCategory: { from: row.statusCategory, to: status.category } }
+        : {}),
+    });
+  }
+
   async history(id: string, principal: Principal): Promise<TicketEvent[]> {
     await this.requireReadable(id, principal);
     return this.repo.events(id);
@@ -429,6 +474,10 @@ export class TicketService {
     const status = await this.repo.findStatus(input.statusId);
     if (!status?.isActive) throw new UnknownReferenceError('statusId');
     if (status.id === row.statusId) return;
+    // The approval chain decides when the request goes on; the desk may only cancel it.
+    if (status.category !== 'CANCELLED' && (await this.repo.hasPendingApprovals(row.id))) {
+      throw new ConflictError('approval_pending', 'The request is waiting for approval');
+    }
     if (!canMove(row.statusCategory, status.category)) {
       throw new ConflictError(
         'invalid_status_change',

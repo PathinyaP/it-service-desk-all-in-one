@@ -76,6 +76,10 @@ export const ERROR_CODES = [
   // access governance
   'grant_exists',
   'grant_revoked',
+  // approvals
+  'approval_pending',
+  'approval_decided',
+  'approval_link_invalid',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

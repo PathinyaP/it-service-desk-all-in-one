@@ -19,6 +19,7 @@ import { LoginPage, nextStepFor } from '@/pages/auth/login';
 import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
+import { ApprovalChainsPage } from '@/pages/admin/approvals';
 import { CatalogItemPage, CatalogPage } from '@/pages/admin/catalog';
 import { RolePage, RolesPage } from '@/pages/admin/roles';
 import { DepartmentsPage, LocationsPage, TeamsPage } from '@/pages/admin/org';
@@ -35,6 +36,7 @@ import { CannedPage } from '@/pages/agent/canned';
 import { KbEditorPage, KbManagePage } from '@/pages/agent/kb';
 import { TicketsPage } from '@/pages/agent/tickets';
 import { CatalogBrowsePage, RequestItemPage } from '@/pages/portal/catalog';
+import { ApprovalLinkPage, ApprovalPage, MyApprovalsPage } from '@/pages/portal/approvals';
 import { MyAssetsPage } from '@/pages/portal/assets';
 import { KbArticlePage, KbBrowsePage } from '@/pages/portal/kb';
 import {
@@ -250,7 +252,16 @@ function adminPage<TPath extends string>(
  */
 function useParam(
   name:
-    'userId' | 'roleId' | 'teamId' | 'itemId' | 'articleId' | 'assetId' | 'systemId' | 'accountId',
+    | 'userId'
+    | 'roleId'
+    | 'teamId'
+    | 'itemId'
+    | 'articleId'
+    | 'assetId'
+    | 'systemId'
+    | 'accountId'
+    | 'approvalId'
+    | 'token',
 ): string {
   const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
   return params[name] ?? '';
@@ -274,6 +285,16 @@ function AdminCatalogItem(): React.JSX.Element {
 function PortalCatalogItem(): React.JSX.Element {
   const id = useParam('itemId');
   return <RequestItemPage key={id} id={id} />;
+}
+
+function PortalApproval(): React.JSX.Element {
+  const id = useParam('approvalId');
+  return <ApprovalPage key={id} id={id} />;
+}
+
+function PortalApprovalLink(): React.JSX.Element {
+  const token = useParam('token');
+  return <ApprovalLinkPage key={token} token={token} />;
 }
 
 function PortalKbArticle(): React.JSX.Element {
@@ -379,6 +400,22 @@ const routeTree = rootRoute.addChildren([
         component: PortalKbArticle,
       }),
       createRoute({ getParentRoute: () => portalRoute, path: '/assets', component: MyAssetsPage }),
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/approvals',
+        component: MyApprovalsPage,
+      }),
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/approvals/$approvalId',
+        component: PortalApproval,
+      }),
+      // Emailed approve/reject link (ADR-009): sign-in first, like any portal page.
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/approve/$token',
+        component: PortalApprovalLink,
+      }),
     ]),
     agentRoute.addChildren([
       createRoute({
@@ -441,6 +478,7 @@ const routeTree = rootRoute.addChildren([
       adminPage('/ticket-settings', 'settings.servicedesk.write', TicketSettingsPage),
       adminPage('/catalog', 'settings.servicedesk.write', CatalogPage),
       adminPage('/catalog/$itemId', 'settings.servicedesk.write', AdminCatalogItem),
+      adminPage('/approval-chains', 'settings.servicedesk.write', ApprovalChainsPage),
       adminPage('/business-hours', 'settings.sla.write', CalendarsPage),
       adminPage('/sla-policies', 'settings.sla.write', SlaPoliciesPage),
     ]),

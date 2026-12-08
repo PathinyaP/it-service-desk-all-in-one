@@ -767,5 +767,30 @@
       "grantCreated": "Access granted",
       "grantRevoked": "Access revoked"
     }
+  },
+  "approval": {
+    "title": "Approvals",
+    "mine": "My approvals",
+    "show": "Show",
+    "all": "All",
+    "none": "Nothing to approve.",
+    "request": "Request",
+    "requester": "Requested by",
+    "asked": "Asked",
+    "statusLabel": "Status",
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    },
+    "step": "Step {{n}}",
+    "requestedBy": "Requested by {{name}} on {{when}}",
+    "comment": "Comment",
+    "commentHint": "Required when you reject. The requester sees it.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "decidedAt": "Decided on {{when}}",
+    "back": "Back to my approvals"
   }
 }

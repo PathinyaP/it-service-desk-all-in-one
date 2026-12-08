@@ -43,6 +43,7 @@ export const API_TAGS = {
   tickets: 'Tickets: create, work, assign, status, merge and link',
   servicedesk: 'Service desk lists: statuses, categories, priority matrix (admin)',
   catalog: 'Service catalogue: services, items, forms (admin) and requests (portal)',
+  approvals: 'Approvals: chains (admin), my approvals, emailed approve/reject links',
   sla: 'SLA: business calendars, holidays and policies (admin)',
   kb: 'Knowledge base: articles, translations, versions (writers) and reading (everyone)',
   assets: 'Assets: types with custom fields, assets, history, ticket links, CSV import/export',

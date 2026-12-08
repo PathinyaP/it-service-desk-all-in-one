@@ -21,4 +21,5 @@ Ticket categories and the service catalogue (FR-TKT-2, FR-PRT-3, docs/05 "Admin 
 - User answers must be active users; file answers are the requester's pending uploads and become
   ticket attachments. `/api/v1/catalog/people` gives requesters names only, for the user picker.
 - The portal hides inactive items and items of inactive services (404 on the detail and request).
-- Asset picker questions wait for assets (M9); approval chains are the next M7 task.
+- Asset picker questions wait for assets (M9). An item may name an approval chain: the request then
+  starts it (module `approvals`) right after the ticket is created.

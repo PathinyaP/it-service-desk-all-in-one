@@ -50,6 +50,8 @@ const STATUSES: readonly {
   { key: 'in_progress', label: 'In progress', category: 'OPEN' },
   { key: 'waiting_on_user', label: 'Waiting on user', category: 'PENDING' },
   { key: 'waiting_on_vendor', label: 'Waiting on vendor', category: 'PENDING' },
+  // Requests wait here for their approval chain (docs/04-workflows.md §3).
+  { key: 'pending_approval', label: 'Pending approval', category: 'PENDING' },
   { key: 'resolved', label: 'Resolved', category: 'RESOLVED' },
   { key: 'closed', label: 'Closed', category: 'CLOSED' },
   { key: 'cancelled', label: 'Cancelled', category: 'CANCELLED' },

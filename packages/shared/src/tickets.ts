@@ -43,6 +43,8 @@ export const TICKET_EVENT_KINDS = [
   'PARENT_CHANGED',
   'SLA_WARNING',
   'SLA_BREACHED',
+  'APPROVAL_REQUESTED',
+  'APPROVAL_DECIDED',
 ] as const;
 export type TicketEventKind = (typeof TICKET_EVENT_KINDS)[number];
 

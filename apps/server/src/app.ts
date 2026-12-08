@@ -72,6 +72,9 @@ import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
 import { AccessRepository } from './modules/access/repo.ts';
+import { ApprovalRepository } from './modules/approvals/repo.ts';
+import { registerApprovalRoutes } from './modules/approvals/routes.ts';
+import { ApprovalService } from './modules/approvals/service.ts';
 import { registerAccessRoutes } from './modules/access/routes.ts';
 import { AccessService } from './modules/access/service.ts';
 import { AssetRepository } from './modules/assets/repo.ts';
@@ -381,11 +384,26 @@ async function registerModules(
     new CannedService({ repo: new CannedRepository(database), tickets, audit }),
   );
   registerStatusRoutes(app, new StatusService({ repo: ticketRepo, audit }));
+  const approvals = new ApprovalService({
+    repo: new ApprovalRepository(database),
+    audit,
+    settings,
+    bus,
+    tickets,
+    linkKey: deriveKey(config.APP_SECRET, 'approval-link'),
+  });
+  registerApprovalRoutes(app, approvals);
   const catalogRepo = new CatalogRepository(database);
   registerCatalogRoutes(app, new CategoryService({ repo: catalogRepo, audit }));
   registerServiceCatalogRoutes(
     app,
-    new CatalogService({ repo: catalogRepo, audit, tickets, locales: () => i18n.available() }),
+    new CatalogService({
+      repo: catalogRepo,
+      audit,
+      tickets,
+      approvals,
+      locales: () => i18n.available(),
+    }),
   );
   registerKbRoutes(
     app,

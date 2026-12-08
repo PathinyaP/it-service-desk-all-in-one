@@ -45,6 +45,7 @@ const itemSelect = {
   ticketType: true,
   formSchema: true,
   defaultTeamId: true,
+  approvalChainId: true,
   sortOrder: true,
   isActive: true,
 } as const;
@@ -291,6 +292,10 @@ export class CatalogRepository extends BaseRepository {
 
   // --- lookups ---
 
+  async activeChainExists(id: string): Promise<boolean> {
+    return (await this.db.approvalChain.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
+  }
+
   async categoryExists(id: string): Promise<boolean> {
     return (await this.db.category.count({ where: { id, ...notDeleted } })) > 0;
   }
@@ -331,6 +336,7 @@ function toItem(row: {
   ticketType: string;
   formSchema: string | null;
   defaultTeamId: string | null;
+  approvalChainId: string | null;
   sortOrder: number;
   isActive: boolean;
 }): CatalogItem {

@@ -10,7 +10,8 @@
     "ticketSettings": "Priorities & numbering",
     "calendars": "Business hours",
     "slaPolicies": "SLA policies",
-    "catalog": "Service catalogue"
+    "catalog": "Service catalogue",
+    "approvalChains": "Approval chains"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -513,6 +514,37 @@
       "file": "Files",
       "section": "Section header",
       "info": "Info text"
-    }
+    },
+    "approvalChain": "Approval chain",
+    "approvalChainHint": "Requests for this item wait for these approvals before the desk works on them."
+  },
+  "approvals": {
+    "title": "Approval chains",
+    "new": "New approval chain",
+    "edit": "Edit approval chain",
+    "empty": "No approval chains yet.",
+    "delete": "Delete the approval chain \"{{name}}\"? Items that use it must be changed first.",
+    "steps": "Steps",
+    "items": "Items",
+    "step": "Step {{n}}",
+    "removeStep": "Remove step {{n}}",
+    "addStep": "Add step",
+    "approver": "Approver",
+    "user": "User",
+    "team": "Team",
+    "ruleLabel": "Team members who must approve",
+    "type": {
+      "USER": "A named user",
+      "REQUESTER_MANAGER": "The requester's manager",
+      "TEAM": "Members of a team"
+    },
+    "rule": {
+      "ANY": "any one",
+      "ALL": "all"
+    },
+    "settings": "Approval settings",
+    "fallback": "Fallback approver",
+    "fallbackHint": "Asked instead of the manager when the requester has none. When empty, such requests wait for the desk.",
+    "linkExpiry": "Email link valid for (days)"
   }
 }

@@ -11,6 +11,7 @@ import { Plus, Star } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 import { Badge, ConfirmDialog, SelectField } from '@/components/admin';
+import { TicketApprovals } from '@/components/approvals';
 import { CommentThread, FileList, UploadButton, useUploads } from '@/components/comment-thread';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
@@ -303,6 +304,7 @@ export function PortalTicketPage({ id }: { id: string }) {
         />
       )}
       {data.attachments.length > 0 && <FileList files={data.attachments} />}
+      <TicketApprovals ticketId={id} />
       <h2 className="text-lg font-semibold">{t('common:conversation.title')}</h2>
       <CommentThread ticketId={id} desk={false} readOnly={final || category === 'RESOLVED'} />
       {final && <p className="text-sm text-muted-foreground">{t('common:portal.closedNote')}</p>}

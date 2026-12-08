@@ -46,6 +46,11 @@ export interface TicketCreator {
   ): Promise<{ id: string; number: string }>;
 }
 
+/** Starts the item's approval chain on a new request (approvals module). */
+export interface ApprovalStarter {
+  start(ticketId: string): Promise<void>;
+}
+
 /**
  * Service catalogue (FR-PRT-3): services and items with their forms and translations (admin,
  * audited), the portal view in the reader's language, and requests that become tickets.
@@ -54,6 +59,7 @@ export class CatalogService {
   private readonly repo: CatalogRepository;
   private readonly audit: AuditService;
   private readonly tickets: TicketCreator;
+  private readonly approvals: ApprovalStarter | null;
   private readonly locales: () => readonly string[];
   private readonly now: () => Date;
 
@@ -61,9 +67,11 @@ export class CatalogService {
     repo: CatalogRepository;
     audit: AuditService;
     tickets: TicketCreator;
+    approvals?: ApprovalStarter;
     locales: () => readonly string[];
     now?: () => Date;
   }) {
+    this.approvals = options.approvals ?? null;
     this.repo = options.repo;
     this.audit = options.audit;
     this.tickets = options.tickets;
@@ -265,7 +273,7 @@ export class CatalogService {
     const files = item.form.fields.flatMap((f) =>
       f.type === 'file' ? ((answers[f.key] as string[] | undefined) ?? []) : [],
     );
-    return this.tickets.create(
+    const ticket = await this.tickets.create(
       ticketCreateSchema.parse({
         type: item.ticketType,
         title: item.name,
@@ -277,6 +285,8 @@ export class CatalogService {
       principal,
       { catalogItemId: item.id, formAnswers: JSON.stringify(answers), teamId: item.defaultTeamId },
     );
+    await this.approvals?.start(ticket.id);
+    return ticket;
   }
 
   // --- helpers ---
@@ -327,6 +337,9 @@ export class CatalogService {
     }
     if (input.defaultTeamId && !(await this.repo.activeTeamExists(input.defaultTeamId))) {
       throw new UnknownReferenceError('defaultTeamId');
+    }
+    if (input.approvalChainId && !(await this.repo.activeChainExists(input.approvalChainId))) {
+      throw new UnknownReferenceError('approvalChainId');
     }
   }
 

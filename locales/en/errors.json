@@ -55,5 +55,8 @@
   "asset_tag_taken": "Another asset already has this asset tag.",
   "invalid_custom_field": "A custom field value is missing or not valid for this asset type.",
   "grant_exists": "This account already has this role.",
-  "grant_revoked": "This access was already revoked."
+  "grant_revoked": "This access was already revoked.",
+  "approval_pending": "This request is waiting for approval. Until then it can only be cancelled.",
+  "approval_decided": "This approval was already decided or is no longer needed.",
+  "approval_link_invalid": "This approval link is not valid or has expired. Open My approvals instead."
 }
