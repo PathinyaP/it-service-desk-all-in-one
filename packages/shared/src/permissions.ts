@@ -148,7 +148,13 @@ export interface RoleDefinition {
   permissions: readonly Permission[];
 }
 
-const REQUESTER: readonly Permission[] = ['ticket.create', 'ticket.read.own', 'asset.read.own'];
+// Review decisions are limited to the items assigned to the user (system owners, managers).
+const REQUESTER: readonly Permission[] = [
+  'ticket.create',
+  'ticket.read.own',
+  'asset.read.own',
+  'audit.review.decide',
+];
 
 const AGENT: readonly Permission[] = [
   ...REQUESTER,

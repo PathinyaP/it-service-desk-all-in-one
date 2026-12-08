@@ -73,6 +73,8 @@ import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
 import { AccessRepository } from './modules/access/repo.ts';
 import { AccessReports } from './modules/access/reports.ts';
+import { AccessReviewRepository } from './modules/access/reviews-repo.ts';
+import { AccessReviewService } from './modules/access/reviews.ts';
 import { ApprovalRepository } from './modules/approvals/repo.ts';
 import { registerApprovalRoutes } from './modules/approvals/routes.ts';
 import { ApprovalService } from './modules/approvals/service.ts';
@@ -423,7 +425,12 @@ async function registerModules(
   const accessRepo = new AccessRepository(database);
   const access = new AccessService({ repo: accessRepo, audit, settings });
   tickets.addCloseCheck((ticketId) => access.beforeClose(ticketId));
-  registerAccessRoutes(app, access, new AccessReports(accessRepo));
+  registerAccessRoutes(
+    app,
+    access,
+    new AccessReports(accessRepo),
+    new AccessReviewService({ repo: new AccessReviewRepository(database), audit, tickets }),
+  );
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

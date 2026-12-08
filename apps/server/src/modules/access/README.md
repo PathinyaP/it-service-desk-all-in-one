@@ -6,6 +6,7 @@ access grants (M9b task 1).
 - `repo.ts` — systems, roles, accounts, grants, and the user/team/ticket lookups the checks need.
 - `service.ts` — `AccessService`: CRUD, grant and revoke, import, history from the audit log.
 - `reports.ts` — `AccessReports`: the audit reports and their CSV.
+- `reviews.ts`, `reviews-repo.ts` — `AccessReviewService`: review campaigns and the evidence pack.
 - `import.ts` — pure import plan and reconciliation; `sheet.ts` — first XLSX sheet as records
   (exceljs).
 - `routes.ts` — `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`,
@@ -53,5 +54,17 @@ access grants (M9b task 1).
   raised and the days to its removal (ticket creation stands in for the leave date).
 - Time-limited users (FR-AUD-7): `User.accessUntil` (last day, UTC) on the admin user form; after
   it sign-in is refused and sessions end, as for an inactive user (module identity).
-- Not built yet: linked assets/services on a system; review campaigns (later M9b task); PDF/XLSX
-  report export.
+- Review campaigns (FR-AUD-8, docs/11 §3.2): `/api/v1/access-reviews` (`audit.review.manage`;
+  read also with `audit.reports.read`). DRAFT → start snapshots the active grants in scope
+  (systems, empty = all active; privileged only) into `AccessReviewItem`s with a reviewer by rule:
+  system owner, the account user's manager, or named. `reviewerId` is the named reviewer, or the
+  fallback when the rule finds no active person; with none, start fails (409
+  `review_no_reviewer`). Reviewers (`audit.review.decide`, on End user by default) see their items
+  at `/api/v1/my-access-reviews` and decide with `/api/v1/access-review-decisions`: a decision is
+  final unless NOT_SURE; REMOVE/MODIFY need a comment and raise a SERVICE_REQUEST ticket (requester
+  = reviewer, team = the system's technical team). Close needs every item finally decided and
+  every follow-up ticket resolved, closed or cancelled. Evidence pack: XLSX at `/:id/evidence`;
+  the PDF is the browser print of the campaign page. History: audit rows with entity
+  `AccessReviewCampaign` (`access.review.*`).
+- Not built yet: linked assets/services on a system; review reminders/emails; default review
+  cycles per system; PDF/XLSX report export.

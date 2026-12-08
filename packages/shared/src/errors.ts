@@ -81,6 +81,12 @@ export const ERROR_CODES = [
   'approval_decided',
   'approval_link_invalid',
   'leaver_open_items',
+  // access reviews
+  'review_state',
+  'review_no_reviewer',
+  'review_empty',
+  'review_decided',
+  'review_open_items',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

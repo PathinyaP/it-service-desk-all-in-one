@@ -58,6 +58,7 @@ beforeAll(async () => {
     'ticket.create',
     'ticket.read.own',
     'asset.read.own',
+    'audit.review.decide',
   ]);
   reader = await actors.create(['user.read']);
   const list = z.array(roleSchema).parse((await call(superAdmin, 'GET', '/api/v1/roles')).json());

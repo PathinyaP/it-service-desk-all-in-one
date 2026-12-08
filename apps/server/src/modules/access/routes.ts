@@ -1,4 +1,9 @@
 import {
+  accessReviewDecideSchema,
+  accessReviewDetailSchema,
+  accessReviewInputSchema,
+  accessReviewItemSchema,
+  accessReviewSummarySchema,
   accessAccountReportQuerySchema,
   accessAccountReportSchema,
   accessGrantInputSchema,
@@ -30,6 +35,7 @@ import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { parseInput } from '../../core/validation.ts';
 import { auditActor } from '../identity/routes.ts';
 import type { AccessReports } from './reports.ts';
+import type { AccessReviewService } from './reviews.ts';
 import type { AccessService } from './service.ts';
 
 const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['access'], ...docs });
@@ -41,12 +47,187 @@ export function registerAccessRoutes(
   app: FastifyInstance,
   access: AccessService,
   reports: AccessReports,
+  reviews: AccessReviewService,
 ): void {
   registerSystems(app, access);
   registerRoles(app, access);
   registerAccounts(app, access);
   registerGrants(app, access);
   registerReports(app, reports);
+  registerReviews(app, reviews);
+}
+
+const REVIEW_READ = { anyOf: ['audit.review.manage', 'audit.reports.read'] } as const;
+
+function registerReviews(app: FastifyInstance, reviews: AccessReviewService): void {
+  const base = '/api/v1/access-reviews';
+  const action = (
+    path: string,
+    summary: string,
+    description: string,
+    run: (id: string, request: Parameters<typeof auditActor>[0]) => Promise<void>,
+  ) => {
+    app.post(
+      `${base}/:id/${path}`,
+      {
+        config: {
+          access: 'audit.review.manage',
+          docs: doc({ summary, description, params: idParamsSchema, responses: saved }),
+        },
+      },
+      async (request, reply) => {
+        const { id } = parseInput(idParamsSchema, request.params);
+        await run(id, request);
+        return reply.status(204).send();
+      },
+    );
+  };
+  app.get(
+    base,
+    {
+      config: {
+        access: REVIEW_READ,
+        docs: doc({
+          summary: 'List access review campaigns',
+          description: 'Newest first, with progress totals.',
+          responses: {
+            200: { description: 'Campaigns', schema: z.array(accessReviewSummarySchema) },
+          },
+        }),
+      },
+    },
+    () => reviews.list(),
+  );
+  app.post(
+    base,
+    {
+      config: {
+        access: 'audit.review.manage',
+        docs: doc({
+          summary: 'Create an access review campaign (draft)',
+          description:
+            "Scope: systems (empty = all active) and privileged only. Reviewer rule: system owner, user's manager or named; `reviewerId` is the named reviewer, or who reviews when the rule finds nobody active.",
+          body: accessReviewInputSchema,
+          responses: created,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const id = await reviews.create(
+        parseInput(accessReviewInputSchema, request.body),
+        auditActor(request),
+      );
+      return reply.status(201).send({ id });
+    },
+  );
+  app.get(
+    `${base}/:id`,
+    {
+      config: {
+        access: REVIEW_READ,
+        docs: doc({
+          summary: 'Access review campaign with its items',
+          description: 'Items with reviewer, decision and follow-up ticket.',
+          params: idParamsSchema,
+          responses: { 200: { description: 'Campaign', schema: accessReviewDetailSchema } },
+        }),
+      },
+    },
+    (request) => reviews.get(parseInput(idParamsSchema, request.params).id),
+  );
+  app.put(
+    `${base}/:id`,
+    {
+      config: {
+        access: 'audit.review.manage',
+        docs: doc({
+          summary: 'Change a draft campaign',
+          description: 'Only while DRAFT (409 `review_state`).',
+          params: idParamsSchema,
+          body: accessReviewInputSchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      await reviews.update(
+        parseInput(idParamsSchema, request.params).id,
+        parseInput(accessReviewInputSchema, request.body),
+        auditActor(request),
+      );
+      return reply.status(204).send();
+    },
+  );
+  action(
+    'start',
+    'Start a campaign',
+    'Snapshots the active grants in scope into review items and opens the campaign. 409 `review_empty` when nothing is in scope, `review_no_reviewer` when some access has no active reviewer.',
+    (id, request) => reviews.start(id, auditActor(request)),
+  );
+  action('cancel', 'Cancel a campaign', 'DRAFT or OPEN only.', (id, request) =>
+    reviews.cancel(id, auditActor(request)),
+  );
+  action(
+    'close',
+    'Close a campaign',
+    'Needs a final decision (not NOT_SURE) on every item and every follow-up ticket resolved, closed or cancelled (409 `review_open_items`).',
+    (id, request) => reviews.close(id, auditActor(request)),
+  );
+  app.get(
+    `${base}/:id/evidence`,
+    {
+      config: {
+        access: REVIEW_READ,
+        docs: doc({
+          summary: 'Evidence pack (XLSX)',
+          description:
+            'Campaign sheet (scope, reviewers, dates, totals) and items sheet (decisions, timestamps, follow-up tickets and their completion).',
+          params: idParamsSchema,
+          responses: { 200: { description: 'XLSX file', binary: true } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const file = await reviews.evidenceXlsx(parseInput(idParamsSchema, request.params).id);
+      return reply
+        .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        .header('content-disposition', `attachment; filename="${file.name}"`)
+        .send(file.data);
+    },
+  );
+  app.get(
+    '/api/v1/my-access-reviews',
+    {
+      config: {
+        access: 'audit.review.decide',
+        docs: doc({
+          summary: 'My review items',
+          description: 'Items assigned to you in open campaigns.',
+          responses: { 200: { description: 'Items', schema: z.array(accessReviewItemSchema) } },
+        }),
+      },
+    },
+    (request) => reviews.mine(auditActor(request).id),
+  );
+  app.post(
+    '/api/v1/access-review-decisions',
+    {
+      config: {
+        access: 'audit.review.decide',
+        docs: doc({
+          summary: 'Decide review items',
+          description:
+            "Your own items in open campaigns. KEEP, REMOVE, MODIFY or NOT_SURE (only NOT_SURE can be decided again; 409 `review_decided`). REMOVE and MODIFY need a comment and raise one ticket per item for the system's technical team.",
+          body: accessReviewDecideSchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      await reviews.decide(parseInput(accessReviewDecideSchema, request.body), auditActor(request));
+      return reply.status(204).send();
+    },
+  );
 }
 
 /** JSON, or the same rows as a CSV download with `format=csv`. */

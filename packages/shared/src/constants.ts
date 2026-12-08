@@ -57,6 +57,8 @@ export const SYSTEM_ROLE_RISK = ['LOW', 'MEDIUM', 'HIGH'] as const;
 export const SYSTEM_ACCOUNT_TYPES = ['PERSONAL', 'SHARED', 'SERVICE', 'VENDOR', 'TEST'] as const;
 export const SYSTEM_ACCOUNT_STATUS = ['ACTIVE', 'DISABLED', 'REMOVED'] as const;
 export const ACCESS_REVIEW_DECISIONS = ['KEEP', 'REMOVE', 'MODIFY', 'NOT_SURE'] as const;
+export const ACCESS_REVIEW_STATUS = ['DRAFT', 'OPEN', 'CLOSED', 'CANCELLED'] as const;
+export const ACCESS_REVIEWER_RULES = ['SYSTEM_OWNER', 'USER_MANAGER', 'NAMED'] as const;
 
 export type TicketType = (typeof TICKET_TYPES)[number];
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number];

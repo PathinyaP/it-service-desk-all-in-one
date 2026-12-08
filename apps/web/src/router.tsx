@@ -32,6 +32,8 @@ import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
 import { AccountPage, SystemImportPage, SystemPage, SystemsPage } from '@/pages/agent/access';
 import { AccessReportsPage } from '@/pages/agent/access-reports';
+import { AccessReviewPage, AccessReviewsPage } from '@/pages/agent/access-reviews';
+import { MyAccessReviewsPage } from '@/pages/portal/access-reviews';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
 import { CannedPage } from '@/pages/agent/canned';
 import { KbEditorPage, KbManagePage } from '@/pages/agent/kb';
@@ -262,6 +264,7 @@ function useParam(
     | 'systemId'
     | 'accountId'
     | 'approvalId'
+    | 'reviewId'
     | 'token',
 ): string {
   const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
@@ -316,6 +319,11 @@ function AgentAsset(): React.JSX.Element {
 function AgentSystem(): React.JSX.Element {
   const id = useParam('systemId');
   return <SystemPage key={id} id={id} />;
+}
+
+function AgentAccessReview(): React.JSX.Element {
+  const id = useParam('reviewId');
+  return <AccessReviewPage key={id} id={id} />;
 }
 
 function AgentSystemImport(): React.JSX.Element {
@@ -413,6 +421,11 @@ const routeTree = rootRoute.addChildren([
       }),
       createRoute({
         getParentRoute: () => portalRoute,
+        path: '/access-reviews',
+        component: MyAccessReviewsPage,
+      }),
+      createRoute({
+        getParentRoute: () => portalRoute,
         path: '/approvals/$approvalId',
         component: PortalApproval,
       }),
@@ -460,6 +473,16 @@ const routeTree = rootRoute.addChildren([
         getParentRoute: () => agentRoute,
         path: '/access-reports',
         component: AccessReportsPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/access-reviews',
+        component: AccessReviewsPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/access-reviews/$reviewId',
+        component: AgentAccessReview,
       }),
       createRoute({
         getParentRoute: () => agentRoute,

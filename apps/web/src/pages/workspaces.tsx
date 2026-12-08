@@ -11,6 +11,7 @@ import { VIEW_IDS, viewLabel } from '@/lib/workspace';
 export function PortalLayout(): React.JSX.Element {
   const permissions = useSession().permissions;
   const assets = ['asset.read.own', 'asset.read.all'].some((p) => permissions.includes(p));
+  const reviews = permissions.includes('audit.review.decide');
   return (
     <WorkspaceShell workspace="portal">
       <div className="mx-auto grid w-full max-w-4xl gap-4">
@@ -69,6 +70,15 @@ export function PortalLayout(): React.JSX.Element {
               {t('common:asset.mine')}
             </Link>
           )}
+          {reviews && (
+            <Link
+              to="/portal/access-reviews"
+              className="rounded-md px-3 py-1.5 hover:bg-accent"
+              activeProps={{ className: 'bg-accent font-medium' }}
+            >
+              {t('common:review.mine')}
+            </Link>
+          )}
         </nav>
         <Outlet />
       </div>
@@ -82,6 +92,9 @@ export function AgentLayout(): React.JSX.Element {
   const assets = permissions.includes('asset.read.all');
   const systems = permissions.includes('audit.system.read');
   const accessReports = permissions.includes('audit.reports.read');
+  const accessReviews = ['audit.review.manage', 'audit.reports.read'].some((p) =>
+    permissions.includes(p),
+  );
   return (
     <WorkspaceShell
       workspace="agent"
@@ -158,6 +171,17 @@ export function AgentLayout(): React.JSX.Element {
                   activeProps={{ className: 'bg-accent font-medium' }}
                 >
                   {t('common:access.report.title')}
+                </Link>
+              </li>
+            )}
+            {accessReviews && (
+              <li>
+                <Link
+                  to="/agent/access-reviews"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:review.title')}
                 </Link>
               </li>
             )}

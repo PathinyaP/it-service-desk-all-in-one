@@ -499,3 +499,7 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 ### M9b.5 — Access reports and time-limited users (2026-12-08)
 - `GET /api/v1/access-reports/{grants,matrix,accounts,leavers}` (`audit.reports.read`), JSON or `format=csv`: access register (user profile, privileged, without approval, removed), access matrix, shared/service/vendor/test accounts, leaver removal timeliness (days from the offboarding ticket). Agent → Access reports page.
 - `User.accessUntil` (last day the user may sign in; admin user form): after it sign-in is refused and sessions end. Migration `user_access_until` (nullable column, all providers).
+
+### M9b.6 — Access review campaigns (2026-12-08)
+- `/api/v1/access-reviews`: draft, start (snapshot of active grants in scope, reviewer by system owner / user's manager / named, fallback reviewer when the rule finds nobody), cancel, close (all decided, follow-up tickets done), XLSX evidence pack. Agent → Access reviews; printable campaign page for PDF.
+- Reviewers: Portal → My access reviews (`/api/v1/my-access-reviews`, `/api/v1/access-review-decisions`); remove/change raise a ticket for the system's technical team. End user role gets `audit.review.decide`. New error codes `review_*`. No schema migration (tables existed).

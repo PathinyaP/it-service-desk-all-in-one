@@ -21,4 +21,5 @@ export * from './catalog.ts';
 export * from './kb.ts';
 export * from './assets.ts';
 export * from './access.ts';
+export * from './access-reviews.ts';
 export * from './approvals.ts';

@@ -59,5 +59,10 @@
   "approval_pending": "This request is waiting for approval. Until then it can only be cancelled.",
   "approval_decided": "This approval was already decided or is no longer needed.",
   "approval_link_invalid": "This approval link is not valid or has expired. Open My approvals instead.",
-  "leaver_open_items": "The person leaving still has access or assets. Revoke the access and return the assets first."
+  "leaver_open_items": "The person leaving still has access or assets. Revoke the access and return the assets first.",
+  "review_state": "This review campaign cannot do that in its current state.",
+  "review_no_reviewer": "Some access has no reviewer under this rule. Set a reviewer (used when the rule finds none) or fill in system owners and managers.",
+  "review_empty": "No access matches the scope of this review.",
+  "review_decided": "This item was already decided.",
+  "review_open_items": "Every item needs a final decision and every follow-up ticket must be resolved before the campaign can close."
 }
