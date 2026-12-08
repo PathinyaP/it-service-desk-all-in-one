@@ -47,7 +47,7 @@ erDiagram
 | catalog | `Category`, `Service`, `CatalogItem`, `CatalogItemTranslation` |
 | approvals | `ApprovalChain`, `ApprovalStep`, `Approval` |
 | sla | `BusinessCalendar`, `Holiday`, `SlaPolicy`, `SlaTarget`, `SlaClock`, `PriorityMatrix` |
-| kb | `KbCategory`, `KbArticle`, `KbArticleVersion`, `KbTranslation`, `KbFeedback` |
+| kb | `KbCategory`, `KbArticle`, `KbArticleTag` (article ↔ shared `Tag`), `KbArticleVersion`, `KbTranslation`, `KbFeedback` |
 | assets | `AssetType`, `Asset`, `AssetEvent` |
 | notify | `NotificationTemplate`, `NotificationRule`, `Notification` (in-app), `DeliveryLog`, `ChannelConfig`, `InboundMessage`, `UserChannelIdentity` (V2: LINE/WhatsApp IDs) |
 | automation | `AutomationRule`, `AutomationRun` |

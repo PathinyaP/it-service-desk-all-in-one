@@ -50,5 +50,6 @@
   "reopen_expired": "This ticket was resolved too long ago to reopen. Please report a new problem.",
   "survey_done": "You have already rated this ticket. Thank you!",
   "calendar_default_required": "One business calendar must be the default. Make another calendar the default first.",
-  "holiday_exists": "This calendar already has a holiday on that date."
+  "holiday_exists": "This calendar already has a holiday on that date.",
+  "ticket_not_resolved": "Only a resolved or closed ticket can become a knowledge article."
 }

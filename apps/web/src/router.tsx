@@ -30,8 +30,10 @@ import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
 import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
 import { CannedPage } from '@/pages/agent/canned';
+import { KbEditorPage, KbManagePage } from '@/pages/agent/kb';
 import { TicketsPage } from '@/pages/agent/tickets';
 import { CatalogBrowsePage, RequestItemPage } from '@/pages/portal/catalog';
+import { KbArticlePage, KbBrowsePage } from '@/pages/portal/kb';
 import {
   MyTicketsPage,
   PortalHomePage,
@@ -243,7 +245,7 @@ function adminPage<TPath extends string>(
  * A path parameter of the current match. Read loosely: the typed `route.useParams()` makes the
  * route tree's type depend on itself (this file declares both), which TypeScript resolves as `any`.
  */
-function useParam(name: 'userId' | 'roleId' | 'teamId' | 'itemId'): string {
+function useParam(name: 'userId' | 'roleId' | 'teamId' | 'itemId' | 'articleId'): string {
   const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
   return params[name] ?? '';
 }
@@ -266,6 +268,16 @@ function AdminCatalogItem(): React.JSX.Element {
 function PortalCatalogItem(): React.JSX.Element {
   const id = useParam('itemId');
   return <RequestItemPage key={id} id={id} />;
+}
+
+function PortalKbArticle(): React.JSX.Element {
+  const id = useParam('articleId');
+  return <KbArticlePage key={id} id={id} />;
+}
+
+function AgentKbArticle(): React.JSX.Element {
+  const id = useParam('articleId');
+  return <KbEditorPage key={id} id={id} />;
 }
 
 function AdminTeam(): React.JSX.Element {
@@ -339,6 +351,12 @@ const routeTree = rootRoute.addChildren([
         path: '/catalog/$itemId',
         component: PortalCatalogItem,
       }),
+      createRoute({ getParentRoute: () => portalRoute, path: '/kb', component: KbBrowsePage }),
+      createRoute({
+        getParentRoute: () => portalRoute,
+        path: '/kb/$articleId',
+        component: PortalKbArticle,
+      }),
     ]),
     agentRoute.addChildren([
       createRoute({
@@ -350,6 +368,12 @@ const routeTree = rootRoute.addChildren([
       }),
       agentTicketsRoute,
       createRoute({ getParentRoute: () => agentRoute, path: '/canned', component: CannedPage }),
+      createRoute({ getParentRoute: () => agentRoute, path: '/kb', component: KbManagePage }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/kb/$articleId',
+        component: AgentKbArticle,
+      }),
     ]),
     adminRoute.addChildren([
       createRoute({ getParentRoute: () => adminRoute, path: '/', component: AdminHome }),

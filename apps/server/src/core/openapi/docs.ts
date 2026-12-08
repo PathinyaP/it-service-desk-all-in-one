@@ -44,6 +44,7 @@ export const API_TAGS = {
   servicedesk: 'Service desk lists: statuses, categories, priority matrix (admin)',
   catalog: 'Service catalogue: services, items, forms (admin) and requests (portal)',
   sla: 'SLA: business calendars, holidays and policies (admin)',
+  kb: 'Knowledge base: articles, translations, versions (writers) and reading (everyone)',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

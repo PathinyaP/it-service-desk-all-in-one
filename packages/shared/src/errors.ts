@@ -68,6 +68,8 @@ export const ERROR_CODES = [
   // SLA
   'calendar_default_required',
   'holiday_exists',
+  // knowledge base
+  'ticket_not_resolved',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

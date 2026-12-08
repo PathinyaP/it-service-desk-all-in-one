@@ -71,6 +71,9 @@ import { registerServiceCatalogRoutes } from './modules/catalog/catalog-routes.t
 import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
+import { KbRepository } from './modules/kb/repo.ts';
+import { registerKbRoutes } from './modules/kb/routes.ts';
+import { KbService } from './modules/kb/service.ts';
 import { CalendarRepository, CalendarService } from './modules/sla/calendars.ts';
 import { ClockRepository, SlaClockReader, SlaEngine } from './modules/sla/clocks.ts';
 import { PolicyRepository, PolicyService } from './modules/sla/policies.ts';
@@ -377,6 +380,16 @@ async function registerModules(
   registerServiceCatalogRoutes(
     app,
     new CatalogService({ repo: catalogRepo, audit, tickets, locales: () => i18n.available() }),
+  );
+  registerKbRoutes(
+    app,
+    new KbService({
+      repo: new KbRepository(database),
+      audit,
+      tickets,
+      locales: () => i18n.available(),
+      defaultLocale: () => settings.get('general.defaultLocale'),
+    }),
   );
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };

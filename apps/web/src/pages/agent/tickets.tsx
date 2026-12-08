@@ -36,6 +36,7 @@ import {
   statusTone,
   typeLabel,
 } from '@/lib/ticket-labels';
+import { articleFromTicket } from '@/lib/kb';
 import { isEmptyHtml } from '@/lib/tickets';
 import { cn } from '@/lib/utils';
 import {
@@ -431,6 +432,7 @@ function TicketPane({ id, me }: { id: string; me: string }) {
           )}
         </header>
         <TicketActions ticket={data} me={me} disabled={closed} />
+        <KbFromTicket ticket={data} />
         {data.descriptionHtml !== '' && (
           // Sanitised on the server (core/html.ts).
           <div
@@ -469,6 +471,36 @@ function TicketPane({ id, me }: { id: string; me: string }) {
         )}
       </article>
       <RequesterPanel ticket={data} />
+    </div>
+  );
+}
+
+/** FR-KB-3: a draft article from a resolved or closed ticket (writers only). */
+function KbFromTicket({ ticket }: { ticket: TicketDetail }) {
+  const navigate = useNavigate();
+  const canWrite = useSession().permissions.includes('kb.write');
+  const create = useMutation({
+    mutationFn: () => articleFromTicket(ticket.id),
+    onSuccess: (articleId) => {
+      void navigate({ to: '/agent/kb/$articleId', params: { articleId } });
+    },
+  });
+  if (!canWrite || !['RESOLVED', 'CLOSED'].includes(ticket.status.category)) return null;
+  return (
+    <div className="grid gap-2">
+      <div>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={create.isPending}
+          onClick={() => {
+            create.mutate();
+          }}
+        >
+          {t('common:kb.fromTicket')}
+        </Button>
+      </div>
+      <FormError error={create.error} />
     </div>
   );
 }

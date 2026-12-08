@@ -68,7 +68,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [01 §3.7](01-requirements-v1.md#37-approvals--m) · [04 §3](04-workflows.md#3-service-request-with-approval) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes)
 
 ## M8 — Knowledge base (2 days)
-- [ ] Articles, versions, translations, audience, status flow, feedback; portal KB pages; "create KB from ticket".
+- [x] Articles, versions, translations, audience, status flow, feedback; portal KB pages; "create KB from ticket". _(Writers (`kb.write`) move DRAFT ↔ REVIEW and edit those only; publishers (`kb.publish`) publish, archive, delete, edit published text and manage categories (flat list in V1). Tags reuse `Tag` through new `KbArticleTag`. Readers: PUBLIC for everyone signed in, INTERNAL with `kb.read.internal`, own language when a published translation exists. Search is substring over all languages. One helpful vote per user. "Create from ticket" makes an INTERNAL draft from a resolved/closed ticket. Portal report form shows 3 suggestions; portal home lists popular articles. Review-by reminders wait for notifications (M10). Seed: 10 starter articles in 3 categories.)_
   - Docs: [01 §3.4](01-requirements-v1.md#34-knowledge-base--m) · [03 §2](03-data-model.md#2-tables-by-module-v1) · [07 §6](07-i18n.md#6-search-across-languages)
 
 ## M9 — Assets (basic) (2 days)

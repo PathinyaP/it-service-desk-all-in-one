@@ -467,5 +467,72 @@
     "required": "Please answer this question.",
     "invalid": "Please check this answer.",
     "tooManyFiles": "At most {{max}} files."
+  },
+  "kb": {
+    "title": "Knowledge base",
+    "search": "Search articles",
+    "category": "Category",
+    "allCategories": "All categories",
+    "noCategory": "No category",
+    "popular": "Popular articles",
+    "all": "All articles",
+    "none": "No articles found.",
+    "suggestions": "These articles may help:",
+    "back": "← Knowledge base",
+    "backToList": "← All articles",
+    "updated": "Updated {{when}}",
+    "internal": "Internal",
+    "helpful": "Was this article helpful?",
+    "yes": "Yes",
+    "no": "No",
+    "thanks": "Thank you for your feedback.",
+    "stillStuck": "Still stuck? Report a problem",
+    "new": "New article",
+    "categories": "Categories",
+    "addCategory": "Add category",
+    "categoryName": "Category name",
+    "anyStatus": "Any status",
+    "views": "Views",
+    "votes": "Helpful",
+    "voteCounts": "{{yes}} yes / {{no}} no",
+    "save": "Save",
+    "deleteTitle": "Delete “{{name}}”?",
+    "translations": "Translations",
+    "notTranslated": "Not translated",
+    "translate": "Translate",
+    "translationTitle": "Translation ({{locale}})",
+    "removeTranslation": "Remove this translation",
+    "versions": "Version history",
+    "versionLine": "Version {{version}} ({{locale}}) by {{author}}, {{when}}",
+    "audienceHint": "Public articles show in the portal; internal ones only to IT staff.",
+    "tagsHint": "Separate tags with commas.",
+    "locked": "Only a publisher can change a published or archived article.",
+    "fromTicket": "Create knowledge article",
+    "fromTicketNote": "Drafted from a ticket: remove personal details before publishing it to everyone.",
+    "field": {
+      "title": "Title",
+      "body": "Article text",
+      "status": "Status",
+      "audience": "Audience",
+      "tags": "Tags",
+      "reviewDueAt": "Review by",
+      "changeNote": "What changed? (optional)"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "REVIEW": "In review",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "moveTo": {
+      "DRAFT": "Back to draft",
+      "REVIEW": "Send for review",
+      "PUBLISHED": "Publish",
+      "ARCHIVED": "Archive"
+    },
+    "audience": {
+      "PUBLIC": "Everyone (portal)",
+      "INTERNAL": "IT staff only"
+    }
   }
 }

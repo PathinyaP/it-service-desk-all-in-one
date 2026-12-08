@@ -142,7 +142,8 @@ model Tag {
   name           String
   nameNormalized String @unique
 
-  tickets TicketTag[]
+  tickets    TicketTag[]
+  kbArticles KbArticleTag[]
 }
 
 model TicketTag {

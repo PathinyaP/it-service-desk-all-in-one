@@ -463,3 +463,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - Shared form schema (`packages/shared/src/catalog.ts`): 11 question types, required, help, choices, `showIf` on an earlier question; `formAnswersSchema()` checks answers in browser and server.
 - `/api/v1/services`, `/api/v1/catalog-items` (+ `/translations/:locale`), audited; portal `/api/v1/catalog`, `/catalog/items/:id` (in the reader's language), `/catalog/items/:id/requests` (ticket routed to the item's team, answers in `Ticket.formAnswers` and the description), `/catalog/people` (names only, for the person question).
 - Seed: sample catalogue (3 services, 7 items). Web: admin Service catalogue page with form builder, live preview and translations; portal "Request something". Asset picker waits for M9.
+
+### M8 — Knowledge base (2026-12-08)
+- `/api/v1/kb-articles` (+ `/status`, `/versions`, `/translations/:locale`, `/from-ticket`), `/api/v1/kb-categories`; status flow with writer/publisher rules, versions per language, audited status/delete/category changes; error code `ticket_not_resolved`.
+- `/api/v1/kb` search (all languages, reader's language first, tag/category filter) and `/api/v1/kb/:id` (view count, own vote) + `/feedback`. Migration `kb_article_tags` (`KbArticleTag`).
+- Web: portal Knowledge base pages, suggestions in "Report a problem", popular articles on portal home; agent KB list/editor (translations, version history, categories); "Create knowledge article" on resolved tickets. Seed: 10 starter articles.

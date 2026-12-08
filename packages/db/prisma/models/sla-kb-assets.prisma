@@ -126,9 +126,21 @@ model KbArticle {
   versions     KbArticleVersion[]
   translations KbTranslation[]
   feedback     KbFeedback[]
+  tags         KbArticleTag[]
 
   @@index([status, audience])
   @@index([categoryId])
+}
+
+model KbArticleTag {
+  articleId String
+  tagId     String
+
+  article KbArticle @relation(fields: [articleId], references: [id])
+  tag     Tag       @relation(fields: [tagId], references: [id])
+
+  @@id([articleId, tagId])
+  @@index([tagId])
 }
 
 model KbArticleVersion {

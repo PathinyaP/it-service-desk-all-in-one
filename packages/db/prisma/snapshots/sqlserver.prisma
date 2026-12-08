@@ -916,9 +916,21 @@ model KbArticle {
   versions     KbArticleVersion[]
   translations KbTranslation[]
   feedback     KbFeedback[]
+  tags         KbArticleTag[]
 
   @@index([status, audience])
   @@index([categoryId])
+}
+
+model KbArticleTag {
+  articleId String @db.NVarChar(450)
+  tagId     String @db.NVarChar(450)
+
+  article KbArticle @relation(fields: [articleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tag     Tag       @relation(fields: [tagId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
 }
 
 model KbArticleVersion {
@@ -1172,7 +1184,8 @@ model Tag {
   name           String @db.NVarChar(450)
   nameNormalized String @unique @db.NVarChar(450)
 
-  tickets TicketTag[]
+  tickets    TicketTag[]
+  kbArticles KbArticleTag[]
 }
 
 model TicketTag {

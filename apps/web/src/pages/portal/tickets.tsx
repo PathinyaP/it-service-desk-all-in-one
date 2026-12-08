@@ -24,6 +24,7 @@ import { levelLabel, statusCategoryLabel, statusTone } from '@/lib/ticket-labels
 import { isEmptyHtml } from '@/lib/tickets';
 import { ticketListQuery, ticketQuery } from '@/lib/workspace';
 import { cn } from '@/lib/utils';
+import { KbPopular, KbSuggestions } from '@/pages/portal/kb';
 
 // End-user portal (FR-PRT): report a problem, my tickets, reply, cancel, reopen, rate.
 // Requesters see the status category ("Waiting on you"), not the desk's internal status names.
@@ -53,6 +54,7 @@ export function PortalHomePage() {
         </div>
       </section>
       <MyTickets title={t('common:portal.openTickets')} statusCategory={ACTIVE} compact />
+      <KbPopular />
     </div>
   );
 }
@@ -206,7 +208,7 @@ export function ReportPage() {
           setTitle(event.target.value);
         }}
       />
-      {/* Knowledge base suggestions for the title appear here once the KB exists (M8). */}
+      <KbSuggestions text={title} />
       <div className="grid gap-2">
         <span className="text-sm font-medium">{t('common:portal.form.description')}</span>
         <RichTextEditor

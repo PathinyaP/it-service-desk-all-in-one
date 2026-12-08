@@ -11,6 +11,7 @@ import type { Database } from './client.ts';
 import { newId } from './ids.ts';
 import { toJsonText } from './repo/base.ts';
 import { seedCatalog } from './seed-catalog.ts';
+import { seedKnowledgeBase } from './seed-kb.ts';
 import { THAI_HOLIDAYS } from './thai-holidays.ts';
 
 /**
@@ -29,6 +30,8 @@ export interface SeedResult {
   slaPolicies: number;
   services: number;
   catalogItems: number;
+  kbCategories: number;
+  kbArticles: number;
   permissions: number;
   roles: number;
   rolePermissions: number;
@@ -108,6 +111,8 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     slaPolicies: 0,
     services: 0,
     catalogItems: 0,
+    kbCategories: 0,
+    kbArticles: 0,
     permissions: 0,
     roles: 0,
     rolePermissions: 0,
@@ -206,6 +211,7 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
 
   // After categories: sample items link to them by name.
   [result.services, result.catalogItems] = await seedCatalog(database);
+  [result.kbCategories, result.kbArticles] = await seedKnowledgeBase(database);
   await seedRbac(database, result);
   return result;
 }

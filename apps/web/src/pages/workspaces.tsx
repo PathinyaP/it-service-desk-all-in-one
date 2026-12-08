@@ -44,6 +44,13 @@ export function PortalLayout(): React.JSX.Element {
           >
             {t('common:portal.request')}
           </Link>
+          <Link
+            to="/portal/kb"
+            className="rounded-md px-3 py-1.5 hover:bg-accent"
+            activeProps={{ className: 'bg-accent font-medium' }}
+          >
+            {t('common:kb.title')}
+          </Link>
         </nav>
         <Outlet />
       </div>
@@ -52,6 +59,8 @@ export function PortalLayout(): React.JSX.Element {
 }
 
 export function AgentLayout(): React.JSX.Element {
+  const permissions = useSession().permissions;
+  const kb = ['kb.write', 'kb.publish', 'kb.read.internal'].some((p) => permissions.includes(p));
   return (
     <WorkspaceShell
       workspace="agent"
@@ -87,6 +96,17 @@ export function AgentLayout(): React.JSX.Element {
                 {t('common:canned.title')}
               </Link>
             </li>
+            {kb && (
+              <li>
+                <Link
+                  to="/agent/kb"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:kb.title')}
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       }
