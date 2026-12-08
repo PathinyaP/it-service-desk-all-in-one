@@ -819,8 +819,9 @@ model SlaPolicy {
   id         String    @id @db.NVarChar(450)
   name       String @db.NVarChar(450)
   sortOrder  Int // first matching policy wins
-  conditions String @db.NVarChar(Max) // @long — JSON text: type, priority, category, service, VIP, location
-  calendarId String @db.NVarChar(450)
+  conditions  String @db.NVarChar(Max) // @long — JSON text: type, priority, category, service, VIP, location
+  escalations String    @default("{}") @db.NVarChar(Max) // @long — JSON text: actions at warning and at breach
+  calendarId  String @db.NVarChar(450)
   isActive   Boolean   @default(true)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt

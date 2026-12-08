@@ -26,6 +26,7 @@ export interface SeedResult {
   categories: number;
   calendars: number;
   holidays: number;
+  slaPolicies: number;
   permissions: number;
   roles: number;
   rolePermissions: number;
@@ -78,6 +79,21 @@ const DEFAULT_WORKING_HOURS = {
   sun: [],
 };
 
+/**
+ * Default SLA targets in business minutes (docs/04-workflows.md §4). A business day is the
+ * seeded calendar's 9 hours (08:30–17:30), so 3 days = 1620 min.
+ */
+const DEFAULT_SLA_TARGETS: readonly (readonly [Priority, string, number])[] = [
+  ['P1', 'FIRST_RESPONSE', 30],
+  ['P1', 'RESOLUTION', 4 * 60],
+  ['P2', 'FIRST_RESPONSE', 60],
+  ['P2', 'RESOLUTION', 8 * 60],
+  ['P3', 'FIRST_RESPONSE', 4 * 60],
+  ['P3', 'RESOLUTION', 3 * 9 * 60],
+  ['P4', 'FIRST_RESPONSE', 8 * 60],
+  ['P4', 'RESOLUTION', 5 * 9 * 60],
+];
+
 export async function seedDefaults(database: Database): Promise<SeedResult> {
   const db = database.client;
   const result: SeedResult = {
@@ -87,6 +103,7 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     categories: 0,
     calendars: 0,
     holidays: 0,
+    slaPolicies: 0,
     permissions: 0,
     roles: 0,
     rolePermissions: 0,
@@ -160,6 +177,28 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     result.calendars += 1;
   }
   await seedHolidays(database, result, new Date().getUTCFullYear());
+
+  // One catch-all policy with the default targets, only on an empty table.
+  const calendar = await db.businessCalendar.findFirst({ where: { isDefault: true } });
+  if (calendar && (await db.slaPolicy.count()) === 0) {
+    const policyId = newId();
+    await db.slaPolicy.create({
+      data: {
+        id: policyId,
+        name: 'Standard',
+        sortOrder: 10,
+        calendarId: calendar.id,
+        conditions: toJsonText({}),
+        escalations: toJsonText({}),
+      },
+    });
+    for (const [priority, metric, targetMinutes] of DEFAULT_SLA_TARGETS) {
+      await db.slaTarget.create({
+        data: { id: newId(), policyId, priority, metric, targetMinutes, warnPercent: 75 },
+      });
+    }
+    result.slaPolicies += 1;
+  }
 
   await seedRbac(database, result);
   return result;

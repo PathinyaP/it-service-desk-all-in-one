@@ -99,7 +99,8 @@ type AdminPath =
   | '/admin/statuses'
   | '/admin/categories'
   | '/admin/ticket-settings'
-  | '/admin/business-hours';
+  | '/admin/business-hours'
+  | '/admin/sla-policies';
 
 const SD = 'settings.servicedesk.write';
 
@@ -137,6 +138,11 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
       {
         to: '/admin/business-hours',
         label: () => t('admin:nav.calendars'),
+        permission: 'settings.sla.write',
+      },
+      {
+        to: '/admin/sla-policies',
+        label: () => t('admin:nav.slaPolicies'),
         permission: 'settings.sla.write',
       },
     ],

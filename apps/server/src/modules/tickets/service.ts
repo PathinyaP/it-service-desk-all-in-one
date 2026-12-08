@@ -1,22 +1,25 @@
-import type {
-  Impact,
-  Priority,
-  StatusCategory,
-  TicketDetail,
-  TicketEvent,
-  TicketPage,
-  TicketStatus,
-  TicketBulkResult,
-  TicketType,
-  Urgency,
-  ticketAssignSchema,
-  ticketBulkSchema,
-  ticketCreateSchema,
-  ticketLinkCreateSchema,
-  ticketListQuerySchema,
-  ticketPrioritySchema,
-  ticketStatusChangeSchema,
-  ticketUpdateSchema,
+import {
+  PRIORITY,
+  type Impact,
+  type Priority,
+  type SlaClockView,
+  type SlaMetric,
+  type StatusCategory,
+  type TicketDetail,
+  type TicketEvent,
+  type TicketPage,
+  type TicketStatus,
+  type TicketBulkResult,
+  type TicketType,
+  type Urgency,
+  type ticketAssignSchema,
+  type ticketBulkSchema,
+  type ticketCreateSchema,
+  type ticketLinkCreateSchema,
+  type ticketListQuerySchema,
+  type ticketPrioritySchema,
+  type ticketStatusChangeSchema,
+  type ticketUpdateSchema,
 } from '@itdesk/shared';
 import type { z } from 'zod';
 import type { EventBus } from '../../core/events/bus.ts';
@@ -40,7 +43,7 @@ import {
   ticketCounterKey,
   yearIn,
 } from './lifecycle.ts';
-import type { EventData, TicketChanges, TicketRepository, TicketRow } from './repo.ts';
+import type { EventData, SlaFacts, TicketChanges, TicketRepository, TicketRow } from './repo.ts';
 
 type CreateInput = z.infer<typeof ticketCreateSchema>;
 type UpdateInput = z.infer<typeof ticketUpdateSchema>;
@@ -48,6 +51,19 @@ type UpdateInput = z.infer<typeof ticketUpdateSchema>;
 /** Priority from impact × urgency (the SLA module owns the matrix). */
 export interface PriorityLookup {
   priorityFor(impact: Impact, urgency: Urgency): Promise<Priority>;
+}
+
+/** SLA clocks per ticket (the SLA module owns them; FR-SLA-4). */
+export interface SlaClockLookup {
+  clocksFor(ticketIds: readonly string[]): Promise<Map<string, SlaClockView[]>>;
+}
+
+/** What an SLA escalation does to a ticket (docs/04-workflows.md §4). */
+export interface SlaEscalation {
+  kind: 'SLA_WARNING' | 'SLA_BREACHED';
+  metric: SlaMetric;
+  raisePriority: boolean;
+  reassignTeamId: string | null;
 }
 
 /**
@@ -62,6 +78,7 @@ export class TicketService {
   private readonly bus: EventBus;
   private readonly priorities: PriorityLookup;
   private readonly files: FileService;
+  private readonly sla: SlaClockLookup | null;
   private readonly now: () => Date;
 
   constructor(options: {
@@ -70,9 +87,11 @@ export class TicketService {
     bus: EventBus;
     priorities: PriorityLookup;
     files: FileService;
+    sla?: SlaClockLookup;
     now?: () => Date;
   }) {
     this.files = options.files;
+    this.sla = options.sla ?? null;
     this.priorities = options.priorities;
     this.repo = options.repo;
     this.settings = options.settings;
@@ -190,7 +209,9 @@ export class TicketService {
             teamIds: scope === 'team' ? principal.teamIds : [],
           },
     );
-    return { ...result, page, pageSize };
+    const clocks = await this.sla?.clocksFor(result.items.map((t) => t.id));
+    const items = result.items.map((t) => ({ ...t, sla: clocks?.get(t.id) ?? [] }));
+    return { ...result, items, page, pageSize };
   }
 
   async get(id: string, principal: Principal): Promise<TicketDetail> {
@@ -198,7 +219,53 @@ export class TicketService {
     const detail = await this.repo.detail(id);
     if (!detail) throw new NotFoundError();
     const files = await this.files.viewsFor('Ticket', [id]);
-    return { ...detail, attachments: files.get(id) ?? [] };
+    const clocks = await this.sla?.clocksFor([id]);
+    return { ...detail, sla: clocks?.get(id) ?? [], attachments: files.get(id) ?? [] };
+  }
+
+  // --- SLA (system, no principal) ---
+
+  slaFacts(id: string): Promise<SlaFacts | null> {
+    return this.repo.slaFacts(id);
+  }
+
+  /** Record an SLA warning or breach and run its actions, as the system (no actor). */
+  async escalate(id: string, escalation: SlaEscalation): Promise<void> {
+    const row = await this.repo.find(id);
+    if (!row) return;
+    const changes: TicketChanges = {};
+    const events: EventData[] = [
+      { kind: escalation.kind, field: 'sla', newValue: escalation.metric },
+    ];
+    const higher = PRIORITY[PRIORITY.indexOf(row.priority) + 1];
+    if (escalation.raisePriority && higher && !isFinal(row.statusCategory)) {
+      changes.priority = higher;
+      events.push({
+        kind: 'FIELD_CHANGED',
+        field: 'priority',
+        oldValue: row.priority,
+        newValue: higher,
+      });
+    }
+    const team = escalation.reassignTeamId;
+    if (team && team !== row.teamId && (await this.repo.activeTeamExists(team))) {
+      Object.assign(changes, { teamId: team, assigneeId: null });
+      events.push({ kind: 'ASSIGNED', field: 'teamId', oldValue: row.teamId, newValue: team });
+      if (row.assigneeId) {
+        events.push({
+          kind: 'ASSIGNED',
+          field: 'assigneeId',
+          oldValue: row.assigneeId,
+          newValue: null,
+        });
+      }
+    }
+    await this.repo.update(row.id, changes, null, events);
+    await this.bus.emit('ticket.changed', {
+      ticketId: row.id,
+      actorId: null,
+      kinds: events.map((e) => e.kind),
+    });
   }
 
   async history(id: string, principal: Principal): Promise<TicketEvent[]> {

@@ -5,6 +5,9 @@ import {
   holidayParamsSchema,
   idParamsSchema,
   priorityMatrixSchema,
+  slaPolicyInputSchema,
+  slaPolicyOrderSchema,
+  slaPolicySchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -13,6 +16,7 @@ import { parseInput } from '../../core/validation.ts';
 import { auditActor } from '../identity/routes.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
 import type { CalendarService } from './calendars.ts';
+import type { PolicyService } from './policies.ts';
 import type { PriorityService } from './priority.ts';
 
 const matrixResponse = { description: 'Matrix', schema: priorityMatrixSchema };
@@ -21,6 +25,7 @@ export function registerSlaRoutes(
   app: FastifyInstance,
   priorities: PriorityService,
   calendars: CalendarService,
+  policies: PolicyService,
 ): void {
   app.get(
     '/api/v1/priority-matrix',
@@ -65,6 +70,7 @@ export function registerSlaRoutes(
   );
 
   registerCalendarRoutes(app, calendars);
+  registerPolicyRoutes(app, policies);
 }
 
 const READ: RouteAccess = { anyOf: ['settings.read', 'settings.sla.write'] };
@@ -191,6 +197,106 @@ function registerCalendarRoutes(app: FastifyInstance, calendars: CalendarService
     async (request, reply) => {
       const { id, holidayId } = parseInput(holidayParamsSchema, request.params);
       await calendars.deleteHoliday(id, holidayId, auditActor(request));
+      return reply.status(204).send();
+    },
+  );
+}
+
+const policies = '/api/v1/sla-policies';
+
+function registerPolicyRoutes(app: FastifyInstance, service: PolicyService): void {
+  app.get(
+    policies,
+    {
+      config: {
+        access: READ,
+        docs: doc({
+          summary: 'List SLA policies',
+          description: 'Evaluation order: the first active policy whose conditions match wins.',
+          responses: { 200: { description: 'Policies', schema: z.array(slaPolicySchema) } },
+        }),
+      },
+    },
+    () => service.list(),
+  );
+
+  app.post(
+    policies,
+    {
+      config: {
+        access: WRITE,
+        docs: doc({
+          summary: 'Create an SLA policy',
+          description:
+            'Added last. 409 `name_taken`; 400 `unknown_reference` for a missing calendar or team.',
+          body: slaPolicyInputSchema,
+          responses: created,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const input = parseInput(slaPolicyInputSchema, request.body);
+      return reply.status(201).send(await service.create(input, auditActor(request)));
+    },
+  );
+
+  app.put(
+    `${policies}/order`,
+    {
+      config: {
+        access: WRITE,
+        docs: doc({
+          summary: 'Reorder SLA policies',
+          description: 'All policy ids in the wanted evaluation order.',
+          body: slaPolicyOrderSchema,
+          responses: { 204: { description: 'Saved' } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { ids } = parseInput(slaPolicyOrderSchema, request.body);
+      await service.reorder(ids, auditActor(request));
+      return reply.status(204).send();
+    },
+  );
+
+  app.put(
+    `${policies}/:id`,
+    {
+      config: {
+        access: WRITE,
+        docs: doc({
+          summary: 'Change an SLA policy',
+          description: 'Running clocks keep their targets until their ticket changes priority.',
+          params: idParamsSchema,
+          body: slaPolicyInputSchema,
+          responses: { 204: { description: 'Saved' } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      await service.update(id, parseInput(slaPolicyInputSchema, request.body), auditActor(request));
+      return reply.status(204).send();
+    },
+  );
+
+  app.delete(
+    `${policies}/:id`,
+    {
+      config: {
+        access: WRITE,
+        docs: doc({
+          summary: 'Delete an SLA policy',
+          description: 'Clocks it started stay as they are.',
+          params: idParamsSchema,
+          responses: { 204: { description: 'Deleted' } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      await service.delete(id, auditActor(request));
       return reply.status(204).send();
     },
   );

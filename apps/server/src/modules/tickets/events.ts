@@ -14,7 +14,8 @@ export interface TicketCreatedEvent {
 
 export interface TicketChangedEvent {
   ticketId: string;
-  actorId: string;
+  /** `null` for system changes (SLA escalations). */
+  actorId: string | null;
   /** History kinds written by the change. */
   kinds: readonly TicketEventKind[];
   /** Set when the status category moved. */

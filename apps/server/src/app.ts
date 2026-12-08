@@ -70,6 +70,8 @@ import { CatalogRepository } from './modules/catalog/repo.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { CategoryService } from './modules/catalog/service.ts';
 import { CalendarRepository, CalendarService } from './modules/sla/calendars.ts';
+import { ClockRepository, SlaClockReader, SlaEngine } from './modules/sla/clocks.ts';
+import { PolicyRepository, PolicyService } from './modules/sla/policies.ts';
 import { PriorityRepository, PriorityService } from './modules/sla/priority.ts';
 import { registerSlaRoutes } from './modules/sla/routes.ts';
 import { CannedRepository, CannedService } from './modules/tickets/canned.ts';
@@ -124,6 +126,7 @@ export interface AppServices {
   jobs: JobRunner;
   scheduler: Scheduler;
   tickets: TicketService;
+  sla: SlaEngine;
 }
 
 declare module 'fastify' {
@@ -338,9 +341,22 @@ async function registerModules(
   );
   const priorities = new PriorityService({ repo: new PriorityRepository(database), audit });
   const calendars = new CalendarService({ repo: new CalendarRepository(database), audit });
-  registerSlaRoutes(app, priorities, calendars);
+  const policies = new PolicyService({ repo: new PolicyRepository(database), audit });
+  registerSlaRoutes(app, priorities, calendars, policies);
+  const clockRepo = new ClockRepository(database);
   const ticketRepo = new TicketRepository(database);
-  const tickets = new TicketService({ repo: ticketRepo, settings, bus, priorities, files });
+  const tickets = new TicketService({
+    repo: ticketRepo,
+    settings,
+    bus,
+    priorities,
+    files,
+    sla: new SlaClockReader(clockRepo),
+  });
+  const sla = new SlaEngine({ repo: clockRepo, policies, calendars, tickets, settings, bus });
+  sla.subscribe();
+  jobs.register('sla.check', () => sla.check());
+  scheduler.every('sla.check', 60_000, {});
   registerTicketRoutes(app, tickets);
   const comments = new CommentService({ repo: ticketRepo, tickets, files, settings, bus });
   for (const entity of [TICKET_FILES, COMMENT_FILES]) {
@@ -356,7 +372,7 @@ async function registerModules(
   registerStatusRoutes(app, new StatusService({ repo: ticketRepo, audit }));
   registerCatalogRoutes(app, new CategoryService({ repo: new CatalogRepository(database), audit }));
   await registerApiDocsUi(app);
-  return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets };
+  return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }
 
 function emailNotConfigured(log: FastifyBaseLogger): PasswordResetMailer {

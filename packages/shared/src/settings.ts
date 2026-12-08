@@ -69,6 +69,8 @@ export const SETTINGS = {
   'tickets.reopenOnRequesterReply': defineSetting(z.boolean(), true),
   /** Days a requester may reopen a resolved ticket (FR-TKT-6; also the auto-close delay). */
   'tickets.reopenDays': defineSetting(z.number().int().min(0).max(90), 7),
+  /** A priority change moves running SLA clocks to the new priority's target (docs/04 §4). */
+  'sla.recalcOnPriorityChange': defineSetting(z.boolean(), true),
   /** Resolving needs a resolution code and note (docs/04-workflows.md §1). */
   'tickets.resolution.required': defineSetting(z.boolean(), true),
   'tickets.resolution.codes': defineSetting(
@@ -145,6 +147,7 @@ const AREA_WRITE_PERMISSION: Readonly<Record<string, Permission>> = {
   security: 'settings.security.write',
   uploads: 'settings.security.write',
   tickets: 'settings.servicedesk.write',
+  sla: 'settings.sla.write',
 };
 
 export function settingWritePermission(key: string): Permission {

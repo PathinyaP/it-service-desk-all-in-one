@@ -8,7 +8,8 @@
     "statuses": "Ticket statuses",
     "categories": "Categories",
     "ticketSettings": "Priorities & numbering",
-    "calendars": "Business hours"
+    "calendars": "Business hours",
+    "slaPolicies": "SLA policies"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -426,5 +427,32 @@
       "sat": "Sat",
       "sun": "Sun"
     }
+  },
+  "slaPolicies": {
+    "title": "SLA policies",
+    "intro": "Each new ticket gets its clocks from the first active policy (top to bottom) whose conditions match. Targets are business minutes on the policy's calendar.",
+    "new": "New policy",
+    "edit": "Edit policy",
+    "name": "Name",
+    "calendar": "Business hours",
+    "targets": "Targets",
+    "deleteConfirm": "Delete the policy \"{{name}}\"? Clocks it already started keep running.",
+    "conditions": "Conditions",
+    "conditionsHint": "Leave a group empty to match every ticket. A ticket must match every group that has a choice.",
+    "categories": "Categories",
+    "locations": "Locations",
+    "vipOnly": "Only VIP requesters",
+    "multiHint": "Hold Ctrl (Cmd on a Mac) to pick several.",
+    "targetsHint": "Business minutes, for example 240 = 4 working hours. Leave empty for no clock. Warning: the share of the target that has passed.",
+    "warnPercent": "Warn at %",
+    "targetFor": "{{priority}} {{metric}} minutes",
+    "warnFor": "{{priority}} warning percent",
+    "atWarning": "At warning",
+    "atBreach": "At breach",
+    "raisePriority": "Raise priority one step",
+    "reassign": "Move to team",
+    "noReassign": "Do not move",
+    "recalc": "Priority change moves the due time",
+    "recalcHint": "When a ticket's priority changes, running clocks switch to the new priority's target."
   }
 }

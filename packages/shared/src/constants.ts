@@ -34,6 +34,7 @@ export const KB_STATUS = ['DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'] as const;
 export const KB_AUDIENCE = ['PUBLIC', 'INTERNAL'] as const;
 export const APPROVAL_STATUS = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
 export const SLA_METRIC = ['FIRST_RESPONSE', 'NEXT_RESPONSE', 'RESOLUTION'] as const;
+export type SlaMetric = (typeof SLA_METRIC)[number];
 export const JOB_STATUS = ['QUEUED', 'RUNNING', 'DONE', 'FAILED', 'DEAD'] as const;
 
 // IT audit / access governance (docs/11-it-audit.md §2)

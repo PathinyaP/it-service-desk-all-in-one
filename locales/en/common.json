@@ -442,5 +442,18 @@
       "title": "Title",
       "body": "Reply text"
     }
+  },
+  "sla": {
+    "metric": {
+      "firstResponse": "Response",
+      "nextResponse": "Next response",
+      "resolution": "Resolve"
+    },
+    "left": "{{metric}}: {{time}} left",
+    "overdue": "{{metric}}: {{time}} overdue",
+    "paused": "{{metric}}: paused",
+    "met": "{{metric}}: met",
+    "missed": "{{metric}}: missed",
+    "due": "Due {{when}}"
   }
 }

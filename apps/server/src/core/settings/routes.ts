@@ -15,10 +15,15 @@ import type { SettingsService } from './service.ts';
 
 const keyParams = z.object({ key: z.string().min(1).max(450) });
 const WRITE = {
-  anyOf: ['settings.write', 'settings.security.write', 'settings.servicedesk.write'],
+  anyOf: [
+    'settings.write',
+    'settings.security.write',
+    'settings.servicedesk.write',
+    'settings.sla.write',
+  ],
 } as const;
 const AREA_NOTE =
-  "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`.";
+  "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`.";
 
 /** Admin API for the settings registry. Secrets are write-only (masked in the list). */
 export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsService): void {

@@ -1235,7 +1235,7 @@
         "tags": [
           "settings"
         ],
-        "description": "Secrets are never returned: `value` is null and `isSet` says whether one is stored.\n\n**Access:** any of the permissions `settings.read`, `settings.write`, `settings.security.write`, `settings.servicedesk.write`.",
+        "description": "Secrets are never returned: `value` is null and `isSet` says whether one is stored.\n\n**Access:** any of the permissions `settings.read`, `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`.",
         "security": [
           {
             "session": []
@@ -1246,7 +1246,8 @@
             "settings.read",
             "settings.write",
             "settings.security.write",
-            "settings.servicedesk.write"
+            "settings.servicedesk.write",
+            "settings.sla.write"
           ]
         },
         "responses": {
@@ -1324,7 +1325,7 @@
         "tags": [
           "settings"
         ],
-        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`. The value is checked against the key's schema (400 `invalid_setting`).\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`.",
+        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`. The value is checked against the key's schema (400 `invalid_setting`).\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1363,7 +1364,8 @@
           "anyOf": [
             "settings.write",
             "settings.security.write",
-            "settings.servicedesk.write"
+            "settings.servicedesk.write",
+            "settings.sla.write"
           ]
         },
         "responses": {
@@ -1387,7 +1389,7 @@
         "tags": [
           "settings"
         ],
-        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`.\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`.",
+        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`.\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`.",
         "parameters": [
           {
             "schema": {
@@ -1410,7 +1412,8 @@
           "anyOf": [
             "settings.write",
             "settings.security.write",
-            "settings.servicedesk.write"
+            "settings.servicedesk.write",
+            "settings.sla.write"
           ]
         },
         "responses": {
@@ -7490,6 +7493,873 @@
         }
       }
     },
+    "/api/v1/sla-policies": {
+      "get": {
+        "summary": "List SLA policies",
+        "tags": [
+          "sla"
+        ],
+        "description": "Evaluation order: the first active policy whose conditions match wins.\n\n**Access:** any of the permissions `settings.read`, `settings.sla.write`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "settings.read",
+            "settings.sla.write"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "calendarId": {
+                        "type": "string"
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      },
+                      "conditions": {
+                        "type": "object",
+                        "properties": {
+                          "types": {
+                            "default": [],
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "INCIDENT",
+                                "SERVICE_REQUEST",
+                                "PROBLEM",
+                                "CHANGE"
+                              ]
+                            }
+                          },
+                          "priorities": {
+                            "default": [],
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "P4",
+                                "P3",
+                                "P2",
+                                "P1"
+                              ]
+                            }
+                          },
+                          "categoryIds": {
+                            "default": [],
+                            "maxItems": 200,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "serviceIds": {
+                            "default": [],
+                            "maxItems": 200,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "locationIds": {
+                            "default": [],
+                            "maxItems": 200,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "vipOnly": {
+                            "default": false,
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "types",
+                          "priorities",
+                          "categoryIds",
+                          "serviceIds",
+                          "locationIds",
+                          "vipOnly"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "priority": {
+                              "type": "string",
+                              "enum": [
+                                "P4",
+                                "P3",
+                                "P2",
+                                "P1"
+                              ]
+                            },
+                            "metric": {
+                              "type": "string",
+                              "enum": [
+                                "FIRST_RESPONSE",
+                                "NEXT_RESPONSE",
+                                "RESOLUTION"
+                              ]
+                            },
+                            "targetMinutes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 525600
+                            },
+                            "warnPercent": {
+                              "default": 75,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          },
+                          "required": [
+                            "priority",
+                            "metric",
+                            "targetMinutes",
+                            "warnPercent"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "escalations": {
+                        "type": "object",
+                        "properties": {
+                          "warning": {
+                            "default": {
+                              "raisePriority": false,
+                              "reassignTeamId": null
+                            },
+                            "type": "object",
+                            "properties": {
+                              "raisePriority": {
+                                "default": false,
+                                "type": "boolean"
+                              },
+                              "reassignTeamId": {
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "raisePriority",
+                              "reassignTeamId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "breach": {
+                            "default": {
+                              "raisePriority": false,
+                              "reassignTeamId": null
+                            },
+                            "type": "object",
+                            "properties": {
+                              "raisePriority": {
+                                "default": false,
+                                "type": "boolean"
+                              },
+                              "reassignTeamId": {
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "raisePriority",
+                              "reassignTeamId"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "warning",
+                          "breach"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "sortOrder",
+                      "calendarId",
+                      "isActive",
+                      "conditions",
+                      "targets",
+                      "escalations"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an SLA policy",
+        "tags": [
+          "sla"
+        ],
+        "description": "Added last. 409 `name_taken`; 400 `unknown_reference` for a missing calendar or team.\n\n**Access:** permission `settings.sla.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "calendarId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "properties": {
+                      "types": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "INCIDENT",
+                            "SERVICE_REQUEST",
+                            "PROBLEM",
+                            "CHANGE"
+                          ]
+                        }
+                      },
+                      "priorities": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "P4",
+                            "P3",
+                            "P2",
+                            "P1"
+                          ]
+                        }
+                      },
+                      "categoryIds": {
+                        "default": [],
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "serviceIds": {
+                        "default": [],
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "locationIds": {
+                        "default": [],
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "vipOnly": {
+                        "default": false,
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "targets": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "priority": {
+                          "type": "string",
+                          "enum": [
+                            "P4",
+                            "P3",
+                            "P2",
+                            "P1"
+                          ]
+                        },
+                        "metric": {
+                          "type": "string",
+                          "enum": [
+                            "FIRST_RESPONSE",
+                            "NEXT_RESPONSE",
+                            "RESOLUTION"
+                          ]
+                        },
+                        "targetMinutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 525600
+                        },
+                        "warnPercent": {
+                          "default": 75,
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      },
+                      "required": [
+                        "priority",
+                        "metric",
+                        "targetMinutes"
+                      ]
+                    }
+                  },
+                  "escalations": {
+                    "default": {
+                      "warning": {
+                        "raisePriority": false,
+                        "reassignTeamId": null
+                      },
+                      "breach": {
+                        "raisePriority": false,
+                        "reassignTeamId": null
+                      }
+                    },
+                    "type": "object",
+                    "properties": {
+                      "warning": {
+                        "default": {
+                          "raisePriority": false,
+                          "reassignTeamId": null
+                        },
+                        "type": "object",
+                        "properties": {
+                          "raisePriority": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "reassignTeamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "breach": {
+                        "default": {
+                          "raisePriority": false,
+                          "reassignTeamId": null
+                        },
+                        "type": "object",
+                        "properties": {
+                          "raisePriority": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "reassignTeamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "calendarId",
+                  "conditions",
+                  "targets"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.sla.write",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sla-policies/order": {
+      "put": {
+        "summary": "Reorder SLA policies",
+        "tags": [
+          "sla"
+        ],
+        "description": "All policy ids in the wanted evaluation order.\n\n**Access:** permission `settings.sla.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.sla.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sla-policies/{id}": {
+      "put": {
+        "summary": "Change an SLA policy",
+        "tags": [
+          "sla"
+        ],
+        "description": "Running clocks keep their targets until their ticket changes priority.\n\n**Access:** permission `settings.sla.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "calendarId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "properties": {
+                      "types": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "INCIDENT",
+                            "SERVICE_REQUEST",
+                            "PROBLEM",
+                            "CHANGE"
+                          ]
+                        }
+                      },
+                      "priorities": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "P4",
+                            "P3",
+                            "P2",
+                            "P1"
+                          ]
+                        }
+                      },
+                      "categoryIds": {
+                        "default": [],
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "serviceIds": {
+                        "default": [],
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "locationIds": {
+                        "default": [],
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "vipOnly": {
+                        "default": false,
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "targets": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "priority": {
+                          "type": "string",
+                          "enum": [
+                            "P4",
+                            "P3",
+                            "P2",
+                            "P1"
+                          ]
+                        },
+                        "metric": {
+                          "type": "string",
+                          "enum": [
+                            "FIRST_RESPONSE",
+                            "NEXT_RESPONSE",
+                            "RESOLUTION"
+                          ]
+                        },
+                        "targetMinutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 525600
+                        },
+                        "warnPercent": {
+                          "default": 75,
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      },
+                      "required": [
+                        "priority",
+                        "metric",
+                        "targetMinutes"
+                      ]
+                    }
+                  },
+                  "escalations": {
+                    "default": {
+                      "warning": {
+                        "raisePriority": false,
+                        "reassignTeamId": null
+                      },
+                      "breach": {
+                        "raisePriority": false,
+                        "reassignTeamId": null
+                      }
+                    },
+                    "type": "object",
+                    "properties": {
+                      "warning": {
+                        "default": {
+                          "raisePriority": false,
+                          "reassignTeamId": null
+                        },
+                        "type": "object",
+                        "properties": {
+                          "raisePriority": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "reassignTeamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "breach": {
+                        "default": {
+                          "raisePriority": false,
+                          "reassignTeamId": null
+                        },
+                        "type": "object",
+                        "properties": {
+                          "raisePriority": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "reassignTeamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "calendarId",
+                  "conditions",
+                  "targets"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.sla.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an SLA policy",
+        "tags": [
+          "sla"
+        ],
+        "description": "Clocks it started stay as they are.\n\n**Access:** permission `settings.sla.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.sla.write",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ticket-statuses": {
       "get": {
         "summary": "List ticket statuses",
@@ -7926,6 +8796,66 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "sla": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "metric": {
+                                  "type": "string",
+                                  "enum": [
+                                    "FIRST_RESPONSE",
+                                    "NEXT_RESPONSE",
+                                    "RESOLUTION"
+                                  ]
+                                },
+                                "dueAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "stoppedAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pausedAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "warned": {
+                                  "type": "boolean"
+                                },
+                                "breached": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "metric",
+                                "dueAt",
+                                "stoppedAt",
+                                "pausedAt",
+                                "warned",
+                                "breached"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -7942,7 +8872,8 @@
                           "categoryId",
                           "isMajorIncident",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "sla"
                         ],
                         "additionalProperties": false
                       }
@@ -8557,6 +9488,66 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "sla": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "metric": {
+                            "type": "string",
+                            "enum": [
+                              "FIRST_RESPONSE",
+                              "NEXT_RESPONSE",
+                              "RESOLUTION"
+                            ]
+                          },
+                          "dueAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "stoppedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "pausedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "warned": {
+                            "type": "boolean"
+                          },
+                          "breached": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "metric",
+                          "dueAt",
+                          "stoppedAt",
+                          "pausedAt",
+                          "warned",
+                          "breached"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "descriptionHtml": {
                       "type": "string"
                     },
@@ -8893,6 +9884,7 @@
                     "isMajorIncident",
                     "createdAt",
                     "updatedAt",
+                    "sla",
                     "descriptionHtml",
                     "impact",
                     "urgency",
@@ -9119,7 +10111,9 @@
                           "MERGED_FROM",
                           "LINKED",
                           "UNLINKED",
-                          "PARENT_CHANGED"
+                          "PARENT_CHANGED",
+                          "SLA_WARNING",
+                          "SLA_BREACHED"
                         ]
                       },
                       "actor": {
@@ -11540,7 +12534,7 @@
     },
     {
       "name": "sla",
-      "description": "SLA: business calendars and holidays (admin)"
+      "description": "SLA: business calendars, holidays and policies (admin)"
     },
     {
       "name": "settings",

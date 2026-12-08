@@ -453,3 +453,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `modules/sla/time.ts`: `addBusinessMinutes`, `businessMinutesBetween` (Temporal; overnight, weekend, holiday, lunch break, DST table tests).
 - `/api/v1/business-calendars` (+ `/holidays`): working hours per weekday, time zone, one default; audited; error codes `calendar_default_required`, `holiday_exists`.
 - Seed: Bank of Thailand holidays 2026 and 2027 into the default calendar (this year and next, once per year). Admin page Business hours.
+
+### M6 — SLA policies and clocks (2026-12-08)
+- `/api/v1/sla-policies` (+ `/order`): conditions, targets per priority × metric, escalations; audited. Seeded "Standard" policy; migration `sla_policy_escalations`.
+- `SlaEngine`: clocks follow ticket events (start, first response, resolve, pause in PENDING, resume, reopen, priority change); `sla.check` job every minute warns, breaches, raises priority / moves team.
+- Tickets list and detail carry `sla` clocks; chips in the agent workspace; admin page SLA policies with the `sla.recalcOnPriorityChange` switch.

@@ -21,6 +21,7 @@ describe('settingWritePermission', () => {
     expect(settingWritePermission('branding.primaryColor')).toBe('settings.write');
     expect(settingWritePermission('security.lockout.minutes')).toBe('settings.security.write');
     expect(settingWritePermission('uploads.maxSizeMb')).toBe('settings.security.write');
+    expect(settingWritePermission('sla.recalcOnPriorityChange')).toBe('settings.sla.write');
   });
 
   it('an unknown area defaults to the stronger permission', () => {

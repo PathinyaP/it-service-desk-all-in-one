@@ -19,6 +19,7 @@ import { Badge, ConfirmDialog, SelectField, UserPicker, type PickedUser } from '
 import { CommentThread, FileList, UploadButton, useUploads } from '@/components/comment-thread';
 import { FormError } from '@/components/form-error';
 import { RichTextEditor } from '@/components/rich-text-editor';
+import { SlaChip } from '@/components/sla-chip';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ import { ApiError, apiSend } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { categoriesQuery, categoryOptions, statusesQuery } from '@/lib/servicedesk';
 import { useSession } from '@/lib/session';
+import { headlineClock } from '@/lib/sla';
 import {
   levelLabel,
   priorityLabel,
@@ -247,6 +249,7 @@ function TicketRow({
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
+  const headline = headlineClock(ticket.sla);
   return (
     <li
       ref={ref}
@@ -265,6 +268,7 @@ function TicketRow({
           <span className="font-mono">{ticket.number}</span>
           <Badge tone={priorityTone(ticket.priority)}>{priorityLabel(ticket.priority)}</Badge>
           <Badge tone={statusTone(ticket.status.category)}>{ticket.status.label}</Badge>
+          {headline ? <SlaChip clock={headline} /> : null}
         </span>
         <span className="block truncate text-sm font-medium">{ticket.title}</span>
         <span className="block truncate text-xs text-muted-foreground">
@@ -415,6 +419,9 @@ function TicketPane({ id, me }: { id: string; me: string }) {
             <Badge tone={statusTone(data.status.category)}>{data.status.label}</Badge>
             <Badge tone={priorityTone(data.priority)}>{priorityLabel(data.priority)}</Badge>
             {data.isMajorIncident && <Badge tone="bad">{t('common:workspace.major')}</Badge>}
+            {data.sla.map((clock) => (
+              <SlaChip key={clock.metric} clock={clock} />
+            ))}
           </p>
           <h2 className="text-xl font-semibold">{data.title}</h2>
           {data.mergedInto && (

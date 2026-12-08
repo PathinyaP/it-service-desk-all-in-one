@@ -44,6 +44,8 @@ export interface TicketRow {
   resolvedAt: Date | null;
 }
 
+export type SlaFacts = TicketRow & { createdAt: Date; requesterIsVip: boolean };
+
 /** One history row to write (`TicketEvent`). */
 export interface EventData {
   kind: TicketEventKind;
@@ -303,6 +305,17 @@ export class TicketRepository extends BaseRepository {
     return row as TicketRow | null;
   }
 
+  /** What SLA policies match on and clocks follow (FR-SLA-2). */
+  async slaFacts(id: string): Promise<SlaFacts | null> {
+    const row = await this.db.ticket.findFirst({
+      where: { id, ...notDeleted },
+      select: { ...rowSelect, createdAt: true, requester: { select: { isVip: true } } },
+    });
+    if (!row) return null;
+    const { requester, ...rest } = row;
+    return { ...(rest as TicketRow & { createdAt: Date }), requesterIsVip: requester.isVip };
+  }
+
   async findByIds(ids: readonly string[]): Promise<TicketRow[]> {
     const rows = await this.db.ticket.findMany({
       where: { id: { in: [...ids] }, ...notDeleted },
@@ -315,7 +328,7 @@ export class TicketRepository extends BaseRepository {
   async update(
     id: string,
     changes: TicketChanges,
-    actorId: string,
+    actorId: string | null,
     events: readonly EventData[],
   ): Promise<void> {
     await this.transaction(async (tx) => {
@@ -662,7 +675,7 @@ export class TicketRepository extends BaseRepository {
   private async writeEvents(
     tx: DbTx,
     ticketId: string,
-    actorId: string,
+    actorId: string | null,
     events: readonly EventData[],
   ): Promise<void> {
     if (events.length === 0) return;
@@ -714,5 +727,6 @@ function toSummary(row: SummaryRow): TicketSummary {
     isMajorIncident: row.isMajorIncident,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    sla: [], // filled by the service from the SLA module
   };
 }

@@ -10,6 +10,7 @@ import {
   URGENCY,
 } from './constants.ts';
 import { fileViewSchema } from './files.ts';
+import { slaClockViewSchema } from './sla.ts';
 
 /** Tickets API (`/api/v1/tickets`): module `tickets` (FR-TKT-1…7). */
 
@@ -40,6 +41,8 @@ export const TICKET_EVENT_KINDS = [
   'LINKED',
   'UNLINKED',
   'PARENT_CHANGED',
+  'SLA_WARNING',
+  'SLA_BREACHED',
 ] as const;
 export type TicketEventKind = (typeof TICKET_EVENT_KINDS)[number];
 
@@ -67,6 +70,8 @@ export const ticketSummarySchema = z.object({
   isMajorIncident: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  /** SLA clocks (empty when no policy matched). */
+  sla: z.array(slaClockViewSchema),
 });
 export type TicketSummary = z.infer<typeof ticketSummarySchema>;
 
