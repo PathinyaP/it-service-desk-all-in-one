@@ -539,3 +539,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New `notify` module: rules → recipients → profile switches → templates (event × channel × locale) → in-app rows (bell with SSE) and `DeliveryLog`; email logged SKIPPED until the email channel lands.
 - `/api/v1/notifications` (inbox), `/api/v1/notification-rules`, `/api/v1/notification-templates` (+ preview), `/api/v1/notification-deliveries`; Admin → Notification rules, templates, Delivery log.
 - Built-in templates in `locales/en/email.json` (`notify.*`); default rules seeded on an empty table. No migration.
+
+### M10.2 — Email channels: out and in (2026-12-09)
+- New `mail` module: SMTP / IMAP / Microsoft Graph channels (`/api/v1/mail-channels`, secrets encrypted, test button); notifications and password reset now go out as `mail.send` jobs.
+- Email-to-ticket (`mail.poll` every 60 s): threading by Message-ID then `[number]`, quote stripping, loop/bulk protection, unknown-sender rule (`mail.unknownSender`, default HOLD), Agent → Received mail queue.
+- Setup wizard step 3 (optional outgoing mail). `.eml` corpus incl. TIS-620 and ISO-2022-JP. Deps: nodemailer 10.6.3, imapflow 2.12.2, mailparser 3.15.2. No migration.

@@ -155,7 +155,7 @@
       "nameHint": "Shown on the sign-in page, in the header and in emails.",
       "language": "Default language",
       "timeZone": "Time zone",
-      "submit": "Save and finish",
+      "submit": "Save and continue",
       "skip": "Skip for now"
     },
     "done": {
@@ -163,9 +163,21 @@
       "next": "Next steps in the admin console, as each page becomes available:",
       "users": "Add agents and end users, teams and departments.",
       "branding": "Add your logo and brand colours.",
-      "email": "Connect an email mailbox so users can raise tickets by email.",
+      "email": "Connect an incoming mailbox (Admin → Email channels) so users can raise tickets by email.",
       "sampleData": "Load sample data to try things out.",
       "open": "Open the admin console"
+    },
+    "email": {
+      "title": "Email",
+      "description": "Optional: connect an outgoing mailbox so the desk can send notifications and password reset links. You can add incoming mailboxes later in the admin console.",
+      "defaultName": "Outgoing mail",
+      "testTo": "Send a test message to",
+      "testToHint": "Optional, for example your own address.",
+      "submit": "Save and test",
+      "skip": "Skip for now",
+      "ok": "The email channel is saved and works.",
+      "failed": "The channel is saved, but the test failed: {{error}}. Check it later in Admin → Email channels.",
+      "continue": "Continue"
     }
   },
   "profile": {
@@ -1241,5 +1253,24 @@
     "markAllRead": "Mark all read",
     "empty": "No notifications yet.",
     "unread": "Unread:"
+  },
+  "inboundMail": {
+    "title": "Received mail",
+    "intro": "Mail the desk could not turn into a ticket on its own, and what happened to all received mail. Accept turns held mail into a ticket (an unknown sender becomes an end user).",
+    "status": "Status",
+    "all": "All",
+    "empty": "Nothing here.",
+    "received": "Received",
+    "from": "From",
+    "subject": "Subject",
+    "accept": "Accept",
+    "discard": "Discard",
+    "statuses": {
+      "RECEIVED": "Received",
+      "PROCESSED": "Processed",
+      "IGNORED": "Ignored",
+      "HELD": "Held",
+      "FAILED": "Failed"
+    }
   }
 }

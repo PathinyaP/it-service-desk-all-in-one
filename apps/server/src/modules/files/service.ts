@@ -10,6 +10,9 @@ import type { StorageProvider } from './storage.ts';
 /** Entity of an upload not yet attached to anything; only its uploader can see it. */
 export const PENDING_ENTITY = 'Upload';
 
+/** Hard cap for system files (raw emails); their own setting is lower. */
+const SYSTEM_FILE_MAX_BYTES = 200 * 1024 * 1024;
+
 export class FileTypeError extends AppError {
   override readonly name = 'FileTypeError';
   constructor(
@@ -111,6 +114,39 @@ export class FileService {
       uploadedById: uploaderId,
     });
     return toView(row);
+  }
+
+  /**
+   * A file the system received (a raw email), attached to its record at once. Not a user upload,
+   * so the upload type list and size setting do not apply; the caller limits the size.
+   */
+  async storeSystem(
+    source: Readable,
+    file: { fileName: string; contentType: string },
+    to: { entity: string; entityId: string },
+  ): Promise<string> {
+    const stored = await this.storage.put(source, SYSTEM_FILE_MAX_BYTES);
+    const row = await this.repo.create({
+      entity: to.entity,
+      entityId: to.entityId,
+      fileName: cleanFileName(file.fileName),
+      contentType: file.contentType,
+      sizeBytes: stored.sizeBytes,
+      storageKey: stored.key,
+      sha256: stored.sha256,
+      isInline: false,
+      uploadedById: null,
+    });
+    return row.id;
+  }
+
+  /** Contents of a stored file for server-side use (no access check: never for a request). */
+  async readSystem(id: string): Promise<Buffer | null> {
+    const file = await this.repo.findById(id);
+    if (!file) return null;
+    const chunks: Buffer[] = [];
+    for await (const chunk of this.storage.open(file.storageKey)) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks);
   }
 
   /** 404 for missing rows and for rows the caller may not see (no existence leak). */

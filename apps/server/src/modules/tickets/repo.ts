@@ -74,6 +74,8 @@ export interface NewTicket {
   catalogItemId?: string | null;
   /** Catalogue form answers (JSON text). */
   formAnswers?: string | null;
+  /** Message-ID of the email that opened the ticket (threading of replies). */
+  emailThreadKey?: string | null;
 }
 
 /** Column changes; `undefined` keeps a column. */
@@ -564,7 +566,13 @@ export class TicketRepository extends BaseRepository {
    */
   async createComment(
     ticketId: string,
-    comment: { authorId: string; visibility: string; bodyHtml: string; channel: string },
+    comment: {
+      authorId: string;
+      visibility: string;
+      bodyHtml: string;
+      channel: string;
+      externalId?: string | null;
+    },
     changes: TicketChanges,
     events: readonly EventData[],
     watcherIds: readonly string[],

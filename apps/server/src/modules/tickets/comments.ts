@@ -90,6 +90,8 @@ export class CommentService {
     ticketId: string,
     input: z.infer<typeof commentCreateSchema>,
     principal: Principal,
+    /** Set when the comment arrived by email: its Message-ID. */
+    email?: { messageId: string },
   ): Promise<{ id: string }> {
     const me = principal.userId;
     const row = await this.tickets.requireReadable(ticketId, principal);
@@ -130,7 +132,8 @@ export class CommentService {
         authorId: me,
         visibility: input.visibility,
         bodyHtml,
-        channel: canWork && !isRequester ? 'AGENT' : 'PORTAL',
+        channel: email ? 'EMAIL' : canWork && !isRequester ? 'AGENT' : 'PORTAL',
+        externalId: email?.messageId ?? null,
       },
       changes,
       events,

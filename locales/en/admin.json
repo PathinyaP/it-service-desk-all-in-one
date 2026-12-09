@@ -17,7 +17,8 @@
     "budgetSettings": "Budget settings",
     "notificationRules": "Notification rules",
     "notificationTemplates": "Notification templates",
-    "notificationLog": "Delivery log"
+    "notificationLog": "Delivery log",
+    "mailChannels": "Email channels"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -654,6 +655,13 @@
       "sla": {
         "warning": "SLA target close",
         "breached": "SLA target missed"
+      },
+      "mail": {
+        "test": "Test message",
+        "rejected": "Unknown sender rejected"
+      },
+      "auth": {
+        "passwordReset": "Password reset"
       }
     },
     "recipient": {
@@ -716,6 +724,71 @@
       "when": "When",
       "recipient": "Recipient",
       "error": "Reason"
+    }
+  },
+  "mail": {
+    "title": "Email channels",
+    "intro": "Connect mailboxes: SMTP or Microsoft Graph sends notifications, IMAP or Microsoft Graph turns incoming mail into tickets and replies. For Microsoft 365, Graph is recommended (SMTP basic sign-in is being switched off).",
+    "new": "Add channel",
+    "edit": "Change channel",
+    "empty": "No email channel yet. Until you add one, emails are logged as skipped.",
+    "deleteConfirm": "Delete the channel \"{{name}}\"? Mail stops going out or coming in through it.",
+    "name": "Name",
+    "kind": "Type",
+    "direction": "Direction",
+    "address": "Address",
+    "disabled": "Off",
+    "kinds": {
+      "SMTP": "SMTP (send)",
+      "IMAP": "IMAP (receive)",
+      "GRAPH_MAIL": "Microsoft Graph"
+    },
+    "directions": {
+      "OUT": "Send",
+      "IN": "Receive",
+      "BOTH": "Send and receive"
+    },
+    "host": "Server",
+    "port": "Port",
+    "security": "Encryption",
+    "securityOptions": {
+      "TLS": "TLS (port 465)",
+      "STARTTLS": "STARTTLS (port 587)",
+      "NONE": "None (internal relay only)"
+    },
+    "tls": "Use TLS from the start (port 993)",
+    "username": "User name",
+    "password": "Password",
+    "secretKept": "Leave empty to keep the saved one.",
+    "fromAddress": "From address",
+    "fromName": "Sender name",
+    "fromNameHint": "Empty: the organisation name.",
+    "addressHint": "The support address people write to. Mail from it is ignored, so the desk never answers itself.",
+    "folder": "Folder to read",
+    "processedFolder": "Move processed mail to",
+    "processedFolderHint": "Created if it does not exist.",
+    "tenantId": "Tenant ID",
+    "clientId": "Application (client) ID",
+    "clientSecret": "Client secret",
+    "mailbox": "Mailbox",
+    "mailboxHint": "The shared mailbox the app registration may use (Mail.Send, Mail.ReadWrite; limit it with an application access policy).",
+    "team": "Team for new tickets",
+    "category": "Category for new tickets",
+    "routingHint": "Tickets opened from this mailbox go to this team.",
+    "none": "None",
+    "enabled": "Turned on",
+    "test": "Test",
+    "testTitle": "Test \"{{name}}\"",
+    "testTo": "Send a test message to",
+    "testToHint": "Optional. Empty: only sign in.",
+    "testOk": "The connection works.",
+    "testFailed": "The test failed: {{error}}",
+    "unknownSender": "Mail from unknown senders",
+    "unknownSenderHint": "An address that belongs to no user.",
+    "unknownRules": {
+      "CREATE_USER": "Create an end user and open the ticket",
+      "HOLD": "Hold for an agent to review",
+      "REJECT": "Reject with a polite reply"
     }
   }
 }

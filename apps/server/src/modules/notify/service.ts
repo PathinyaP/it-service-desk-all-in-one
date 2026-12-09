@@ -29,6 +29,18 @@ export interface DispatchContext {
   sla?: { metric: SlaMetric; dueAt: Date };
 }
 
+/** Queues an email (module mail); `false` when no outgoing channel is enabled. */
+export interface NotifyMailer {
+  queue(mail: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    event: string;
+    ticket: { id: string; number: string };
+  }): Promise<boolean>;
+}
+
 /** Pushed to open bells (server-sent events); the browser refetches the list. */
 export interface LiveMessage {
   id: string;
@@ -53,7 +65,7 @@ const SLA_METRIC_KEY = {
  * recipient's language → in-app row or email, each written to the delivery log.
  *
  * Runs inside the event handler: a few queries per event and in-app rows are cheap. Emails are
- * logged SKIPPED until the email channel exists (next M10 task), which will queue them as jobs.
+ * queued as `mail.send` jobs (module mail), or logged SKIPPED when no outgoing channel is enabled.
  */
 export class NotifyService {
   private readonly repo: NotifyRepository;
@@ -64,6 +76,7 @@ export class NotifyService {
   private readonly orgName: () => Promise<string>;
   private readonly orgLocale: () => Promise<string>;
   private readonly baseUrl: string;
+  private readonly mailer: NotifyMailer | null;
   private readonly now: () => Date;
   private readonly listeners = new Set<{ userId: string; send: (m: LiveMessage) => void }>();
 
@@ -76,6 +89,7 @@ export class NotifyService {
     orgName: () => Promise<string>;
     orgLocale: () => Promise<string>;
     appBaseUrl: string;
+    mailer?: NotifyMailer;
     now?: () => Date;
   }) {
     this.repo = options.repo;
@@ -86,6 +100,7 @@ export class NotifyService {
     this.orgName = options.orgName;
     this.orgLocale = options.orgLocale;
     this.baseUrl = options.appBaseUrl.replace(/\/+$/, '');
+    this.mailer = options.mailer ?? null;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -93,7 +108,9 @@ export class NotifyService {
   subscribe(bus: EventBus): void {
     bus.on('ticket.created', async (e) => {
       const context = { ticketId: e.ticketId, actorId: e.actorId };
-      await this.dispatch('ticket.created', context);
+      // Email-to-ticket: the requester is the actor but still gets the number (docs/04 §5).
+      const fromEmail = e.source === 'EMAIL' ? { ...context, actorId: null } : context;
+      await this.dispatch('ticket.created', fromEmail);
       if (e.assigneeId) await this.dispatch('ticket.assigned', context);
     });
     bus.on('ticket.changed', async (e) => {
@@ -237,7 +254,18 @@ export class NotifyService {
       this.push(user.id, { id });
       return;
     }
-    await skip(user.email ? 'No email channel configured' : 'No email address');
+    if (!user.email) {
+      await skip('No email address');
+      return;
+    }
+    const mail = await this.templates.renderEmail(template, vars, locale);
+    const queued = await this.mailer?.queue({
+      to: user.email,
+      ...mail,
+      event,
+      ticket: { id: ticket.id, number: ticket.number },
+    });
+    if (!queued) await skip('No email channel configured');
   }
 
   private async recipients(

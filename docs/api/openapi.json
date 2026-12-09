@@ -1235,7 +1235,7 @@
         "tags": [
           "settings"
         ],
-        "description": "Secrets are never returned: `value` is null and `isSet` says whether one is stored.\n\n**Access:** any of the permissions `settings.read`, `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`.",
+        "description": "Secrets are never returned: `value` is null and `isSet` says whether one is stored.\n\n**Access:** any of the permissions `settings.read`, `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`, `settings.channels.write`.",
         "security": [
           {
             "session": []
@@ -1248,7 +1248,8 @@
             "settings.security.write",
             "settings.servicedesk.write",
             "settings.sla.write",
-            "budget.manage"
+            "budget.manage",
+            "settings.channels.write"
           ]
         },
         "responses": {
@@ -1326,7 +1327,7 @@
         "tags": [
           "settings"
         ],
-        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`. The value is checked against the key's schema (400 `invalid_setting`).\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`.",
+        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`, `mail.*` needs `settings.channels.write`. The value is checked against the key's schema (400 `invalid_setting`).\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`, `settings.channels.write`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1367,7 +1368,8 @@
             "settings.security.write",
             "settings.servicedesk.write",
             "settings.sla.write",
-            "budget.manage"
+            "budget.manage",
+            "settings.channels.write"
           ]
         },
         "responses": {
@@ -1391,7 +1393,7 @@
         "tags": [
           "settings"
         ],
-        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`.\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`.",
+        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`, `mail.*` needs `settings.channels.write`.\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`, `settings.channels.write`.",
         "parameters": [
           {
             "schema": {
@@ -1416,7 +1418,8 @@
             "settings.security.write",
             "settings.servicedesk.write",
             "settings.sla.write",
-            "budget.manage"
+            "budget.manage",
+            "settings.channels.write"
           ]
         },
         "responses": {
@@ -13787,6 +13790,1083 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-channels": {
+      "get": {
+        "summary": "Email channels",
+        "tags": [
+          "mail"
+        ],
+        "description": "**Access:** permission `settings.read`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "SMTP",
+                              "IMAP",
+                              "GRAPH_MAIL"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "OUT",
+                              "IN",
+                              "BOTH"
+                            ]
+                          },
+                          "isEnabled": {
+                            "type": "boolean"
+                          },
+                          "config": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "secretSet": {
+                            "type": "boolean"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "direction",
+                          "isEnabled",
+                          "config",
+                          "secretSet",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add an email channel",
+        "tags": [
+          "mail"
+        ],
+        "description": "SMTP sends, IMAP receives, Microsoft Graph does either or both. The secret (`password`, `clientSecret`) is stored encrypted and never returned; leave it empty on update to keep the stored one.\n\n**Access:** permission `settings.channels.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "isEnabled": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "SMTP"
+                        ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "host": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 253
+                          },
+                          "port": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 65535
+                          },
+                          "security": {
+                            "type": "string",
+                            "enum": [
+                              "TLS",
+                              "STARTTLS",
+                              "NONE"
+                            ]
+                          },
+                          "username": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "password": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "fromAddress": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "fromName": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "host",
+                          "port",
+                          "security",
+                          "fromAddress"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "kind",
+                      "config"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "isEnabled": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "IMAP"
+                        ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "host": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 253
+                          },
+                          "port": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 65535
+                          },
+                          "tls": {
+                            "type": "boolean"
+                          },
+                          "username": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 320
+                          },
+                          "password": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "address": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "folder": {
+                            "default": "INBOX",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "processedFolder": {
+                            "default": "Processed",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "teamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "categoryId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "host",
+                          "port",
+                          "tls",
+                          "username",
+                          "address"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "kind",
+                      "config"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "isEnabled": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "GRAPH_MAIL"
+                        ]
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "OUT",
+                          "IN",
+                          "BOTH"
+                        ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "tenantId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "clientSecret": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "mailbox": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "fromName": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "teamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "categoryId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "tenantId",
+                          "clientId",
+                          "mailbox"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "kind",
+                      "direction",
+                      "config"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-channels/{id}": {
+      "put": {
+        "summary": "Change an email channel",
+        "tags": [
+          "mail"
+        ],
+        "description": "The secret (`password`, `clientSecret`) is stored encrypted and never returned; leave it empty on update to keep the stored one.\n\n**Access:** permission `settings.channels.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "isEnabled": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "SMTP"
+                        ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "host": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 253
+                          },
+                          "port": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 65535
+                          },
+                          "security": {
+                            "type": "string",
+                            "enum": [
+                              "TLS",
+                              "STARTTLS",
+                              "NONE"
+                            ]
+                          },
+                          "username": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "password": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "fromAddress": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "fromName": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "host",
+                          "port",
+                          "security",
+                          "fromAddress"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "kind",
+                      "config"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "isEnabled": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "IMAP"
+                        ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "host": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 253
+                          },
+                          "port": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 65535
+                          },
+                          "tls": {
+                            "type": "boolean"
+                          },
+                          "username": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 320
+                          },
+                          "password": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "address": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "folder": {
+                            "default": "INBOX",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "processedFolder": {
+                            "default": "Processed",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "teamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "categoryId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "host",
+                          "port",
+                          "tls",
+                          "username",
+                          "address"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "kind",
+                      "config"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "isEnabled": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "GRAPH_MAIL"
+                        ]
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "OUT",
+                          "IN",
+                          "BOTH"
+                        ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "tenantId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "clientSecret": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "mailbox": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "fromName": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "teamId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "categoryId": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "tenantId",
+                          "clientId",
+                          "mailbox"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "kind",
+                      "direction",
+                      "config"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an email channel",
+        "tags": [
+          "mail"
+        ],
+        "description": "**Access:** permission `settings.channels.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-channels/{id}/test": {
+      "post": {
+        "summary": "Test an email channel",
+        "tags": [
+          "mail"
+        ],
+        "description": "Signs in (and opens the folder of an incoming mailbox). With `to`, an outgoing channel also sends a test message at once. The answer says what the server replied.\n\n**Access:** permission `settings.channels.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "maxLength": 320
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-inbound": {
+      "get": {
+        "summary": "Received mail",
+        "tags": [
+          "mail"
+        ],
+        "description": "Newest first (up to 500); filter `status=HELD` for the review queue.\n\n**Access:** permission `ticket.update.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECEIVED",
+                "PROCESSED",
+                "IGNORED",
+                "HELD",
+                "FAILED"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "ticket.update.all",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "channelName": {
+                            "type": "string"
+                          },
+                          "fromAddress": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "RECEIVED",
+                              "PROCESSED",
+                              "IGNORED",
+                              "HELD",
+                              "FAILED"
+                            ]
+                          },
+                          "ticketId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "ticketNumber": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "receivedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channelId",
+                          "channelName",
+                          "fromAddress",
+                          "subject",
+                          "status",
+                          "ticketId",
+                          "ticketNumber",
+                          "error",
+                          "receivedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-inbound/{id}/accept": {
+      "post": {
+        "summary": "Accept held mail",
+        "tags": [
+          "mail"
+        ],
+        "description": "Processes a HELD or FAILED message again; an unknown sender becomes a requester.\n\n**Access:** permission `ticket.update.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "ticket.update.all",
+        "responses": {
+          "204": {
+            "description": "Processed (see its status)"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mail-inbound/{id}/discard": {
+      "post": {
+        "summary": "Discard held mail",
+        "tags": [
+          "mail"
+        ],
+        "description": "**Access:** permission `ticket.update.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "ticket.update.all",
+        "responses": {
+          "204": {
+            "description": "Discarded"
           },
           "default": {
             "description": "Error (RFC 9457 problem+json)",
@@ -34352,6 +35432,10 @@
     {
       "name": "notifications",
       "description": "Notifications: in-app centre (everyone), rules, templates and delivery log (admin)"
+    },
+    {
+      "name": "mail",
+      "description": "Email channels (SMTP, IMAP, Microsoft Graph) and received mail (inbound queue)"
     },
     {
       "name": "settings",

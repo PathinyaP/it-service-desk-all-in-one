@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UNKNOWN_SENDER_RULES } from './mail.ts';
 import type { Permission } from './permissions.ts';
 
 /**
@@ -120,6 +121,11 @@ export const SETTINGS = {
   /** Create a DRAFT expense for each charge of an active recurring cost, in its month. */
   'budget.recurringDrafts': defineSetting(z.boolean(), false),
 
+  /** Mail from an address no user has: make a requester, hold for review or bounce (docs/04 §5). */
+  'mail.unknownSender': defineSetting(z.enum(UNKNOWN_SENDER_RULES), 'HOLD'),
+  /** Larger incoming mail is not turned into tickets (it stays in the mailbox, logged FAILED). */
+  'mail.maxSizeMb': defineSetting(z.number().int().min(1).max(150), 25),
+
   'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
     z
@@ -185,6 +191,7 @@ const AREA_WRITE_PERMISSION: Readonly<Record<string, Permission>> = {
   approvals: 'settings.servicedesk.write',
   access: 'settings.servicedesk.write',
   budget: 'budget.manage',
+  mail: 'settings.channels.write',
 };
 
 export function settingWritePermission(key: string): Permission {

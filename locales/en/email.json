@@ -109,5 +109,11 @@
         }
       }
     }
+  },
+  "mail": {
+    "rejected": {
+      "subject": "We could not accept your message: {{subject}}",
+      "body": "Hello,\n\nThank you for writing to {{orgName}} IT support. Your address is not registered with the service desk, so your message \"{{subject}}\" was not turned into a ticket.\n\nPlease contact your IT team to get access, or ask a colleague who has access to raise the request for you.\n\nThis is an automatic message."
+    }
   }
 }

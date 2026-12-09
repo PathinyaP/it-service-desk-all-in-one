@@ -18,8 +18,10 @@ Notifications (docs/04-workflows.md §6, FR-NTF-1/2/5, FR-ADM-7).
   (`NOTIFY_VARIABLES`); values are HTML-escaped in email bodies, which are sanitised on save and
   again after filling; subjects are one line. Email uses the shared layout (`EmailRenderer.wrap`).
 - **Delivery**: in-app rows are written in the event handler and pushed to open bells over SSE
-  (`GET /api/v1/notifications/live`). Email is logged `SKIPPED` ("No email channel configured")
-  until the email channel task, which will queue sends as jobs.
+  (`GET /api/v1/notifications/live`). Email is rendered here and queued by module `mail`
+  (`mail.send` job, delivery row `QUEUED` → `SENT`/`FAILED`); logged `SKIPPED` ("No email channel
+  configured") when no outgoing channel is enabled. A ticket opened by email (`source` `EMAIL`)
+  sends `ticket.created` to the requester although they are the actor (the "auto-reply").
 - **Default rules** are seeded on an empty table (`packages/db/src/seed.ts`), per the docs table.
 - **API**: `/api/v1/notifications` (own inbox), `/api/v1/notification-rules`,
   `/api/v1/notification-templates` (+ `/preview`), `/api/v1/notification-deliveries`. Read with

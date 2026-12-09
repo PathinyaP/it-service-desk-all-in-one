@@ -34,6 +34,12 @@ Users are linked to external IDs in `UserChannelIdentity` (email address, LINE u
 | IMAP | ImapFlow, poll every 60 s, IDLE optional; move processed mail to folder |
 | Microsoft Graph | Poll `/users/{mailbox}/mailFolders/inbox/messages` with delta query; mark read / move; (V2: change-notification subscription) |
 
+> **As built (M10):** module `apps/server/src/modules/mail` (see its README). SMTP signs in with a
+> password (XOAUTH2 not built; Microsoft 365 uses Graph). Graph reads unread inbox messages (oldest
+> first, 50 per poll) and marks them read; the delta query, IMAP IDLE and change notifications are
+> later. Outgoing MIME is composed once (nodemailer) and sent by SMTP or Graph `sendMail` (MIME), so
+> the Message-ID and threading headers are ours on both.
+
 ### Microsoft Teams (notify only)
 - Admin creates a Workflows "Post to a channel when a webhook request is received" flow and pastes the URL.
 - We POST an Adaptive Card (ticket number, title, priority, SLA, "Open" button).

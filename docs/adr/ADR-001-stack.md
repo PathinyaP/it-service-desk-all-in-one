@@ -59,6 +59,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | zod (web) | 4.6.7 | M3. Same version as server/shared |
 | i18next / react-i18next (web) | 27.2.11 / 18.0.3 | M3. MIT. Same i18next as the server; react-i18next 18 needs i18next >= 27.0.1 and React >= 18 |
 | uqr | 0.1.3 | M3. QR code for MFA enrolment, drawn as SVG in the browser (the TOTP secret is never sent to an image service); MIT, no dependencies |
+| nodemailer / imapflow / mailparser | 10.6.3 / 2.12.2 / 3.15.2 | M10. Email out (SMTP and MIME composing for Graph), IMAP in, parsing with charset decoding (iconv-lite, encoding-japanese); MIT-0 / MIT / MIT, pure JS, ship their own types, no install script. nodemailer 10.6.3 (the version mailparser pins) instead of 10.6.5, which was inside the minimum-release-age window. Microsoft Graph is called with `fetch` (no SDK) |
 
 
 

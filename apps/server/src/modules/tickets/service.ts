@@ -125,6 +125,7 @@ export class TicketService {
     input: CreateInput,
     principal: Principal,
     catalog?: CatalogOrigin,
+    email?: { threadKey: string },
   ): Promise<{ id: string; number: string }> {
     const me = principal.userId;
     const agent = principal.scope('ticket.update') !== null;
@@ -182,6 +183,7 @@ export class TicketService {
         locationId: input.locationId,
         catalogItemId: catalog?.catalogItemId ?? null,
         formAnswers: catalog?.formAnswers ?? null,
+        emailThreadKey: email?.threadKey ?? null,
       },
       ticketCounterKey(input.type, year),
       (sequence) => formatTicketNumber(prefixes[input.type], year, sequence),
@@ -200,6 +202,7 @@ export class TicketService {
       teamId,
       assigneeId: input.assigneeId,
       statusCategory: status.category,
+      source: input.source ?? (agent ? 'AGENT' : 'PORTAL'),
     });
     return created;
   }

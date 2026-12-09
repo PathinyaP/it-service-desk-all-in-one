@@ -27,3 +27,4 @@ export * from './budget.ts';
 export * from './expenses.ts';
 export * from './budget-reports.ts';
 export * from './notifications.ts';
+export * from './mail.ts';

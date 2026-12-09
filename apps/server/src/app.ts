@@ -82,6 +82,7 @@ import { OrgRepository } from './modules/org/repo.ts';
 import { registerOrgRoutes } from './modules/org/routes.ts';
 import { OrgService } from './modules/org/service.ts';
 import { registerAccessControl } from './modules/rbac/guard.ts';
+import { loadPrincipal } from './modules/rbac/principal.ts';
 import { RbacRepository, RoleRepository } from './modules/rbac/repo.ts';
 import { registerRoleRoutes } from './modules/rbac/roles-routes.ts';
 import { CatalogService } from './modules/catalog/catalog.ts';
@@ -102,6 +103,12 @@ import { AssetRepository } from './modules/assets/repo.ts';
 import { registerAssetRoutes } from './modules/assets/routes.ts';
 import { AssetService } from './modules/assets/service.ts';
 import { KbRepository } from './modules/kb/repo.ts';
+import { ChannelConfigs, MailChannelAdmin } from './modules/mail/channels.ts';
+import { MailInbox } from './modules/mail/inbox.ts';
+import { MailOutbox } from './modules/mail/outbox.ts';
+import { MailRepository } from './modules/mail/repo.ts';
+import { registerMailRoutes } from './modules/mail/routes.ts';
+import { realTransports, type TransportFactory } from './modules/mail/transport.ts';
 import { NotifyAdmin } from './modules/notify/admin.ts';
 import { NotifyRepository } from './modules/notify/repo.ts';
 import { registerNotifyRoutes } from './modules/notify/routes.ts';
@@ -141,8 +148,10 @@ export interface BuildAppOptions {
   database?: Database;
   /** Extra readiness checks (tests). */
   readinessChecks?: Readonly<Record<string, ReadinessCheck>>;
-  /** Password reset delivery. Default: warn that email is not configured (channel arrives in M10). */
+  /** Password reset delivery. Default: queued on the email channel (warns when none is enabled). */
   passwordResetMailer?: PasswordResetMailer;
+  /** Email connections (tests inject fakes); default SMTP, IMAP and Microsoft Graph. */
+  mailTransports?: TransportFactory;
   /** Extra listener for auth security events (tests); the audit log always records them. */
   onAuthEvent?: (event: AuthEvent) => void;
   /** Optional virus-scan hook for uploads (ClamAV etc.). */
@@ -168,6 +177,7 @@ export interface AppServices {
   tickets: TicketService;
   sla: SlaEngine;
   recurring: RecurringCostService;
+  mail: { outbox: MailOutbox; inbox: MailInbox };
 }
 
 declare module 'fastify' {
@@ -290,12 +300,31 @@ async function registerModules(
   const audit = new AuditService(new AuditRepository(database));
   subscribeAudit(bus, audit);
 
+  const jobRepo = new JobRepository(database);
+  const jobs = new JobRunner({ repo: jobRepo, logger: app.log });
+  const scheduler = new Scheduler(jobs, app.log);
+
+  const mailRepo = new MailRepository(database);
+  const mailConfigs = new ChannelConfigs({
+    repo: mailRepo,
+    box: createSecretBox(config.APP_SECRET, 'mail-channels'),
+    transports: options.mailTransports ?? realTransports,
+  });
+  const outbox = new MailOutbox({
+    repo: mailRepo,
+    channels: mailConfigs,
+    jobs,
+    box: createSecretBox(config.APP_SECRET, 'mail-queue'),
+    orgName: () => settings.get('general.orgName'),
+  });
+  outbox.register();
+
   const identityRepo = new IdentityRepository(database);
   const auth = new AuthService({
     repo: identityRepo,
     settings,
     mfaBox: createSecretBox(config.APP_SECRET, 'mfa'),
-    mailer: options.passwordResetMailer ?? emailNotConfigured(app.log),
+    mailer: options.passwordResetMailer ?? resetByEmail(email, outbox, app.log),
     appBaseUrl: config.APP_BASE_URL,
     onEvent: async (event) => {
       options.onAuthEvent?.(event);
@@ -310,9 +339,6 @@ async function registerModules(
     ...(options.fileScanner ? { scanner: options.fileScanner } : {}),
   });
 
-  const jobRepo = new JobRepository(database);
-  const jobs = new JobRunner({ repo: jobRepo, logger: app.log });
-  const scheduler = new Scheduler(jobs, app.log);
   registerCoreJobs(jobs, scheduler, jobRepo);
   registerIdentityJobs(jobs, scheduler, identityRepo);
   registerFileJobs(jobs, scheduler, files);
@@ -433,8 +459,67 @@ async function registerModules(
     orgName,
     orgLocale: () => settings.get('general.defaultLocale'),
     appBaseUrl: config.APP_BASE_URL,
+    mailer: outbox,
   });
   notify.subscribe(bus);
+  const userAdminRepo = new UserAdminRepository(database);
+  const inbox = new MailInbox({
+    repo: mailRepo,
+    configs: mailConfigs,
+    outbox,
+    tickets,
+    comments,
+    files,
+    settings,
+    audit,
+    i18n,
+    principalOf: (userId) => loadPrincipal(rbacRepo, userId),
+    createRequester: async (address, name) => {
+      const roleId = await mailRepo.roleId('requester');
+      const id = await userAdminRepo.create({
+        email: address,
+        displayName: name.trim() || address,
+        firstName: null,
+        lastName: null,
+        jobTitle: null,
+        phone: null,
+        employeeId: null,
+        departmentId: null,
+        locationId: null,
+        managerId: null,
+        isVip: false,
+        accessUntil: null,
+        locale: await settings.get('general.defaultLocale'),
+        timeZone: await settings.get('general.timeZone'),
+        isActive: true,
+        roleIds: roleId ? [roleId] : [],
+        passwordHash: null,
+      });
+      await audit.record({
+        action: 'user.created',
+        actorId: null,
+        entity: 'User',
+        entityId: id,
+        details: { email: address, source: 'email' },
+      });
+      return id;
+    },
+    log: app.log,
+  });
+  inbox.register(jobs, scheduler);
+  registerMailRoutes(
+    app,
+    new MailChannelAdmin({
+      repo: mailRepo,
+      configs: mailConfigs,
+      audit,
+      sendTest: async (row, mail) => {
+        await outbox.sendNow(row, mail);
+      },
+    }),
+    inbox,
+    settings,
+  );
   registerNotifyRoutes(
     app,
     notify,
@@ -550,13 +635,30 @@ async function registerModules(
     tickets,
     sla,
     recurring,
+    mail: { outbox, inbox },
   };
 }
 
-function emailNotConfigured(log: FastifyBaseLogger): PasswordResetMailer {
-  return () => {
+/** The reset mail in the user's language, queued on the email channel. */
+function resetByEmail(
+  email: EmailRenderer,
+  outbox: MailOutbox,
+  log: FastifyBaseLogger,
+): PasswordResetMailer {
+  return async (mail) => {
+    const rendered = await email.render('passwordReset', mail.locale, {
+      name: mail.displayName,
+      resetUrl: mail.resetUrl,
+      minutes: mail.expiresMinutes,
+    });
+    const queued = await outbox.queue({
+      to: mail.to,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+      event: 'auth.passwordReset',
+    });
     // Never log the link: it is a credential.
-    log.warn('password reset requested but no email channel is configured yet');
-    return Promise.resolve();
+    if (!queued) log.warn('password reset requested but no email channel is enabled');
   };
 }

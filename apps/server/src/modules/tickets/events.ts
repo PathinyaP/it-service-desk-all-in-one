@@ -10,6 +10,8 @@ export interface TicketCreatedEvent {
   teamId: string | null;
   assigneeId: string | null;
   statusCategory: StatusCategory;
+  /** `EMAIL`: the requester wrote in, so they get the "we received it" mail although they are the actor. */
+  source: string;
 }
 
 export interface TicketChangedEvent {

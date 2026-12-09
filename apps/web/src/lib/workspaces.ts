@@ -21,6 +21,7 @@ const ADMIN_PERMISSIONS: readonly Permission[] = [
   'settings.write',
   'settings.security.write',
   'settings.servicedesk.write',
+  'settings.channels.write',
   'user.manage',
   'role.manage',
   'org.manage',

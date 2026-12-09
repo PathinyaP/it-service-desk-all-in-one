@@ -99,6 +99,7 @@ export function AgentLayout(): React.JSX.Element {
     permissions.includes(p),
   );
   const expenses = ['expense.read', 'expense.manage'].some((p) => permissions.includes(p));
+  const inboundMail = permissions.includes('ticket.update.all');
   return (
     <WorkspaceShell
       workspace="agent"
@@ -233,6 +234,17 @@ export function AgentLayout(): React.JSX.Element {
                 </Link>
               </li>
             )}
+            {inboundMail && (
+              <li>
+                <Link
+                  to="/agent/inbound-mail"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:inboundMail.title')}
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       }
@@ -261,7 +273,8 @@ type AdminPath =
   | '/admin/budget-settings'
   | '/admin/notification-rules'
   | '/admin/notification-templates'
-  | '/admin/notification-log';
+  | '/admin/notification-log'
+  | '/admin/mail-channels';
 
 const SD = 'settings.servicedesk.write';
 
@@ -313,6 +326,11 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
   {
     label: () => t('common:admin.section.channels'),
     links: [
+      {
+        to: '/admin/mail-channels',
+        label: () => t('admin:nav.mailChannels'),
+        permission: 'settings.channels.write',
+      },
       {
         to: '/admin/notification-log',
         label: () => t('admin:nav.notificationLog'),

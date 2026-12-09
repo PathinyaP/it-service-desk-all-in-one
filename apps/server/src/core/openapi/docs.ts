@@ -51,6 +51,7 @@ export const API_TAGS = {
   budget: 'IT budget: cost categories, vendors, plans, lines and transfers',
   notifications:
     'Notifications: in-app centre (everyone), rules, templates and delivery log (admin)',
+  mail: 'Email channels (SMTP, IMAP, Microsoft Graph) and received mail (inbound queue)',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

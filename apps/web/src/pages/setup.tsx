@@ -1,6 +1,7 @@
 import {
   sessionInfoSchema,
   settingViewSchema,
+  type MailTestResult,
   type SetupAdminRequest,
   type SettingView,
 } from '@itdesk/shared';
@@ -11,12 +12,20 @@ import { useId, useState } from 'react';
 import { z } from 'zod';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
+import { MailChannelFields } from '@/components/mail-channel-form';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { apiGet, apiSend } from '@/lib/api';
 import { brandingQuery } from '@/lib/branding';
 import { t } from '@/lib/i18n';
 import { languagesQuery } from '@/lib/languages';
+import {
+  channelForm,
+  channelInput,
+  createChannel,
+  testChannel,
+  type ChannelForm,
+} from '@/lib/mail';
 import { storeSession } from '@/lib/session';
 import {
   browserTimeZone,
@@ -29,10 +38,10 @@ import { AuthLayout } from './auth/auth-layout.tsx';
 import { nextStepFor } from './auth/login.tsx';
 import { PasswordIssueList } from './auth/password.tsx';
 
-function StepLabel({ step }: { step: 1 | 2 }) {
+function StepLabel({ step }: { step: 1 | 2 | 3 }) {
   return (
     <span className="block text-xs font-medium tracking-wide text-muted-foreground uppercase">
-      {t('common:setup.step', { step, total: 2 })}
+      {t('common:setup.step', { step, total: 3 })}
     </span>
   );
 }
@@ -148,12 +157,40 @@ function valueOf(settings: readonly SettingView[], key: string): string | undefi
   return typeof value === 'string' ? value : undefined;
 }
 
-/** Step 2 (signed-in admin): organisation name, default language and time zone. */
+/**
+ * Step 2 (signed-in admin): organisation name, default language and time zone; then step 3, the
+ * optional outgoing email channel (ADR-006).
+ */
 export function SetupOrganisationPage() {
+  const [stage, setStage] = useState<'organisation' | 'email' | 'done'>('organisation');
   const settings = useQuery({
     queryKey: ['settings'],
     queryFn: ({ signal }) => apiGet('/api/v1/settings', settingsListSchema, signal),
   });
+
+  if (stage !== 'organisation') {
+    return (
+      <AuthLayout
+        title={t('common:setup.email.title')}
+        description={
+          <>
+            <StepLabel step={3} />
+            {t('common:setup.email.description')}
+          </>
+        }
+      >
+        {stage === 'email' ? (
+          <SetupEmail
+            onDone={() => {
+              setStage('done');
+            }}
+          />
+        ) : (
+          <SetupDone />
+        )}
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout
@@ -166,7 +203,12 @@ export function SetupOrganisationPage() {
       }
     >
       {settings.data ? (
-        <OrganisationForm settings={settings.data} />
+        <OrganisationForm
+          settings={settings.data}
+          onSaved={() => {
+            setStage('email');
+          }}
+        />
       ) : (
         <>
           <FormError error={settings.error} />
@@ -177,7 +219,13 @@ export function SetupOrganisationPage() {
   );
 }
 
-function OrganisationForm({ settings }: { settings: readonly SettingView[] }) {
+function OrganisationForm({
+  settings,
+  onSaved,
+}: {
+  settings: readonly SettingView[];
+  onSaved: () => void;
+}) {
   const queryClient = useQueryClient();
   const languages = useQuery(languagesQuery).data?.languages ?? [];
   const languageId = useId();
@@ -207,10 +255,9 @@ function OrganisationForm({ settings }: { settings: readonly SettingView[] }) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: languagesQuery.queryKey });
+      onSaved();
     },
   });
-
-  if (save.isSuccess) return <SetupDone />;
 
   const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
   return (
@@ -273,6 +320,75 @@ function OrganisationForm({ settings }: { settings: readonly SettingView[] }) {
       </Button>
       <Button asChild variant="link">
         <Link to="/admin">{t('common:setup.organisation.skip')}</Link>
+      </Button>
+    </form>
+  );
+}
+
+/** Step 3: an outgoing email channel (SMTP or Microsoft Graph) and a test message; skippable. */
+function SetupEmail({ onDone }: { onDone: () => void }) {
+  const [form, setForm] = useState<ChannelForm>(() => ({
+    ...channelForm(null, 'SMTP'),
+    name: t('common:setup.email.defaultName'),
+    direction: 'OUT',
+  }));
+  const [to, setTo] = useState('');
+  const [result, setResult] = useState<MailTestResult | null>(null);
+  const save = useMutation({
+    mutationFn: async () => {
+      const { id } = await createChannel(channelInput(form)).then((r) =>
+        z.object({ id: z.string() }).parse(r),
+      );
+      return testChannel(id, to.trim());
+    },
+    onSuccess: setResult,
+  });
+
+  if (result) {
+    return (
+      <div className="grid gap-4">
+        <p role="status" className={result.ok ? 'text-sm' : 'text-sm text-destructive'}>
+          {result.ok
+            ? t('common:setup.email.ok')
+            : t('common:setup.email.failed', { error: result.error ?? '' })}
+        </p>
+        <Button onClick={onDone}>{t('common:setup.email.continue')}</Button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate();
+      }}
+    >
+      <FormError error={save.error} />
+      <MailChannelFields
+        form={form}
+        onChange={(patch) => {
+          setForm((f) => ({ ...f, ...patch }));
+        }}
+        kinds={['SMTP', 'GRAPH_MAIL']}
+        kindLocked={false}
+        secretSet={false}
+        routing={false}
+      />
+      <Field
+        label={t('common:setup.email.testTo')}
+        hint={t('common:setup.email.testToHint')}
+        type="email"
+        value={to}
+        onChange={(event) => {
+          setTo(event.target.value);
+        }}
+      />
+      <Button type="submit" disabled={save.isPending}>
+        {t('common:setup.email.submit')}
+      </Button>
+      <Button type="button" variant="link" onClick={onDone}>
+        {t('common:setup.email.skip')}
       </Button>
     </form>
   );

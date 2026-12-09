@@ -42,6 +42,8 @@ import { BudgetPlanPage, BudgetPlansPage } from '@/pages/agent/budget';
 import { ExpensesPage } from '@/pages/agent/expenses';
 import { RecurringCostsPage } from '@/pages/agent/recurring-costs';
 import { BudgetReportsPage } from '@/pages/agent/budget-reports';
+import { InboundMailPage } from '@/pages/agent/inbound-mail';
+import { MailChannelsPage } from '@/pages/admin/mail';
 import { AccessReviewPage, AccessReviewsPage } from '@/pages/agent/access-reviews';
 import { MyAccessReviewsPage } from '@/pages/portal/access-reviews';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
@@ -512,6 +514,11 @@ const routeTree = rootRoute.addChildren([
       }),
       createRoute({
         getParentRoute: () => agentRoute,
+        path: '/inbound-mail',
+        component: InboundMailPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
         path: '/budget/$planId',
         component: AgentBudgetPlan,
       }),
@@ -567,6 +574,7 @@ const routeTree = rootRoute.addChildren([
       adminPage('/notification-rules', 'settings.templates.write', NotificationRulesPage),
       adminPage('/notification-templates', 'settings.templates.write', NotificationTemplatesPage),
       adminPage('/notification-log', 'settings.read', DeliveryLogPage),
+      adminPage('/mail-channels', 'settings.channels.write', MailChannelsPage),
     ]),
   ]),
 ]);

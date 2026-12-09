@@ -25,7 +25,7 @@ describe('settingWritePermission', () => {
   });
 
   it('an unknown area defaults to the stronger permission', () => {
-    expect(settingWritePermission('mail.smtp.password')).toBe('settings.security.write');
+    expect(settingWritePermission('unknown.area.key')).toBe('settings.security.write');
     expect(settingWritePermission('nodot')).toBe('settings.security.write');
   });
 
