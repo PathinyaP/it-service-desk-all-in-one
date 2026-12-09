@@ -16,34 +16,7 @@ Close an item by linking the ADR/doc change that answered it.
 
 ## Open
 
-### Q-003 — Approval email links: how the approver proves who they are
-- Raised: 2026-12-08, milestone M7 (Approvals), by Claude Code
-- Context: FR-APR-2 and docs/04 §3 ask for signed, single-use, expiring (7 days) approve/reject
-  links that still require the intended approver, "login or magic link". A magic link would be a
-  new way to sign in (auth method, docs/06), so it is the owner's call.
-- Options:
-  A) Normal sign-in: the link opens sign-in (password + MFA), then the approval page. No new auth
-     path; one extra step for approvers.
-  B) Magic link: the signed token itself signs the approver in for this one decision. Faster;
-     anyone holding a forwarded email can approve, and it bypasses MFA unless we add it.
-- Suggested default: A.
-- Blocking: partly — chains, portal "My approvals" and the token/approve page continue; only the
-  sign-in behaviour of the link waits. Emails themselves are sent from M10.
-- Status: OPEN
-
-### Q-004 — "Requester's manager" approval step when the requester has no manager
-- Raised: 2026-12-08, milestone M7 (Approvals), by Claude Code
-- Context: FR-APR-1 has an approval step "requester's manager" (`User.managerId`). Many imported
-  users have no manager set. What happens is an approval control decision.
-- Options:
-  A) Block: the request waits in PENDING_APPROVAL and admins are told to set a manager or decide
-     it manually. Safe; requests can get stuck.
-  B) Skip the step and record the skip in the ticket history. Nothing gets stuck; a request can
-     pass without that approval.
-  C) Send to a fallback approver chosen in a setting (e.g. the IT manager).
-- Suggested default: A (C is a small addition if preferred).
-- Blocking: partly — the rest of M7 continues; only the no-manager case waits.
-- Status: OPEN
+_None._
 
 ## Answered
 
@@ -82,3 +55,33 @@ Close an item by linking the ADR/doc change that answered it.
 - Suggested default: A, and add the missing steps to the wizard when their features land.
 - Blocking: no — the wizard works; only the code delivery or extra steps would change.
 - Status: ANSWERED 2026-12-06 — option A; wizard steps are added when their features land (→ docs/adr/ADR-006-setup-code.md)
+
+### Q-003 — Approval email links: how the approver proves who they are
+- Raised: 2026-12-08, milestone M7 (Approvals), by Claude Code
+- Context: FR-APR-2 and docs/04 §3 ask for signed, single-use, expiring (7 days) approve/reject
+  links that still require the intended approver, "login or magic link". A magic link would be a
+  new way to sign in (auth method, docs/06), so it is the owner's call.
+- Options:
+  A) Normal sign-in: the link opens sign-in (password + MFA), then the approval page. No new auth
+     path; one extra step for approvers.
+  B) Magic link: the signed token itself signs the approver in for this one decision. Faster;
+     anyone holding a forwarded email can approve, and it bypasses MFA unless we add it.
+- Suggested default: A.
+- Blocking: partly — chains, portal "My approvals" and the token/approve page continue; only the
+  sign-in behaviour of the link waits. Emails themselves are sent from M10.
+- Status: ANSWERED 2026-12-08 — option A (→ docs/adr/ADR-009-approval-link-sign-in.md)
+
+### Q-004 — "Requester's manager" approval step when the requester has no manager
+- Raised: 2026-12-08, milestone M7 (Approvals), by Claude Code
+- Context: FR-APR-1 has an approval step "requester's manager" (`User.managerId`). Many imported
+  users have no manager set. What happens is an approval control decision.
+- Options:
+  A) Block: the request waits in PENDING_APPROVAL and admins are told to set a manager or decide
+     it manually. Safe; requests can get stuck.
+  B) Skip the step and record the skip in the ticket history. Nothing gets stuck; a request can
+     pass without that approval.
+  C) Send to a fallback approver chosen in a setting (e.g. the IT manager).
+- Suggested default: A (C is a small addition if preferred).
+- Blocking: partly — the rest of M7 continues; only the no-manager case waits.
+- Status: ANSWERED 2026-12-08 — option C; if no fallback approver is set, behave as A
+  (→ docs/adr/ADR-010-no-manager-fallback-approver.md)

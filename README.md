@@ -59,6 +59,7 @@ This project aims for: **ITIL-aligned, simple to install, easy to change, easy f
 | 10 | [Build plan V1](docs/10-build-plan-v1.md) | Milestones and tasks for Claude Code / next chat |
 | 11 | [IT audit & access governance](docs/11-it-audit.md) | System register, who-has-access-to-what, access reviews, audit reports |
 | 12 | [IT budget & expense control](docs/12-it-budget.md) | Budget plan, expenses, budget check in approvals, recurring costs, budget reports |
+| 13 | [Purchasing & AP (v1.1)](docs/13-purchasing.md) | PR/PO, goods receipt, invoice matching, payment records, accounting export |
 | ADR | [Decisions](docs/adr/) | Architecture decision records |
 | — | [Workflow](docs/WORKFLOW.md) · [Open questions](docs/open-questions.md) | How design (Claude Project) and build (Claude Code) work together |
 

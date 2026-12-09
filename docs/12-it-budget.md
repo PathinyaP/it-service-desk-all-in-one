@@ -113,4 +113,5 @@ Seed roles: **Budget admin** (all five), **Finance viewer** (`budget.read`, `exp
 Scope helper: a budget owner sees lines they own when not holding `budget.read`.
 
 ## 6. Out of scope (V1)
-GL/SAP posting or live integration, purchase-order workflow, payments, accruals and depreciation, tax filing (VAT/WHT reports for the Revenue Department), automatic FX rates (new external service), multi-currency budgets, contract/licence compliance (V3), chargeback invoices to departments (later).
+GL/SAP posting or live integration, accruals and depreciation, tax filing (VAT/WHT reports for the Revenue Department), automatic FX rates (new external service), multi-currency budgets, contract/licence compliance (V3), chargeback invoices to departments (later).
+Purchase requisitions/orders, goods receipt, vendor invoice matching, payment records and accounting export: **v1.1**, see [13-purchasing](13-purchasing.md) (ADR-008).

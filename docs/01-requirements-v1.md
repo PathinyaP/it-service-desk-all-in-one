@@ -166,4 +166,4 @@ Permissions are fine-grained strings (`ticket.read.team`, `ticket.assign`, `sett
 11. *As an IT manager*, I see this fiscal year's IT budget vs actual vs committed by category, and a laptop request over the remaining budget goes to the budget owner before IT can order it.
 
 ## 6. Out of scope for V1
-Problem, Change, CMDB relations, PC agent, LINE/WhatsApp, SSO, AI features, multi-tenant, mobile native apps, phone/CTI integration, chat widget, time-tracking billing, contracts/licence compliance (V1 has recurring costs + renewals only), GL/SAP posting, purchase orders, payments, depreciation.
+Problem, Change, CMDB relations, PC agent, LINE/WhatsApp, SSO, AI features, multi-tenant, mobile native apps, phone/CTI integration, chat widget, time-tracking billing, contracts/licence compliance (V1 has recurring costs + renewals only), GL/SAP posting, depreciation. Purchase requisitions/orders, goods receipt, vendor invoices, payment records and accounting export are **v1.1** ([13-purchasing](13-purchasing.md)).
