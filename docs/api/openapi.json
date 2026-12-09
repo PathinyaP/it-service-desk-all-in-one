@@ -15143,8 +15143,10 @@
                           "ticket.pending",
                           "ticket.resolved",
                           "approval.requested",
+                          "approval.over_budget",
                           "sla.warning",
-                          "sla.breached"
+                          "sla.breached",
+                          "budget.renewal_due"
                         ]
                       },
                       "recipientType": {
@@ -15159,6 +15161,7 @@
                           "MENTIONED",
                           "APPROVER",
                           "USER",
+                          "OWNER",
                           "TEAMS_CHANNEL"
                         ]
                       },
@@ -15248,8 +15251,10 @@
                       "ticket.pending",
                       "ticket.resolved",
                       "approval.requested",
+                      "approval.over_budget",
                       "sla.warning",
-                      "sla.breached"
+                      "sla.breached",
+                      "budget.renewal_due"
                     ]
                   },
                   "recipientType": {
@@ -15264,6 +15269,7 @@
                       "MENTIONED",
                       "APPROVER",
                       "USER",
+                      "OWNER",
                       "TEAMS_CHANNEL"
                     ]
                   },
@@ -15376,8 +15382,10 @@
                       "ticket.pending",
                       "ticket.resolved",
                       "approval.requested",
+                      "approval.over_budget",
                       "sla.warning",
-                      "sla.breached"
+                      "sla.breached",
+                      "budget.renewal_due"
                     ]
                   },
                   "recipientType": {
@@ -15392,6 +15400,7 @@
                       "MENTIONED",
                       "APPROVER",
                       "USER",
+                      "OWNER",
                       "TEAMS_CHANNEL"
                     ]
                   },
@@ -15545,8 +15554,10 @@
                           "ticket.pending",
                           "ticket.resolved",
                           "approval.requested",
+                          "approval.over_budget",
                           "sla.warning",
-                          "sla.breached"
+                          "sla.breached",
+                          "budget.renewal_due"
                         ]
                       },
                       "channel": {
@@ -15655,8 +15666,10 @@
                 "ticket.pending",
                 "ticket.resolved",
                 "approval.requested",
+                "approval.over_budget",
                 "sla.warning",
-                "sla.breached"
+                "sla.breached",
+                "budget.renewal_due"
               ]
             },
             "in": "path",
@@ -15728,8 +15741,10 @@
                 "ticket.pending",
                 "ticket.resolved",
                 "approval.requested",
+                "approval.over_budget",
                 "sla.warning",
-                "sla.breached"
+                "sla.breached",
+                "budget.renewal_due"
               ]
             },
             "in": "path",
@@ -15811,8 +15826,10 @@
                       "ticket.pending",
                       "ticket.resolved",
                       "approval.requested",
+                      "approval.over_budget",
                       "sla.warning",
-                      "sla.breached"
+                      "sla.breached",
+                      "budget.renewal_due"
                     ]
                   },
                   "channel": {
@@ -15940,8 +15957,10 @@
                 "ticket.pending",
                 "ticket.resolved",
                 "approval.requested",
+                "approval.over_budget",
                 "sla.warning",
-                "sla.breached"
+                "sla.breached",
+                "budget.renewal_due"
               ]
             },
             "in": "query",

@@ -1,10 +1,13 @@
 import {
   NOTIFY_PREFERENCE,
+  fromCents,
+  toCents,
   notificationPreferenceKey,
   type InAppList,
   type NotificationEvent,
   type NotifyEvent,
   type NotifyRecipient,
+  type RequestBudget,
   type SlaMetric,
 } from '@itdesk/shared';
 import type { EventBus } from '../../core/events/bus.ts';
@@ -13,6 +16,7 @@ import { richTextToPlain } from '../../core/html.ts';
 import type { I18nService } from '../../core/i18n/service.ts';
 import type { TeamsCard } from '../teams/card.ts';
 import '../approvals/events.ts';
+import '../budget/recurring.ts';
 import '../sla/clocks.ts';
 import '../tickets/events.ts';
 import type { NotifyRepository, Recipient, RuleRow, TicketFacts } from './repo.ts';
@@ -20,13 +24,24 @@ import type { Templates, Vars } from './templates.ts';
 
 /** What happened, beyond the ticket: who did it and event-specific facts. */
 export interface DispatchContext {
-  ticketId: string;
+  /** `null` for events without a ticket (a renewal notice without its ticket). */
+  ticketId: string | null;
   /** Never notified about their own action; `null` for system events (SLA). */
   actorId: string | null;
   comment?: { html: string; fromRequester: boolean; internal: boolean };
   mentionedIds?: readonly string[];
   approval?: { id: string; approverId: string };
   sla?: { metric: SlaMetric; dueAt: Date };
+  budget?: RequestBudget | null;
+  renewal?: {
+    id: string;
+    name: string;
+    /** `yyyy-mm-dd`. */
+    date: string;
+    amount: string;
+    currency: string;
+    ownerUserId: string | null;
+  };
 }
 
 /** Queues an email (module mail); `false` when no outgoing channel is enabled. */
@@ -37,7 +52,7 @@ export interface NotifyMailer {
     html: string;
     text: string;
     event: string;
-    ticket: { id: string; number: string };
+    ticket?: { id: string; number: string };
   }): Promise<boolean>;
 }
 
@@ -60,6 +75,7 @@ const AGENT_PERMISSIONS = [
 const PREF_CHANNEL = { EMAIL: 'email', IN_APP: 'inApp' } as const;
 /** Channels that reach a person (Teams reaches a channel). */
 type PersonChannel = keyof typeof PREF_CHANNEL;
+const RECURRING_PATH = '/agent/recurring-costs';
 const SLA_METRIC_KEY = {
   FIRST_RESPONSE: 'common:sla.metric.firstResponse',
   NEXT_RESPONSE: 'common:sla.metric.nextResponse',
@@ -149,13 +165,28 @@ export class NotifyService {
       for (const id of e.approvalIds) {
         const approval = await this.repo.approval(id);
         if (!approval) continue;
-        await this.dispatch('approval.requested', {
+        await this.dispatch(e.overBudget ? 'approval.over_budget' : 'approval.requested', {
           ticketId: e.ticketId,
           actorId: null,
           approval: { id, approverId: approval.approverId },
+          budget: e.budget,
         });
       }
     });
+    bus.on('budget.renewal_due', (e) =>
+      this.dispatch('budget.renewal_due', {
+        ticketId: e.ticketId,
+        actorId: null,
+        renewal: {
+          id: e.recurringCostId,
+          name: e.name,
+          date: e.renewalDate,
+          amount: e.amount,
+          currency: e.currency,
+          ownerUserId: e.ownerUserId,
+        },
+      }),
+    );
     for (const stage of ['sla.warning', 'sla.breached'] as const) {
       bus.on(stage, (e) =>
         this.dispatch(stage, {
@@ -170,8 +201,8 @@ export class NotifyService {
   async dispatch(event: NotifyEvent, context: DispatchContext): Promise<void> {
     const rules = await this.repo.activeRules(event);
     if (rules.length === 0) return;
-    const ticket = await this.repo.ticket(context.ticketId);
-    if (!ticket) return;
+    const ticket = context.ticketId ? await this.repo.ticket(context.ticketId) : null;
+    if (context.ticketId && !ticket) return;
 
     // A Teams channel is not a person: one card per webhook, however many rules name it.
     const webhookIds = new Set(
@@ -222,7 +253,7 @@ export class NotifyService {
     event: NotifyEvent,
     channel: PersonChannel,
     user: Recipient,
-    ticket: TicketFacts,
+    ticket: TicketFacts | null,
     context: DispatchContext,
     shared: Record<string, string>,
     isAgent: boolean,
@@ -241,7 +272,7 @@ export class NotifyService {
     const vars: Vars = {
       ...shared,
       'recipient.name': user.displayName,
-      'ticket.url': `${this.baseUrl}${link.app}`,
+      [context.renewal ? 'renewal.url' : 'ticket.url']: `${this.baseUrl}${link.app}`,
       ...(link.approval ? { 'approval.url': link.approval } : {}),
       ...(context.sla
         ? {
@@ -260,8 +291,8 @@ export class NotifyService {
         title,
         body,
         link: link.app,
-        entity: 'ticket',
-        entityId: ticket.id,
+        entity: ticket ? 'ticket' : 'RecurringCost',
+        entityId: ticket?.id ?? context.renewal?.id ?? null,
       });
       await this.repo.logDelivery({
         channel,
@@ -283,7 +314,7 @@ export class NotifyService {
       to: user.email,
       ...mail,
       event,
-      ticket: { id: ticket.id, number: ticket.number },
+      ...(ticket ? { ticket: { id: ticket.id, number: ticket.number } } : {}),
     });
     if (!queued) await skip('No email channel configured');
   }
@@ -295,7 +326,7 @@ export class NotifyService {
   private async postTeams(
     event: NotifyEvent,
     webhookIds: readonly string[],
-    ticket: TicketFacts,
+    ticket: TicketFacts | null,
     context: DispatchContext,
   ): Promise<void> {
     const [locale, timeZone, shared, sla] = await Promise.all([
@@ -305,9 +336,13 @@ export class NotifyService {
         ticket,
         context.comment?.internal ? { ...context, comment: undefined } : context,
       ),
-      context.sla ? Promise.resolve(context.sla) : this.repo.nextSlaDue(ticket.id),
+      context.sla || !ticket
+        ? Promise.resolve(context.sla ?? null)
+        : this.repo.nextSlaDue(ticket.id),
     ]);
-    const url = `${this.baseUrl}/agent/tickets?view=all&id=${ticket.id}`;
+    const url = ticket
+      ? `${this.baseUrl}/agent/tickets?view=all&id=${ticket.id}`
+      : `${this.baseUrl}${RECURRING_PATH}`;
     const slaText = sla
       ? `${this.i18n.t(locale, SLA_METRIC_KEY[sla.metric])}: ${formatTime(sla.dueAt, locale, timeZone)}`
       : '';
@@ -315,6 +350,7 @@ export class NotifyService {
       ...shared,
       'recipient.name': '',
       'ticket.url': url,
+      'renewal.url': url,
       ...(context.sla
         ? {
             'sla.metric': this.i18n.t(locale, SLA_METRIC_KEY[context.sla.metric]),
@@ -331,12 +367,21 @@ export class NotifyService {
       title,
       text: body,
       facts: [
-        [label('ticket'), `${ticket.number} ${ticket.title}`],
-        [label('priority'), this.i18n.t(locale, `common:ticket.priority.${ticket.priority}`)],
-        [label('status'), ticket.statusLabel],
-        [label('team'), vars['team.name'] ?? ''],
-        [label('assignee'), vars['assignee.name'] ?? ''],
-        [label('sla'), slaText],
+        ...(ticket
+          ? ([
+              [label('ticket'), `${ticket.number} ${ticket.title}`],
+              [label('priority'), this.i18n.t(locale, `common:ticket.priority.${ticket.priority}`)],
+              [label('status'), ticket.statusLabel],
+              [label('team'), vars['team.name'] ?? ''],
+              [label('assignee'), vars['assignee.name'] ?? ''],
+              [label('sla'), slaText],
+            ] as const)
+          : []),
+        [label('renewal'), vars['renewal.name'] ?? ''],
+        [label('renewalDate'), vars['renewal.date'] ?? ''],
+        [label('amount'), vars['renewal.amount'] ?? ''],
+        [label('budgetLine'), vars['budget.line'] ?? ''],
+        [label('over'), vars['budget.over'] ?? ''],
       ] as const,
       url,
       openLabel: this.i18n.t(locale, 'email:teams.open'),
@@ -357,25 +402,27 @@ export class NotifyService {
 
   private async recipients(
     rule: RuleRow,
-    ticket: TicketFacts,
+    ticket: TicketFacts | null,
     context: DispatchContext,
   ): Promise<readonly string[]> {
     const one = (id: string | null | undefined) => (id ? [id] : []);
     switch (rule.recipientType as NotifyRecipient) {
       case 'REQUESTER':
-        return [ticket.requesterId];
+        return one(ticket?.requesterId);
       case 'ASSIGNEE':
-        return one(ticket.assigneeId);
+        return one(ticket?.assigneeId);
       case 'TEAM':
-        return ticket.teamId ? this.repo.teamMemberIds(ticket.teamId, false) : [];
+        return ticket?.teamId ? this.repo.teamMemberIds(ticket.teamId, false) : [];
       case 'TEAM_UNASSIGNED':
-        return ticket.teamId && !ticket.assigneeId
+        return ticket?.teamId && !ticket.assigneeId
           ? this.repo.teamMemberIds(ticket.teamId, false)
           : [];
       case 'TEAM_LEAD':
-        return ticket.teamId ? this.repo.teamMemberIds(ticket.teamId, true) : [];
+        return ticket?.teamId ? this.repo.teamMemberIds(ticket.teamId, true) : [];
       case 'WATCHERS':
-        return this.repo.watcherIds(ticket.id);
+        return ticket ? this.repo.watcherIds(ticket.id) : [];
+      case 'OWNER':
+        return one(context.renewal?.ownerUserId);
       case 'MENTIONED':
         return context.mentionedIds ?? [];
       case 'APPROVER':
@@ -388,44 +435,69 @@ export class NotifyService {
   }
 
   private async sharedVars(
-    ticket: TicketFacts,
+    ticket: TicketFacts | null,
     context: DispatchContext,
   ): Promise<Record<string, string>> {
     const [orgName, actor, requester, assignee, team] = await Promise.all([
       this.orgName(),
       this.repo.userName(context.actorId),
-      this.repo.userName(ticket.requesterId),
-      this.repo.userName(ticket.assigneeId),
-      this.repo.teamName(ticket.teamId),
+      this.repo.userName(ticket?.requesterId ?? null),
+      this.repo.userName(ticket?.assigneeId ?? null),
+      this.repo.teamName(ticket?.teamId ?? null),
     ]);
+    const { budget, renewal } = context;
     return {
       'org.name': orgName,
       'actor.name': actor ?? orgName,
-      'ticket.number': ticket.number,
-      'ticket.title': ticket.title,
-      'requester.name': requester ?? '',
-      'assignee.name': assignee ?? '',
-      'team.name': team ?? '',
-      'status.name': ticket.statusLabel,
+      ...(ticket
+        ? {
+            'ticket.number': ticket.number,
+            'ticket.title': ticket.title,
+            'requester.name': requester ?? '',
+            'assignee.name': assignee ?? '',
+            'team.name': team ?? '',
+            'status.name': ticket.statusLabel,
+          }
+        : {}),
       ...(context.comment ? { 'comment.text': richTextToPlain(context.comment.html) } : {}),
+      ...(budget
+        ? {
+            'budget.line': budget.lineName ?? '',
+            'budget.estimate': budget.estimatedCost,
+            'budget.available': budget.available ?? '0.00',
+            // No line: the whole estimate is over budget.
+            'budget.over': fromCents(
+              Math.max(0, toCents(budget.estimatedCost) - toCents(budget.available ?? '0')),
+            ),
+          }
+        : {}),
+      ...(renewal
+        ? {
+            'renewal.name': renewal.name,
+            'renewal.date': renewal.date,
+            'renewal.amount': `${renewal.amount} ${renewal.currency}`,
+          }
+        : {}),
     };
   }
 
   /** App path for the bell; approvers also get the signed email link (ADR-009). */
   private async linkFor(
     event: NotifyEvent,
-    ticket: TicketFacts,
+    ticket: TicketFacts | null,
     user: Recipient,
     context: DispatchContext,
     isAgent: boolean,
   ): Promise<{ app: string; approval?: string }> {
-    if (event === 'approval.requested' && context.approval) {
+    if ((event === 'approval.requested' || event === 'approval.over_budget') && context.approval) {
       const token = await this.approvalToken(context.approval.id);
       return {
         app: `/portal/approvals/${context.approval.id}`,
         approval: `${this.baseUrl}/portal/approve/${token}`,
       };
     }
+    // A renewal without its ticket: the recurring costs page (needs `expense.read`).
+    if (!ticket) return { app: RECURRING_PATH };
     return isAgent && user.id !== ticket.requesterId
       ? { app: `/agent/tickets?view=all&id=${ticket.id}` }
       : { app: `/portal/tickets/${ticket.id}` };

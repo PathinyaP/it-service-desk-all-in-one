@@ -549,3 +549,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New `teams` module: Admin → Teams webhooks (`/api/v1/teams-webhooks`, Workflows URL encrypted and never returned, https only, "Post a test card").
 - Notification rules gain channel `TEAMS` with recipient `TEAMS_CHANNEL`; cards are Adaptive Cards (ticket, priority, status, team, assignee, next SLA due, "Open ticket"), queued as `teams.post` jobs and logged in the delivery log. Built-in `TEAMS` templates for every event.
 - Cards never carry internal note text or signed approval links. No migration.
+
+### M10.4 — Budget notifications (2026-12-09)
+- New notification events `approval.over_budget` (the extra budget step, with line, estimate, left and over-by figures and the approve/reject link) and `budget.renewal_due` (to the recurring cost's owner, new recipient OWNER; works without a renewal ticket).
+- Built-in email, in-app and Teams texts; default rules over budget → approver (email, in-app) and renewal → owner (email, in-app).
+- Default notification rules are now seeded per event that never had a rule, so existing installs get the new ones and deleted rules stay deleted. No migration.

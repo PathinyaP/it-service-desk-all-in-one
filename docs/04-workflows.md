@@ -121,6 +121,8 @@ Event → rules → recipients → channel(s) by user preference → template (e
 | ticket.status.pending | requester | email |
 | ticket.resolved | requester | email (+ CSAT link) |
 | approval.requested | approver | email (with approve/reject links) |
+| approval.over_budget (extra budget step) | approver | email (with links and budget figures), in-app |
+| budget.renewal_due | owner of the recurring cost | email, in-app |
 | sla.warning / sla.breached | assignee, team lead | in-app, email, Teams |
 | major_incident.declared | all subscribers / portal banner | email, Teams |
 

@@ -7,6 +7,7 @@ import {
   commitmentSchema,
   expenseLineOptionSchema,
   fiscalPeriodOf,
+  inAppListSchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -239,6 +240,14 @@ describe('budget check', () => {
     await expect(pendingFor(admin, ticketId)).rejects.toThrow();
     const budgetStep = await pendingFor(owner, ticketId);
     expect(budgetStep.stepOrder).toBe(1000);
+    // The budget step has its own notice (M10), with the figures.
+    const notices = async (actor: Actor) =>
+      inAppListSchema
+        .parse((await get(actor, '/api/v1/notifications')).json())
+        .items.filter((n) => n.link?.includes(ticketId) || n.link?.includes(budgetStep.id));
+    const [overNotice] = (await notices(owner)).filter((n) => n.event === 'approval.over_budget');
+    expect(overNotice?.link).toBe(`/portal/approvals/${budgetStep.id}`);
+    expect(overNotice?.body).toContain('Over by');
     await approve(owner, budgetStep.id);
     const [c] = await commitments(ticketId);
     expect(c).toMatchObject({ amountBase: '20000.00', status: 'OPEN' });

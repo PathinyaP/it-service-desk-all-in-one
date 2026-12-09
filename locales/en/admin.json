@@ -651,7 +651,8 @@
         "resolved": "Ticket resolved"
       },
       "approval": {
-        "requested": "Approval requested"
+        "requested": "Approval requested",
+        "over_budget": "Over-budget approval requested"
       },
       "sla": {
         "warning": "SLA target close",
@@ -663,6 +664,9 @@
       },
       "auth": {
         "passwordReset": "Password reset"
+      },
+      "budget": {
+        "renewal_due": "Renewal due (recurring cost)"
       }
     },
     "recipient": {
@@ -675,7 +679,8 @@
       "MENTIONED": "People @mentioned",
       "APPROVER": "Approver",
       "USER": "One user",
-      "TEAMS_CHANNEL": "Teams channel"
+      "TEAMS_CHANNEL": "Teams channel",
+      "OWNER": "Owner of the recurring cost"
     },
     "channel": {
       "IN_APP": "In the app",

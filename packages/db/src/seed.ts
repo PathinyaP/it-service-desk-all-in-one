@@ -122,6 +122,10 @@ const DEFAULT_NOTIFICATION_RULES: readonly (readonly [string, string, string])[]
   ['ticket.pending', 'REQUESTER', 'EMAIL'],
   ['ticket.resolved', 'REQUESTER', 'EMAIL'],
   ['approval.requested', 'APPROVER', 'EMAIL'],
+  ['approval.over_budget', 'APPROVER', 'EMAIL'],
+  ['approval.over_budget', 'APPROVER', 'IN_APP'],
+  ['budget.renewal_due', 'OWNER', 'EMAIL'],
+  ['budget.renewal_due', 'OWNER', 'IN_APP'],
 ];
 
 export async function seedDefaults(database: Database): Promise<SeedResult> {
@@ -241,9 +245,16 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
   [result.kbCategories, result.kbArticles] = await seedKnowledgeBase(database);
   result.assetTypes = await seedAssetTypes(database);
 
-  // Default recipients and channels of docs/04-workflows.md §6, only on an empty table.
-  if ((await db.notificationRule.count()) === 0) {
-    for (const [index, [event, recipientType, channel]] of DEFAULT_NOTIFICATION_RULES.entries()) {
+  // Default recipients and channels of docs/04-workflows.md §6, per event and only for an event
+  // that never had a rule (deleted ones count): new events get theirs on existing installs, and
+  // rules an admin removed stay removed.
+  const known = new Set(
+    (await db.notificationRule.findMany({ select: { event: true }, distinct: ['event'] })).map(
+      (r) => r.event,
+    ),
+  );
+  for (const [index, [event, recipientType, channel]] of DEFAULT_NOTIFICATION_RULES.entries()) {
+    if (!known.has(event)) {
       await db.notificationRule.create({
         data: {
           id: newId(),

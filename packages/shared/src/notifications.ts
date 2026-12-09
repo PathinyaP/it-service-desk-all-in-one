@@ -13,8 +13,12 @@ export const NOTIFY_EVENTS = [
   'ticket.pending',
   'ticket.resolved',
   'approval.requested',
+  /** The extra budget step of an over-budget request (docs/12 §3.2). */
+  'approval.over_budget',
   'sla.warning',
   'sla.breached',
+  /** A recurring cost's notice period started (docs/12 §3.4); no ticket needed. */
+  'budget.renewal_due',
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
 
@@ -35,6 +39,8 @@ export const NOTIFY_RECIPIENTS = [
   'APPROVER',
   /** One named user (`recipientRef`). */
   'USER',
+  /** The owner of the recurring cost (`budget.renewal_due`). */
+  'OWNER',
   /** A Teams webhook (`recipientRef`); only with the `TEAMS` channel. */
   'TEAMS_CHANNEL',
 ] as const;
@@ -50,8 +56,10 @@ export const NOTIFY_PREFERENCE: Readonly<Record<NotifyEvent, NotificationEvent |
   'ticket.pending': 'ticketStatusChanged',
   'ticket.resolved': 'ticketStatusChanged',
   'approval.requested': 'approvalRequested',
+  'approval.over_budget': 'approvalRequested',
   'sla.warning': 'slaWarning',
   'sla.breached': 'slaWarning',
+  'budget.renewal_due': null,
 };
 
 const TICKET_VARS = [
@@ -74,8 +82,23 @@ export const NOTIFY_VARIABLES: Readonly<Record<NotifyEvent, readonly string[]>> 
   'ticket.pending': [...TICKET_VARS, 'status.name'],
   'ticket.resolved': [...TICKET_VARS, 'status.name'],
   'approval.requested': [...TICKET_VARS, 'approval.url'],
+  'approval.over_budget': [
+    ...TICKET_VARS,
+    'approval.url',
+    'budget.line',
+    'budget.estimate',
+    'budget.available',
+    'budget.over',
+  ],
   'sla.warning': [...TICKET_VARS, 'sla.metric', 'sla.dueAt'],
   'sla.breached': [...TICKET_VARS, 'sla.metric', 'sla.dueAt'],
+  'budget.renewal_due': [
+    'recipient.name',
+    'renewal.name',
+    'renewal.date',
+    'renewal.amount',
+    'renewal.url',
+  ],
 };
 
 // --- rules (admin) ---

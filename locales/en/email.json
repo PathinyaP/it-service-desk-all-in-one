@@ -113,6 +113,20 @@
           "subject": "Approval needed: {{ticket.number}} {{ticket.title}}",
           "body": "Waiting for the approver's decision."
         }
+      },
+      "over_budget": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] Over budget, approval needed: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>{{ticket.number}} \"{{ticket.title}}\" (requested by {{requester.name}}) costs more than its budget line has left, so it needs your budget approval.</p><ul><li>Budget line: {{budget.line}}</li><li>Estimated cost: {{budget.estimate}}</li><li>Left on the line: {{budget.available}}</li><li>Over budget by: {{budget.over}}</li></ul><p><a href=\"{{approval.url}}\">Approve or reject</a></p>"
+        },
+        "IN_APP": {
+          "subject": "Over budget: {{ticket.number}} {{ticket.title}}",
+          "body": "Over by {{budget.over}} on {{budget.line}}. Your budget approval is needed."
+        },
+        "TEAMS": {
+          "subject": "Over-budget request: {{ticket.number}} {{ticket.title}}",
+          "body": "Waiting for the budget approval."
+        }
       }
     },
     "sla": {
@@ -144,6 +158,22 @@
           "body": "{{sla.metric}} was due {{sla.dueAt}}."
         }
       }
+    },
+    "budget": {
+      "renewal_due": {
+        "EMAIL": {
+          "subject": "Renewal due: {{renewal.name}} on {{renewal.date}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>{{renewal.name}} renews on {{renewal.date}} ({{renewal.amount}}). Decide now whether to renew it, give notice or end it.</p><p><a href=\"{{renewal.url}}\">Open</a></p>"
+        },
+        "IN_APP": {
+          "subject": "Renewal due: {{renewal.name}}",
+          "body": "Renews on {{renewal.date}} ({{renewal.amount}})."
+        },
+        "TEAMS": {
+          "subject": "Renewal due: {{renewal.name}} on {{renewal.date}}",
+          "body": "Amount: {{renewal.amount}}."
+        }
+      }
     }
   },
   "mail": {
@@ -160,7 +190,12 @@
       "status": "Status",
       "team": "Team",
       "assignee": "Assignee",
-      "sla": "SLA due"
+      "sla": "SLA due",
+      "renewal": "Renewal",
+      "renewalDate": "Renewal date",
+      "amount": "Amount",
+      "budgetLine": "Budget line",
+      "over": "Over budget by"
     },
     "test": {
       "title": "{{org}}: test post",

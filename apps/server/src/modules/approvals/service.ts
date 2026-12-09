@@ -332,7 +332,12 @@ export class ApprovalService {
       },
     ]);
     if (ids.length > 0) {
-      await this.bus.emit('approval.requested', { ticketId: ticket.id, approvalIds: ids });
+      await this.bus.emit('approval.requested', {
+        ticketId: ticket.id,
+        approvalIds: ids,
+        overBudget: step.sortOrder === BUDGET_STEP_ORDER,
+        budget: budget ? requestBudgetSchema.parse(budget) : null,
+      });
     }
   }
 

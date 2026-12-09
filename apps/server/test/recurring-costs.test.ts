@@ -5,6 +5,7 @@ import {
   addMonths,
   expenseSchema,
   fiscalPeriodOf,
+  inAppListSchema,
   recurringCostSchema,
   renewalAfter,
 } from '@itdesk/shared';
@@ -61,7 +62,12 @@ beforeAll(async () => {
   if (!app.services) throw new Error('no services');
   services = app.services;
   const actors = new Actors(app, database);
-  manager = await actors.create(['org.manage', 'budget.manage', 'budget.approve', 'expense.manage']);
+  manager = await actors.create([
+    'org.manage',
+    'budget.manage',
+    'budget.approve',
+    'expense.manage',
+  ]);
   reader = await actors.create(['expense.read']);
   owner = await actors.create(['ticket.create', 'ticket.read.own']);
   categoryId = idOf(
@@ -152,8 +158,7 @@ describe('daily renewal job', () => {
     const noticeGiven = await cost({ status: 'NOTICE_GIVEN', nextRenewalDate: today });
     const pastEnd = await cost({ endDate: shift(-1) });
     const later = await cost({ ownerUserId: owner.id });
-    const events: { recurringCostId: string; renewalDate: string; ticketId: string | null }[] =
-      [];
+    const events: { recurringCostId: string; renewalDate: string; ticketId: string | null }[] = [];
     const off = services.bus.on('budget.renewal_due', (e) => {
       events.push(e);
     });
@@ -192,6 +197,17 @@ describe('daily renewal job', () => {
       .array(expenseSchema)
       .parse((await get(reader, `/api/v1/expenses?recurringCostId=${pastEnd}`)).json());
     expect(ended).toHaveLength(0);
+  });
+
+  it('tells the owner when the notice period starts, even without a ticket (M10)', async () => {
+    const name = `Licence ${newId()}`;
+    await cost({ name, ownerUserId: owner.id, nextRenewalDate: shift(10), noticeDays: 30 });
+    await services.settings.set('budget.renewalTickets', false, null);
+    await services.recurring.runDaily();
+    const items = inAppListSchema.parse((await get(owner, '/api/v1/notifications')).json()).items;
+    const notice = items.find((n) => n.event === 'budget.renewal_due' && n.title.includes(name));
+    expect(notice).toMatchObject({ link: '/agent/recurring-costs' });
+    expect(notice?.body).toContain(shift(10));
   });
 
   it('records a period against the cost from the expense form', async () => {

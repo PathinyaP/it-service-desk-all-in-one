@@ -27,7 +27,7 @@ type Input = z.infer<typeof recurringCostInputSchema>;
 
 declare module '../../core/events/bus.ts' {
   interface DomainEvents {
-    /** A recurring cost's notice period started (docs/12 §3.4); notification templates in M10. */
+    /** A recurring cost's notice period started (docs/12 §3.4); notifies the owner (module notify). */
     'budget.renewal_due': {
       recurringCostId: string;
       name: string;

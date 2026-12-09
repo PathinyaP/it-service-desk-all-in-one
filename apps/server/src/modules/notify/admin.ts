@@ -36,6 +36,14 @@ function sampleVars(adminName: string, orgName: string, baseUrl: string): Vars {
     'approval.url': `${baseUrl}/portal/approvals`,
     'sla.metric': 'Resolve',
     'sla.dueAt': new Date().toISOString(),
+    'budget.line': 'IT-HW · CC-100 · Laptops',
+    'budget.estimate': '45000.00',
+    'budget.available': '12000.00',
+    'budget.over': '33000.00',
+    'renewal.name': 'Microsoft 365 E3',
+    'renewal.date': '2027-01-31',
+    'renewal.amount': '250000.00 THB',
+    'renewal.url': `${baseUrl}/agent/recurring-costs`,
   };
 }
 
