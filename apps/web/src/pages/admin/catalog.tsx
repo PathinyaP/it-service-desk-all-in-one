@@ -1,4 +1,5 @@
 import {
+  BUDGET_CHECK_MODES,
   FORM_FIELD_TYPES,
   V1_TICKET_TYPES,
   isInputField,
@@ -34,6 +35,7 @@ import { Button } from '@/components/ui/button';
 import { teamsQuery } from '@/lib/admin';
 import { apiSend } from '@/lib/api';
 import { approvalChainsQuery } from '@/lib/approvals';
+import { costCategoriesQuery } from '@/lib/budget';
 import {
   catalogItemQuery,
   catalogItemsQuery,
@@ -295,6 +297,13 @@ export function CatalogItemPage({ id }: { id: string }): React.JSX.Element {
   return <ItemEditor key={id} item={item.data ?? null} />;
 }
 
+// Keys written out in full so `pnpm i18n:check` sees them.
+const BUDGET_CHECK: Record<CatalogItem['budgetCheck'], () => string> = {
+  OFF: () => t('admin:catalog.budgetCheckMode.OFF'),
+  WARN: () => t('admin:catalog.budgetCheckMode.WARN'),
+  ENFORCE: () => t('admin:catalog.budgetCheckMode.ENFORCE'),
+};
+
 function ItemEditor({ item }: { item: CatalogItem | null }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -308,6 +317,12 @@ function ItemEditor({ item }: { item: CatalogItem | null }) {
   const [categoryId, setCategory] = useState(item?.categoryId ?? '');
   const [defaultTeamId, setTeam] = useState(item?.defaultTeamId ?? '');
   const [approvalChainId, setChain] = useState(item?.approvalChainId ?? '');
+  const costCategories = useQuery(costCategoriesQuery);
+  const [costCategoryId, setCostCategory] = useState(item?.costCategoryId ?? '');
+  const [defaultEstimatedCost, setEstimate] = useState(item?.defaultEstimatedCost ?? '');
+  const [budgetCheck, setBudgetCheck] = useState<CatalogItem['budgetCheck']>(
+    item?.budgetCheck ?? 'OFF',
+  );
   const [ticketType, setType] = useState<CatalogItem['ticketType']>(
     item?.ticketType ?? 'SERVICE_REQUEST',
   );
@@ -373,6 +388,9 @@ function ItemEditor({ item }: { item: CatalogItem | null }) {
             categoryId,
             defaultTeamId,
             approvalChainId,
+            costCategoryId,
+            defaultEstimatedCost,
+            budgetCheck,
             ticketType,
             icon,
             sortOrder: Number(sortOrder) || 0,
@@ -446,6 +464,38 @@ function ItemEditor({ item }: { item: CatalogItem | null }) {
                 .filter((c) => c.isActive || c.id === item?.approvalChainId)
                 .map((c) => [c.id, c.name] as const),
             ]}
+          />
+          <SelectField
+            label={t('admin:catalog.budgetCheck')}
+            hint={t('admin:catalog.budgetCheckHint')}
+            value={budgetCheck}
+            onChange={(e) => {
+              setBudgetCheck(e.target.value as CatalogItem['budgetCheck']);
+            }}
+            options={BUDGET_CHECK_MODES.map((m) => [m, BUDGET_CHECK[m]()] as const)}
+          />
+          <SelectField
+            label={t('admin:catalog.costCategory')}
+            value={costCategoryId}
+            required={budgetCheck !== 'OFF'}
+            onChange={(e) => {
+              setCostCategory(e.target.value);
+            }}
+            options={[
+              ['', t('admin:user.none')],
+              ...(costCategories.data ?? [])
+                .filter((c) => c.isActive || c.id === item?.costCategoryId)
+                .map((c) => [c.id, `${c.code} ${c.name}`] as const),
+            ]}
+          />
+          <Field
+            label={t('admin:catalog.estimatedCost')}
+            hint={t('admin:catalog.estimatedCostHint')}
+            inputMode="decimal"
+            value={defaultEstimatedCost}
+            onChange={(e) => {
+              setEstimate(e.target.value);
+            }}
           />
           <SelectField
             label={t('admin:catalog.ticketType')}

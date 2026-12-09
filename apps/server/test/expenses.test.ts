@@ -157,6 +157,7 @@ describe('expenses', () => {
         description: null,
         currentAmount: '12000.00',
         actualAmount: '1000.00',
+        committedAmount: '0.00',
         availableAmount: '11000.00',
       },
     ]);

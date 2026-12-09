@@ -35,8 +35,8 @@ import type { AuditActor, AuditService } from '../audit/service.ts';
 import type { FileService } from '../files/service.ts';
 import type { Principal } from '../rbac/principal.ts';
 import type { ExpenseData, ExpenseRepository, ExpenseRow } from './expenses-repo.ts';
-import { currentPeriodCents } from './plans.ts';
-import type { BudgetPlanRepository, LineRow } from './plans-repo.ts';
+import type { BudgetLedger, LineWithCurrent } from './ledger.ts';
+import type { BudgetPlanRepository } from './plans-repo.ts';
 
 type Update = z.infer<typeof expenseUpdateSchema>;
 type Create = z.infer<typeof expenseCreateSchema>;
@@ -61,16 +61,21 @@ export class ExpenseService {
   private readonly audit: AuditService;
   private readonly settings: SettingsService;
   private readonly files: FileService;
+  private readonly ledger: BudgetLedger;
+  /** Told when an expense is recorded, so a covered commitment is released. */
+  onRecorded: ((expenseId: string) => Promise<void>) | null = null;
 
   constructor(options: {
     repo: ExpenseRepository;
     plans: BudgetPlanRepository;
+    ledger: BudgetLedger;
     audit: AuditService;
     settings: SettingsService;
     files: FileService;
   }) {
     this.repo = options.repo;
     this.plans = options.plans;
+    this.ledger = options.ledger;
     this.audit = options.audit;
     this.settings = options.settings;
     this.files = options.files;
@@ -112,6 +117,7 @@ export class ExpenseService {
       entityId: id,
     });
     await this.record(actor, 'budget.expense.created', id, { ...data, status: input.status });
+    if (input.status === 'RECORDED') await this.onRecorded?.(id);
     return { id };
   }
 
@@ -129,6 +135,7 @@ export class ExpenseService {
       ...data,
       attachments: input.attachmentIds.length,
     });
+    if (before.status === 'RECORDED') await this.onRecorded?.(id);
   }
 
   /** DRAFT → RECORDED (counts as actual). */
@@ -137,6 +144,7 @@ export class ExpenseService {
     if (before.status !== 'DRAFT') throw statusError('Only a draft expense can be recorded');
     await this.repo.update(id, { status: 'RECORDED' });
     await this.record(actor, 'budget.expense.recorded', id, {});
+    await this.onRecorded?.(id);
   }
 
   async void(id: string, reason: string, actor: AuditActor): Promise<void> {
@@ -155,15 +163,16 @@ export class ExpenseService {
     const lines = (await this.activeLines(query.fiscalYear)).filter(
       (l) => l.categoryId === query.categoryId && l.departmentId === query.departmentId,
     );
-    const actuals = await this.repo.actuals(lines.map((l) => l.id));
+    const usage = await this.ledger.usage(lines);
     return lines.map((l) => {
-      const actual = toCents(actuals.get(l.id) ?? '0');
+      const u = usage.get(l.id) ?? { current: 0, actual: 0, committed: 0, available: 0 };
       return {
         id: l.id,
         description: l.description,
-        currentAmount: fromCents(l.currentCents),
-        actualAmount: fromCents(actual),
-        availableAmount: fromCents(l.currentCents - actual),
+        currentAmount: fromCents(u.current),
+        actualAmount: fromCents(u.actual),
+        committedAmount: fromCents(u.committed),
+        availableAmount: fromCents(u.available),
       };
     });
   }
@@ -406,19 +415,8 @@ export class ExpenseService {
     return row;
   }
 
-  /** Lines of the year's active plan with their current (after transfers) annual amount. */
-  private async activeLines(fiscalYear: number): Promise<LineWithCurrent[]> {
-    const planId = await this.plans.activePlanId(fiscalYear);
-    if (!planId) return [];
-    const [lines, transfers] = await Promise.all([
-      this.plans.lines(planId),
-      this.plans.transfers(planId),
-    ]);
-    const current = currentPeriodCents(lines, transfers);
-    return lines.map((l) => ({
-      ...l,
-      currentCents: (current.get(l.id) ?? []).reduce((a, b) => a + b, 0),
-    }));
+  private activeLines(fiscalYear: number): Promise<LineWithCurrent[]> {
+    return this.ledger.activeLines(fiscalYear);
   }
 
   private async checkFiles(ids: readonly string[], uploaderId: string): Promise<void> {
@@ -568,7 +566,5 @@ export class ExpenseService {
     });
   }
 }
-
-type LineWithCurrent = LineRow & { currentCents: number };
 
 const statusError = (message: string) => new ConflictError('expense_status', message);

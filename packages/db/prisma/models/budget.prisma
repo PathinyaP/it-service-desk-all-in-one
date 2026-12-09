@@ -84,6 +84,7 @@ model BudgetLine {
   transfersOut BudgetTransfer[]   @relation("TransferFrom")
   transfersIn  BudgetTransfer[]   @relation("TransferTo")
   expenses     Expense[]
+  commitments  Commitment[]
 
   @@index([planId])
   @@index([categoryId])
@@ -184,4 +185,23 @@ model ExpenseImport {
   importedAt   DateTime @default(now())
 
   expenses Expense[]
+}
+
+// Money held for an approved request until its expense is recorded (docs/12 §3.2). Outstanding =
+// amountBase minus RECORDED expenses on the ticket, while OPEN.
+model Commitment {
+  id                  String    @id
+  ticketId            String // module tickets
+  budgetLineId        String
+  amountBase          Decimal
+  status              String    @default("OPEN") // COMMITMENT_STATUS
+  createdAt           DateTime  @default(now())
+  closedAt            DateTime? // released or cancelled
+  closedById          String? // null when the system closed it
+  releasedByExpenseId String?
+
+  budgetLine BudgetLine @relation(fields: [budgetLineId], references: [id])
+
+  @@index([ticketId])
+  @@index([budgetLineId, status])
 }

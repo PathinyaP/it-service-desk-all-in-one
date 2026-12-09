@@ -12192,13 +12192,35 @@
                                 "ANY",
                                 "ALL"
                               ]
+                            },
+                            "condition": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "OVER_BUDGET",
+                                    "COST_OVER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "conditionAmount": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "approverType",
                             "approverRef",
                             "approverName",
-                            "rule"
+                            "rule",
+                            "condition",
+                            "conditionAmount"
                           ],
                           "additionalProperties": false
                         }
@@ -12313,6 +12335,43 @@
                           "enum": [
                             "ANY",
                             "ALL"
+                          ]
+                        },
+                        "condition": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "OVER_BUDGET",
+                                "COST_OVER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "conditionAmount": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    ""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
                           ]
                         }
                       },
@@ -12449,6 +12508,43 @@
                           "enum": [
                             "ANY",
                             "ALL"
+                          ]
+                        },
+                        "condition": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "OVER_BUDGET",
+                                "COST_OVER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "conditionAmount": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    ""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
                           ]
                         }
                       },
@@ -12867,6 +12963,152 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "budget": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "WARN",
+                                "ENFORCE"
+                              ]
+                            },
+                            "estimatedCost": {
+                              "type": "string"
+                            },
+                            "lineId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "lineName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "budget": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "actual": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "committed": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "available": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "overBudget": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "estimatedCost",
+                            "lineId",
+                            "lineName",
+                            "budget",
+                            "actual",
+                            "committed",
+                            "available",
+                            "overBudget"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "budgetSnapshot": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "WARN",
+                                "ENFORCE"
+                              ]
+                            },
+                            "estimatedCost": {
+                              "type": "string"
+                            },
+                            "lineId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "lineName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "budget": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "actual": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "committed": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "available": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "overBudget": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "estimatedCost",
+                            "lineId",
+                            "lineName",
+                            "budget",
+                            "actual",
+                            "committed",
+                            "available",
+                            "overBudget"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -12881,7 +13123,9 @@
                     "decidedVia",
                     "createdAt",
                     "descriptionHtml",
-                    "catalogItemName"
+                    "catalogItemName",
+                    "budget",
+                    "budgetSnapshot"
                   ],
                   "additionalProperties": false
                 }
@@ -13125,6 +13369,152 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "budget": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "WARN",
+                                "ENFORCE"
+                              ]
+                            },
+                            "estimatedCost": {
+                              "type": "string"
+                            },
+                            "lineId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "lineName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "budget": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "actual": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "committed": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "available": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "overBudget": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "estimatedCost",
+                            "lineId",
+                            "lineName",
+                            "budget",
+                            "actual",
+                            "committed",
+                            "available",
+                            "overBudget"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "budgetSnapshot": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "WARN",
+                                "ENFORCE"
+                              ]
+                            },
+                            "estimatedCost": {
+                              "type": "string"
+                            },
+                            "lineId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "lineName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "budget": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "actual": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "committed": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "available": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "overBudget": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "estimatedCost",
+                            "lineId",
+                            "lineName",
+                            "budget",
+                            "actual",
+                            "committed",
+                            "available",
+                            "overBudget"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -13139,7 +13529,9 @@
                     "decidedVia",
                     "createdAt",
                     "descriptionHtml",
-                    "catalogItemName"
+                    "catalogItemName",
+                    "budget",
+                    "budgetSnapshot"
                   ],
                   "additionalProperties": false
                 }
@@ -14510,6 +14902,26 @@
                           "null"
                         ]
                       },
+                      "costCategoryId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "defaultEstimatedCost": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "budgetCheck": {
+                        "type": "string",
+                        "enum": [
+                          "OFF",
+                          "WARN",
+                          "ENFORCE"
+                        ]
+                      },
                       "sortOrder": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -14530,6 +14942,9 @@
                       "form",
                       "defaultTeamId",
                       "approvalChainId",
+                      "costCategoryId",
+                      "defaultEstimatedCost",
+                      "budgetCheck",
                       "sortOrder",
                       "isActive"
                     ],
@@ -14751,6 +15166,48 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "costCategoryId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "defaultEstimatedCost": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetCheck": {
+                    "default": "OFF",
+                    "type": "string",
+                    "enum": [
+                      "OFF",
+                      "WARN",
+                      "ENFORCE"
                     ]
                   },
                   "sortOrder": {
@@ -15013,6 +15470,26 @@
                         "null"
                       ]
                     },
+                    "costCategoryId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "defaultEstimatedCost": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "budgetCheck": {
+                      "type": "string",
+                      "enum": [
+                        "OFF",
+                        "WARN",
+                        "ENFORCE"
+                      ]
+                    },
                     "sortOrder": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -15033,6 +15510,9 @@
                     "form",
                     "defaultTeamId",
                     "approvalChainId",
+                    "costCategoryId",
+                    "defaultEstimatedCost",
+                    "budgetCheck",
                     "sortOrder",
                     "isActive"
                   ],
@@ -15253,6 +15733,48 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "costCategoryId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "defaultEstimatedCost": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "budgetCheck": {
+                    "default": "OFF",
+                    "type": "string",
+                    "enum": [
+                      "OFF",
+                      "WARN",
+                      "ENFORCE"
                     ]
                   },
                   "sortOrder": {
@@ -25588,7 +26110,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Ordered by `sortOrder`, then name. Inactive ones are included.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `expense.read`, `expense.manage`.",
+        "description": "Ordered by `sortOrder`, then name. Inactive ones are included.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `expense.read`, `expense.manage`, `settings.servicedesk.write`.",
         "security": [
           {
             "session": []
@@ -25599,7 +26121,8 @@
             "budget.read",
             "budget.manage",
             "expense.read",
-            "expense.manage"
+            "expense.manage",
+            "settings.servicedesk.write"
           ]
         },
         "responses": {
@@ -28114,6 +28637,314 @@
         }
       }
     },
+    "/api/v1/commitments": {
+      "get": {
+        "summary": "List commitments",
+        "tags": [
+          "budget"
+        ],
+        "description": "Money held for approved catalogue requests until their expenses are recorded (newest first, at most 1000). `outstanding` = amount minus RECORDED expenses on the ticket.\n\n**Access:** any of the permissions `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "ticketId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "budgetLineId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "RELEASED",
+                "CANCELLED"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Commitments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "ticketId": {
+                        "type": "string"
+                      },
+                      "ticketNumber": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "budgetLineId": {
+                        "type": "string"
+                      },
+                      "lineName": {
+                        "type": "string"
+                      },
+                      "amountBase": {
+                        "type": "string"
+                      },
+                      "outstanding": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "OPEN",
+                          "RELEASED",
+                          "CANCELLED"
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "closedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "closedBy": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "ticketId",
+                      "ticketNumber",
+                      "budgetLineId",
+                      "lineName",
+                      "amountBase",
+                      "outstanding",
+                      "status",
+                      "createdAt",
+                      "closedAt",
+                      "closedBy"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/commitments/{id}/release": {
+      "post": {
+        "summary": "Release a commitment",
+        "tags": [
+          "budget"
+        ],
+        "description": "Only an OPEN commitment; else 409 `commitment_status`. Audited.\n\n**Access:** permission `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/commitments/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a commitment",
+        "tags": [
+          "budget"
+        ],
+        "description": "Only an OPEN commitment; else 409 `commitment_status`. Audited.\n\n**Access:** permission `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{id}/estimated-cost": {
+      "put": {
+        "summary": "Set the estimated cost of a request",
+        "tags": [
+          "budget"
+        ],
+        "description": "Base currency. The OPEN commitment of the request follows; decided approvals are not run again. Audited.\n\n**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estimatedCost": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  }
+                },
+                "required": [
+                  "estimatedCost"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expenses": {
       "get": {
         "summary": "List expenses",
@@ -28866,6 +29697,9 @@
                       "actualAmount": {
                         "type": "string"
                       },
+                      "committedAmount": {
+                        "type": "string"
+                      },
                       "availableAmount": {
                         "type": "string"
                       }
@@ -28875,6 +29709,7 @@
                       "description",
                       "currentAmount",
                       "actualAmount",
+                      "committedAmount",
                       "availableAmount"
                     ],
                     "additionalProperties": false

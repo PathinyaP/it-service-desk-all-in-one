@@ -958,6 +958,19 @@
       "CANCELLED": "Cancelled"
     },
     "step": "Step {{n}}",
+    "budgetStep": "Budget approval",
+    "budget": {
+      "title": "Budget",
+      "atDecision": "Budget when decided",
+      "within": "Within budget",
+      "over": "Over budget",
+      "noLine": "No budget line found for this cost category and cost centre.",
+      "estimatedCost": "Estimated cost",
+      "budget": "Budget",
+      "actual": "Actual",
+      "committed": "Committed",
+      "available": "Available"
+    },
     "requestedBy": "Requested by {{name}} on {{when}}",
     "comment": "Comment",
     "commentHint": "Required when you reject. The requester sees it.",
@@ -1049,6 +1062,18 @@
   },
   "expense": {
     "title": "Expenses",
+    "commitment": {
+      "title": "Committed budget",
+      "status": {
+        "OPEN": "Open",
+        "RELEASED": "Released",
+        "CANCELLED": "Cancelled"
+      },
+      "amounts": "{{amount}} held, {{outstanding}} not yet spent",
+      "release": "Release",
+      "cancel": "Cancel",
+      "estimate": "Estimated cost"
+    },
     "new": "New expense",
     "edit": "Edit expense",
     "empty": "No expenses found.",

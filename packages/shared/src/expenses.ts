@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fromCents, MONEY_PATTERN, toCents } from './budget.ts';
-import { EXPENSE_STATUS } from './constants.ts';
+import { COMMITMENT_STATUS, EXPENSE_STATUS } from './constants.ts';
 import { fileViewSchema } from './files.ts';
 
 /** Expense register API (`/api/v1/expenses`): module `budget` (docs/12-it-budget.md §3.3). */
@@ -180,10 +180,43 @@ export const expenseLineOptionSchema = z.object({
   currentAmount: z.string(),
   /** Recorded expenses on the line. */
   actualAmount: z.string(),
-  /** Current − actual; may be negative. Commitments are not counted yet. */
+  /** Outstanding part of open commitments on the line. */
+  committedAmount: z.string(),
+  /** Current − actual − committed; may be negative. */
   availableAmount: z.string(),
 });
 export type ExpenseLineOption = z.infer<typeof expenseLineOptionSchema>;
+
+// --- commitments (docs/12 §3.2) ---
+
+export const commitmentStatusSchema = z.enum(COMMITMENT_STATUS);
+export type CommitmentStatus = z.infer<typeof commitmentStatusSchema>;
+
+export const commitmentSchema = z.object({
+  id: z.string(),
+  ticketId: z.string(),
+  ticketNumber: z.string().nullable(),
+  budgetLineId: z.string(),
+  lineName: z.string(),
+  amountBase: z.string(),
+  /** Amount minus RECORDED expenses on the ticket (0 when not OPEN). */
+  outstanding: z.string(),
+  status: commitmentStatusSchema,
+  createdAt: z.string(),
+  closedAt: z.string().nullable(),
+  closedBy: person.nullable(),
+});
+export type Commitment = z.infer<typeof commitmentSchema>;
+
+export const commitmentListQuerySchema = z.object({
+  ticketId: id.optional(),
+  budgetLineId: id.optional(),
+  status: commitmentStatusSchema.optional(),
+});
+export type CommitmentListQuery = z.infer<typeof commitmentListQuerySchema>;
+
+/** Estimated cost of a request, in base currency. */
+export const ticketEstimateSchema = z.object({ estimatedCost: money });
 
 /** Budget settings the expense form needs (readable with `expense.read|manage`). */
 export const expenseSettingsSchema = z.object({

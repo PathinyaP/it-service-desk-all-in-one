@@ -1,11 +1,15 @@
-import type {
-  Approval,
-  ApprovalChain,
-  approvalChainInputSchema,
-  ApprovalDetail,
-  approvalDecisionSchema,
-  ApprovalStatus,
-  ApprovalChannel,
+import {
+  requestBudgetSchema,
+  toCents,
+  type Approval,
+  type ApprovalChain,
+  type approvalChainInputSchema,
+  type ApprovalDetail,
+  type approvalDecisionSchema,
+  type ApprovalStatus,
+  type ApprovalChannel,
+  type ApproverType,
+  type RequestBudget,
 } from '@itdesk/shared';
 import type { z } from 'zod';
 import type { EventBus } from '../../core/events/bus.ts';
@@ -27,6 +31,63 @@ import type { ApprovalRepository, ApprovalRow, ChainRow, StepRow, TicketFacts } 
 
 type ChainInput = z.infer<typeof approvalChainInputSchema>;
 type DecisionInput = z.infer<typeof approvalDecisionSchema>;
+
+/** Budget facts of a request, plus who owns its budget line. */
+export type BudgetFacts = RequestBudget & { lineOwnerId: string | null };
+
+/** The budget check of catalogue requests (module budget, docs/12 §3.2). */
+export interface ApprovalBudget {
+  /** Runs the check when the request is made and keeps the result; null without a check. */
+  check(ticketId: string): Promise<BudgetFacts | null>;
+  /** The kept result with the line's amounts as they are now. */
+  facts(ticketId: string): Promise<BudgetFacts | null>;
+  /** The request needs no more approval: hold its money. */
+  approved(ticketId: string): Promise<void>;
+}
+
+/** Order of the extra budget step: after every chain step (chains have at most 10). */
+export const BUDGET_STEP_ORDER = 1000;
+
+type FlowStep = Omit<StepRow, 'id' | 'approverType'> & {
+  id: string | null;
+  approverType: ApproverType | 'BUDGET';
+};
+
+const BUDGET_STEP: FlowStep = {
+  id: null,
+  sortOrder: BUDGET_STEP_ORDER,
+  approverType: 'BUDGET',
+  approverRef: null,
+  rule: 'ANY',
+  condition: null,
+  conditionAmount: null,
+};
+
+/** Chain steps whose condition holds, then the budget step when ENFORCE finds it over budget. */
+function flowOf(chain: ChainRow | null, budget: BudgetFacts | null): FlowStep[] {
+  const cost = budget ? toCents(budget.estimatedCost) : 0;
+  const steps: FlowStep[] = (chain?.isActive ? chain.steps : []).filter(
+    (s) =>
+      s.condition === null ||
+      (s.condition === 'OVER_BUDGET'
+        ? budget?.overBudget === true
+        : budget !== null && cost > toCents(s.conditionAmount ?? '0')),
+  );
+  if (budget?.mode === 'ENFORCE' && budget.overBudget) steps.push(BUDGET_STEP);
+  return steps;
+}
+
+const stepField = (order: number) =>
+  order === BUDGET_STEP_ORDER ? 'budget' : `step${String(order)}`;
+
+function parseSnapshot(text: string | null): RequestBudget | null {
+  if (!text) return null;
+  try {
+    return requestBudgetSchema.parse(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
 
 /** The part of the ticket service the approval flow needs. */
 export interface ApprovalTickets {
@@ -54,6 +115,12 @@ export class ApprovalService {
   private readonly linkKey: Buffer;
   private readonly now: () => Date;
   private readonly tickets: ApprovalTickets;
+  private budget: ApprovalBudget | null = null;
+
+  /** Set by the budget module, which is built later. */
+  useBudget(budget: ApprovalBudget): void {
+    this.budget = budget;
+  }
 
   constructor(options: {
     repo: ApprovalRepository;
@@ -114,15 +181,22 @@ export class ApprovalService {
 
   // --- the flow ---
 
-  /** Start the item's chain for a new catalogue request; nothing when the item has none. */
+  /**
+   * Start a new catalogue request: run the budget check, then the chain steps whose condition
+   * holds (and the budget step). Without any step the request goes on at once.
+   */
   async start(ticketId: string): Promise<void> {
     const ticket = await this.repo.ticket(ticketId);
-    if (!ticket?.approvalChainId) return;
-    const chain = await this.repo.findChain(ticket.approvalChainId);
-    const first = chain?.isActive ? chain.steps[0] : undefined;
-    if (!chain || !first) return;
+    if (!ticket) return;
+    const budget = (await this.budget?.check(ticketId)) ?? null;
+    const chain = ticket.approvalChainId ? await this.repo.findChain(ticket.approvalChainId) : null;
+    const [first] = flowOf(chain, budget);
+    if (!first) {
+      await this.budget?.approved(ticketId);
+      return;
+    }
     await this.tickets.approvalMove(ticketId, 'PENDING', null, []);
-    await this.openStep(ticket, chain, first, null);
+    await this.openStep(ticket, chain, first, null, budget);
   }
 
   async decide(
@@ -133,7 +207,10 @@ export class ApprovalService {
   ): Promise<void> {
     const row = await this.mine(id, userId);
     if (row.status !== 'PENDING') throw decided();
-    if (!(await this.repo.decide(id, input.decision, input.comment, via, this.now()))) {
+    // Evidence: the budget as the approver saw it.
+    const budget = (await this.budget?.facts(row.ticketId)) ?? null;
+    const snapshot = budget ? JSON.stringify(requestBudgetSchema.parse(budget)) : null;
+    if (!(await this.repo.decide(id, input.decision, input.comment, via, this.now(), snapshot))) {
       throw decided();
     }
     await this.bus.emit('approval.decided', {
@@ -144,7 +221,7 @@ export class ApprovalService {
     });
     const event: EventData = {
       kind: 'APPROVAL_DECIDED',
-      field: `step${String(row.stepOrder)}`,
+      field: stepField(row.stepOrder),
       newValue: input.decision,
     };
     if (input.decision === 'REJECTED') {
@@ -152,7 +229,9 @@ export class ApprovalService {
       await this.tickets.approvalMove(row.ticketId, 'CANCELLED', userId, [event]);
       return;
     }
-    const chain = row.chainId ? await this.repo.findChain(row.chainId) : null;
+    const ticket = await this.repo.ticket(row.ticketId);
+    const chainId = row.chainId ?? ticket?.approvalChainId ?? null;
+    const chain = chainId ? await this.repo.findChain(chainId) : null;
     const rule = chain?.steps.find((s) => s.id === row.stepId)?.rule ?? 'ANY';
     if (rule === 'ANY') await this.repo.cancelPending(row.ticketId, row.stepOrder);
     const all = await this.repo.ofTicket(row.ticketId);
@@ -161,13 +240,13 @@ export class ApprovalService {
       return;
     }
     // Steps are found by order: an edited chain applies from the next step on.
-    const next = chain?.steps.find((s) => s.sortOrder > row.stepOrder);
-    const ticket = await this.repo.ticket(row.ticketId);
-    if (next && chain && ticket) {
+    const next = flowOf(chain, budget).find((s) => s.sortOrder > row.stepOrder);
+    if (next && ticket) {
       await this.tickets.approvalMove(row.ticketId, null, userId, [event]);
-      await this.openStep(ticket, chain, next, userId);
+      await this.openStep(ticket, chain, next, userId, budget);
     } else {
       await this.tickets.approvalMove(row.ticketId, 'OPEN', userId, [event]);
+      await this.budget?.approved(row.ticketId);
     }
   }
 
@@ -221,17 +300,18 @@ export class ApprovalService {
 
   private async openStep(
     ticket: TicketFacts,
-    chain: ChainRow,
-    step: StepRow,
+    chain: ChainRow | null,
+    step: FlowStep,
     actorId: string | null,
+    budget: BudgetFacts | null,
   ): Promise<void> {
     const existing = await this.repo.ofTicket(ticket.id);
     if (existing.some((a) => a.stepOrder === step.sortOrder)) return; // opened in parallel
-    const { approvers, noManager } = await this.approversOf(step, ticket.requesterId);
+    const { approvers, noManager } = await this.approversOf(step, ticket.requesterId, budget);
     const ids = await this.repo.create(
       approvers.map((approverId) => ({
         ticketId: ticket.id,
-        chainId: chain.id,
+        chainId: chain?.id ?? null,
         stepId: step.id,
         stepOrder: step.sortOrder,
         approverId,
@@ -243,7 +323,7 @@ export class ApprovalService {
     await this.tickets.approvalMove(ticket.id, null, actorId, [
       {
         kind: 'APPROVAL_REQUESTED',
-        field: `step${String(step.sortOrder)}`,
+        field: stepField(step.sortOrder),
         oldValue: noManager ? 'NO_MANAGER' : null,
         newValue:
           approvers.length > 0
@@ -258,9 +338,21 @@ export class ApprovalService {
 
   /** Active approvers of a step. The requester never approves a team step of their own request. */
   private async approversOf(
-    step: StepRow,
+    step: FlowStep,
     requesterId: string,
+    budget: BudgetFacts | null,
   ): Promise<{ approvers: string[]; noManager: boolean }> {
+    if (step.approverType === 'BUDGET') {
+      // The line's owner, else the budget admin, else the approvals fallback approver.
+      const candidates = [
+        budget?.lineOwnerId ?? null,
+        (await this.settings.get('budget.fallbackApproverId')) || null,
+        (await this.settings.get('approvals.fallbackApproverId')) || null,
+      ];
+      const active = await this.repo.activeUsers(candidates);
+      const first = candidates.find((id) => id !== null && active.has(id));
+      return { approvers: first ? [first] : [], noManager: false };
+    }
     if (step.approverType === 'USER') {
       const active = await this.repo.activeUsers([step.approverRef]);
       return { approvers: [...active], noManager: false };
@@ -330,10 +422,13 @@ export class ApprovalService {
     const [view] = await this.views([row]);
     const ticket = await this.repo.ticket(row.ticketId);
     if (!view || !ticket) throw new NotFoundError();
+    const budget = (await this.budget?.facts(row.ticketId)) ?? null;
     return {
       ...view,
       descriptionHtml: ticket.descriptionHtml,
       catalogItemName: ticket.catalogItemName,
+      budget: budget ? requestBudgetSchema.parse(budget) : null,
+      budgetSnapshot: parseSnapshot(row.budgetSnapshot),
     };
   }
 
@@ -370,7 +465,13 @@ export class ApprovalService {
 const decided = () => new ConflictError('approval_decided', 'Already decided');
 
 function stepData(s: StepRow) {
-  return { approverType: s.approverType, approverRef: s.approverRef, rule: s.rule };
+  return {
+    approverType: s.approverType,
+    approverRef: s.approverRef,
+    rule: s.rule,
+    condition: s.condition,
+    conditionAmount: s.conditionAmount,
+  };
 }
 
 function chainView(c: ChainRow, names: Map<string, string>): ApprovalChain {

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { fromCents, MONEY_PATTERN, toCents } from './budget.ts';
+import { BUDGET_CHECK_MODES } from './constants.ts';
 import { V1_TICKET_TYPES } from './tickets.ts';
 
 // Service catalogue (FR-PRT-3): services → items, each with a form built in the admin console.
@@ -300,31 +302,50 @@ export const catalogItemSchema = z.object({
   defaultTeamId: z.string().nullable(),
   /** Approval chain a request must pass before it is worked on (FR-APR-1). */
   approvalChainId: z.string().nullable(),
+  /** Budget check (docs/12 §3.2): cost category, default estimate, OFF/WARN/ENFORCE. */
+  costCategoryId: z.string().nullable(),
+  defaultEstimatedCost: z.string().nullable(),
+  budgetCheck: z.enum(BUDGET_CHECK_MODES),
   sortOrder: z.number().int(),
   isActive: z.boolean(),
 });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
 
-export const catalogItemInputSchema = z.object({
-  serviceId: optionalId.default(null),
-  categoryId: optionalId.default(null),
-  name: z.string().trim().min(1).max(200),
-  description: optionalText(2000),
-  icon: z
-    .string()
-    .trim()
-    .regex(/^[a-z0-9-]{0,50}$/)
-    .transform((value) => (value === '' ? null : value))
-    .nullable()
-    .default(null),
-  ticketType: z.enum(V1_TICKET_TYPES).default('SERVICE_REQUEST'),
-  form: formSchemaSchema.default({ fields: [] }),
-  /** Team the request goes to. */
-  defaultTeamId: optionalId.default(null),
-  approvalChainId: optionalId.default(null),
-  sortOrder: z.number().int().min(0).max(100_000).default(0),
-  isActive: z.boolean().default(true),
-});
+export const catalogItemInputSchema = z
+  .object({
+    serviceId: optionalId.default(null),
+    categoryId: optionalId.default(null),
+    name: z.string().trim().min(1).max(200),
+    description: optionalText(2000),
+    icon: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9-]{0,50}$/)
+      .transform((value) => (value === '' ? null : value))
+      .nullable()
+      .default(null),
+    ticketType: z.enum(V1_TICKET_TYPES).default('SERVICE_REQUEST'),
+    form: formSchemaSchema.default({ fields: [] }),
+    /** Team the request goes to. */
+    defaultTeamId: optionalId.default(null),
+    approvalChainId: optionalId.default(null),
+    costCategoryId: optionalId.default(null),
+    defaultEstimatedCost: z
+      .string()
+      .trim()
+      .regex(MONEY_PATTERN, 'Use an amount like 1234.50')
+      .or(z.literal(''))
+      .nullable()
+      .default(null)
+      .transform((value) => (value ? fromCents(toCents(value)) : null)),
+    budgetCheck: z.enum(BUDGET_CHECK_MODES).default('OFF'),
+    sortOrder: z.number().int().min(0).max(100_000).default(0),
+    isActive: z.boolean().default(true),
+  })
+  .refine((item) => item.budgetCheck === 'OFF' || item.costCategoryId !== null, {
+    error: 'A budget check needs a cost category',
+    path: ['costCategoryId'],
+  });
 export type CatalogItemInput = z.input<typeof catalogItemInputSchema>;
 
 // --- portal ---

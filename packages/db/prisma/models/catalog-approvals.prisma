@@ -46,6 +46,10 @@ model CatalogItem {
   formSchema      String? // @long — form builder JSON
   approvalChainId String?
   defaultTeamId   String?
+  // Budget check (docs/12 §3.2): category + requester's department find the budget line.
+  costCategoryId       String? // module budget
+  defaultEstimatedCost Decimal?
+  budgetCheck          String    @default("OFF") // BUDGET_CHECK_MODES
   sortOrder       Int       @default(0)
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
@@ -94,6 +98,9 @@ model ApprovalStep {
   approverType String // USER, ROLE, TEAM, REQUESTER_MANAGER, SYSTEM_OWNER
   approverRef  String? // user/role/team id, depending on approverType
   rule         String @default("ANY") // ANY | ALL
+  // Step runs only when true: OVER_BUDGET, or COST_OVER (estimated cost > conditionAmount).
+  condition       String? // APPROVAL_STEP_CONDITIONS
+  conditionAmount Decimal?
 
   chain ApprovalChain @relation(fields: [chainId], references: [id])
 
@@ -111,6 +118,8 @@ model Approval {
   comment    String? // @long
   decidedAt  DateTime?
   decidedVia String? // PORTAL, EMAIL_LINK, TEAMS
+  // JSON text: budget line, budget, actual, committed, available at decision time (evidence).
+  budgetSnapshot String? // @long
   createdAt  DateTime  @default(now())
 
   @@index([ticketId])

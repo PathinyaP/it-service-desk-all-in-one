@@ -366,6 +366,9 @@ export class CatalogService {
     if (input.approvalChainId && !(await this.repo.activeChainExists(input.approvalChainId))) {
       throw new UnknownReferenceError('approvalChainId');
     }
+    if (input.costCategoryId && !(await this.repo.costCategoryExists(input.costCategoryId))) {
+      throw new UnknownReferenceError('costCategoryId');
+    }
   }
 
   private checkLocale(locale: string): void {

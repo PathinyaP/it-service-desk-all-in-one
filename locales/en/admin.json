@@ -537,7 +537,17 @@
       "leaver": "Person leaving (offboarding)"
     },
     "approvalChain": "Approval chain",
-    "approvalChainHint": "Requests for this item wait for these approvals before the desk works on them."
+    "approvalChainHint": "Requests for this item wait for these approvals before the desk works on them.",
+    "budgetCheck": "Budget check",
+    "budgetCheckHint": "Finds the budget line from the cost category and the requester's cost centre. Warn shows the budget to approvers; Enforce also adds a budget approval when the request is over budget or has no line.",
+    "budgetCheckMode": {
+      "OFF": "Off",
+      "WARN": "Warn",
+      "ENFORCE": "Enforce"
+    },
+    "costCategory": "Cost category",
+    "estimatedCost": "Estimated cost (base currency)",
+    "estimatedCostHint": "Committed on the budget line once the request is approved. The desk can correct it per request."
   },
   "approvals": {
     "title": "Approval chains",
@@ -563,6 +573,14 @@
       "ANY": "any one",
       "ALL": "all"
     },
+    "conditionLabel": "Run this step",
+    "condition": {
+      "ALWAYS": "Always",
+      "OVER_BUDGET": "Only when over budget",
+      "COST_OVER": "Only when the estimated cost is over an amount"
+    },
+    "conditionAmount": "Amount (base currency)",
+    "whenCostOver": "cost over {{amount}}",
     "settings": "Approval settings",
     "fallback": "Fallback approver",
     "fallbackHint": "Asked instead of the manager when the requester has none. When empty, such requests wait for the desk.",
@@ -610,7 +628,9 @@
       "vatRates": "VAT rates (%)",
       "vatRatesHint": "Separated by commas. The first one is the default.",
       "whtRates": "Withholding tax rates (%)",
-      "whtRatesHint": "Separated by commas."
+      "whtRatesHint": "Separated by commas.",
+      "fallbackApprover": "Budget approver when a line has no owner",
+      "fallbackApproverHint": "Approves the extra budget step of over-budget requests whose line has no active owner. When empty, the approvals fallback approver does."
     }
   }
 }

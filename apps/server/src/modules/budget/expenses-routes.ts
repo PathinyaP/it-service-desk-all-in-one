@@ -1,4 +1,7 @@
 import {
+  commitmentListQuerySchema,
+  commitmentSchema,
+  ticketEstimateSchema,
   expenseCreateSchema,
   expenseDetailSchema,
   expenseImportRequestSchema,
@@ -18,6 +21,7 @@ import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { parseInput } from '../../core/validation.ts';
 import { auditActor } from '../identity/routes.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
+import type { CommitmentService } from './commitments.ts';
 import type { ExpenseService } from './expenses.ts';
 
 const READ: RouteAccess = { anyOf: ['expense.read', 'expense.manage'] };
@@ -25,7 +29,74 @@ const MANAGE: RouteAccess = 'expense.manage';
 const done = { 204: { description: 'Done' } };
 const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['budget'], ...docs });
 
-export function registerExpenseRoutes(app: FastifyInstance, expenses: ExpenseService): void {
+export function registerExpenseRoutes(
+  app: FastifyInstance,
+  expenses: ExpenseService,
+  commitments: CommitmentService,
+): void {
+  app.get(
+    '/api/v1/commitments',
+    {
+      config: {
+        access: READ,
+        docs: doc({
+          summary: 'List commitments',
+          description:
+            'Money held for approved catalogue requests until their expenses are recorded (newest first, at most 1000). `outstanding` = amount minus RECORDED expenses on the ticket.',
+          query: commitmentListQuerySchema,
+          responses: { 200: { description: 'Commitments', schema: z.array(commitmentSchema) } },
+        }),
+      },
+    },
+    (request) => commitments.list(parseInput(commitmentListQuerySchema, request.query)),
+  );
+  for (const [action, summary] of [
+    ['release', 'Release a commitment'],
+    ['cancel', 'Cancel a commitment'],
+  ] as const) {
+    app.post(
+      `/api/v1/commitments/:id/${action}`,
+      {
+        config: {
+          access: MANAGE,
+          docs: doc({
+            summary,
+            description: 'Only an OPEN commitment; else 409 `commitment_status`. Audited.',
+            params: idParamsSchema,
+            responses: done,
+          }),
+        },
+      },
+      async (request, reply) => {
+        const { id } = parseInput(idParamsSchema, request.params);
+        await commitments[action](id, auditActor(request));
+        return reply.status(204).send();
+      },
+    );
+  }
+  app.put(
+    '/api/v1/tickets/:id/estimated-cost',
+    {
+      config: {
+        access: MANAGE,
+        docs: doc({
+          summary: 'Set the estimated cost of a request',
+          description:
+            'Base currency. The OPEN commitment of the request follows; decided approvals are not run again. Audited.',
+          params: idParamsSchema,
+          body: ticketEstimateSchema,
+          responses: done,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      const { estimatedCost } = parseInput(ticketEstimateSchema, request.body);
+      await commitments.setEstimate(id, estimatedCost, auditActor(request));
+      return reply.status(204).send();
+    },
+  );
+
   const base = '/api/v1/expenses';
   app.get(
     base,

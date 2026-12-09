@@ -60,7 +60,10 @@ import {
   writeSetupCodeFile,
 } from './modules/identity/setup-code.ts';
 import { registerIdentityRoutes } from './modules/identity/routes.ts';
+import { CommitmentService } from './modules/budget/commitments.ts';
+import { CommitmentRepository } from './modules/budget/commitments-repo.ts';
 import { EXPENSE_FILES, ExpenseService } from './modules/budget/expenses.ts';
+import { BudgetLedger } from './modules/budget/ledger.ts';
 import { ExpenseRepository } from './modules/budget/expenses-repo.ts';
 import { registerExpenseRoutes } from './modules/budget/expenses-routes.ts';
 import { BudgetPlanService } from './modules/budget/plans.ts';
@@ -443,15 +446,34 @@ async function registerModules(
   registerBudgetRoutes(app, new BudgetService({ repo: new BudgetRepository(database), audit }));
   const budgetPlans = new BudgetPlanRepository(database);
   registerBudgetPlanRoutes(app, new BudgetPlanService({ repo: budgetPlans, audit, settings }));
-  const expenses = new ExpenseService({
-    repo: new ExpenseRepository(database),
+  const expenseRepo = new ExpenseRepository(database);
+  const commitmentRepo = new CommitmentRepository(database);
+  const ledger = new BudgetLedger({
     plans: budgetPlans,
+    expenses: expenseRepo,
+    commitments: commitmentRepo,
+  });
+  const expenses = new ExpenseService({
+    repo: expenseRepo,
+    plans: budgetPlans,
+    ledger,
     audit,
     settings,
     files,
   });
+  const commitments = new CommitmentService({
+    repo: commitmentRepo,
+    plans: budgetPlans,
+    expenses: expenseRepo,
+    ledger,
+    audit,
+    settings,
+    bus,
+  });
+  approvals.useBudget(commitments);
+  expenses.onRecorded = (id) => commitments.expenseRecorded(id);
   files.registerAccess(EXPENSE_FILES, (principal) => expenses.canDownload(principal));
-  registerExpenseRoutes(app, expenses);
+  registerExpenseRoutes(app, expenses, commitments);
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

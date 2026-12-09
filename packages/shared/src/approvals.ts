@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { APPROVAL_STATUS } from './constants.ts';
+import { fromCents, MONEY_PATTERN, toCents } from './budget.ts';
+import { APPROVAL_STATUS, APPROVAL_STEP_CONDITIONS } from './constants.ts';
 
 /**
  * Approvals (FR-APR-1..3, docs/04-workflows.md §3): chains of steps on catalogue items, one
@@ -35,16 +36,36 @@ export type ApprovalStatus = z.infer<typeof approvalStatusSchema>;
 
 // --- chains (admin) ---
 
+/**
+ * A step with a condition runs only when it holds: `OVER_BUDGET` (the budget check found the
+ * request over budget or without a line), `COST_OVER` (estimated cost > `conditionAmount`).
+ */
+export const approvalStepConditionSchema = z.enum(APPROVAL_STEP_CONDITIONS);
+export type ApprovalStepCondition = z.infer<typeof approvalStepConditionSchema>;
+
 export const approvalStepInputSchema = z
   .object({
     approverType: z.enum(APPROVER_TYPES),
     /** User id for USER, team id for TEAM; empty for REQUESTER_MANAGER. */
     approverRef: optId,
     rule: z.enum(APPROVAL_RULES).default('ANY'),
+    condition: approvalStepConditionSchema.nullable().default(null),
+    conditionAmount: z
+      .string()
+      .trim()
+      .regex(MONEY_PATTERN, 'Use an amount like 1234.50')
+      .or(z.literal(''))
+      .nullable()
+      .default(null)
+      .transform((value) => (value ? fromCents(toCents(value)) : null)),
   })
   .refine((s) => (s.approverType === 'REQUESTER_MANAGER') === (s.approverRef === null), {
     error: 'A user or team step needs its user or team; a manager step has none',
     path: ['approverRef'],
+  })
+  .refine((s) => (s.condition === 'COST_OVER') === (s.conditionAmount !== null), {
+    error: 'An estimated cost condition needs its amount; other steps have none',
+    path: ['conditionAmount'],
   });
 export type ApprovalStepInput = z.input<typeof approvalStepInputSchema>;
 
@@ -63,6 +84,8 @@ export const approvalStepSchema = z.object({
   /** Name of the user or team (empty when it was deleted). */
   approverName: z.string().nullable(),
   rule: z.enum(APPROVAL_RULES),
+  condition: approvalStepConditionSchema.nullable(),
+  conditionAmount: z.string().nullable(),
 });
 export type ApprovalStep = z.infer<typeof approvalStepSchema>;
 
@@ -93,10 +116,33 @@ export const approvalSchema = z.object({
 });
 export type Approval = z.infer<typeof approvalSchema>;
 
+/**
+ * Budget facts of a request with a budget check (docs/12 §3.2), in base currency. Amounts of the
+ * line are null when no line was found.
+ */
+export const requestBudgetSchema = z.object({
+  mode: z.enum(['WARN', 'ENFORCE']),
+  estimatedCost: z.string(),
+  lineId: z.string().nullable(),
+  /** "CODE · cost centre · description". */
+  lineName: z.string().nullable(),
+  budget: z.string().nullable(),
+  actual: z.string().nullable(),
+  committed: z.string().nullable(),
+  available: z.string().nullable(),
+  /** As found when the request was made; decides the extra budget step. */
+  overBudget: z.boolean(),
+});
+export type RequestBudget = z.infer<typeof requestBudgetSchema>;
+
 /** What the approver sees to decide: the request as the requester filled it in. */
 export const approvalDetailSchema = approvalSchema.extend({
   descriptionHtml: z.string(),
   catalogItemName: z.string().nullable(),
+  /** Budget now (null without a budget check). */
+  budget: requestBudgetSchema.nullable(),
+  /** Budget when this approval was decided. */
+  budgetSnapshot: requestBudgetSchema.nullable(),
 });
 export type ApprovalDetail = z.infer<typeof approvalDetailSchema>;
 

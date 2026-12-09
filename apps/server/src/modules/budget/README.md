@@ -48,3 +48,23 @@ vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3). Commitments and recurri
 - Attachments: pending uploads in `attachmentIds`, owner entity `Expense`; any expense reader can
   download them.
 - Audit: `budget.expense.created|updated|recorded|voided`, `budget.expenses.imported`.
+
+## Budget check and commitments (`ledger.ts`, `commitments.ts`, `commitments-repo.ts`)
+
+- `BudgetLedger`: per line current (planned + approved transfers), actual (RECORDED expenses),
+  committed (OPEN commitments minus RECORDED expenses of their ticket, never below 0), available.
+- Catalogue item `budgetCheck` OFF / WARN / ENFORCE needs `costCategoryId`; `defaultEstimatedCost`
+  is the request's estimate. At request time the line is found from the category + the cost
+  centre of the requester (or on-behalf-of user) in the current year's active plan (most available
+  wins); `estimatedCost`, `budgetLineId`, `overBudget` are kept on the ticket.
+- Approval steps may have a `condition`: `OVER_BUDGET`, or `COST_OVER` with `conditionAmount`.
+  ENFORCE adds a budget step (order 1000) when over budget or without a line: the line owner, else
+  `budget.fallbackApproverId`, else `approvals.fallbackApproverId`. Each decision stores
+  `budgetSnapshot` (JSON) as evidence.
+- When no approval is left, an OPEN `Commitment` of the estimate is created on the line (none
+  without a line or with cost 0). RECORDED expenses on the ticket that cover it release it; a
+  cancelled ticket cancels it. Agents: `GET /api/v1/commitments`, `POST .../:id/release|cancel`,
+  `PUT /api/v1/tickets/:id/estimated-cost` (`expense.manage`).
+- Audit: `budget.commitment.opened|released|cancelled`, `budget.estimate.updated`.
+- Shortcuts: decided approvals are not re-run after an estimate change; a voided expense does not
+  re-open a released commitment; changing an item's mode affects requests in flight.

@@ -260,6 +260,7 @@ model BudgetLine {
   transfersOut BudgetTransfer[]   @relation("TransferFrom")
   transfersIn  BudgetTransfer[]   @relation("TransferTo")
   expenses     Expense[]
+  commitments  Commitment[]
 
   @@index([planId])
   @@index([categoryId])
@@ -362,6 +363,25 @@ model ExpenseImport {
   expenses Expense[]
 }
 
+// Money held for an approved request until its expense is recorded (docs/12 §3.2). Outstanding =
+// amountBase minus RECORDED expenses on the ticket, while OPEN.
+model Commitment {
+  id                  String    @id
+  ticketId            String // module tickets
+  budgetLineId        String
+  amountBase          Decimal
+  status              String    @default("OPEN") // COMMITMENT_STATUS
+  createdAt           DateTime  @default(now())
+  closedAt            DateTime? // released or cancelled
+  closedById          String? // null when the system closed it
+  releasedByExpenseId String?
+
+  budgetLine BudgetLine @relation(fields: [budgetLineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ticketId])
+  @@index([budgetLineId, status])
+}
+
 // ---- catalog-approvals.prisma ----
 // Modules: catalog (categories, services, catalogue items) and approvals.
 // Names in other languages live in Translation / CatalogItemTranslation.
@@ -411,6 +431,10 @@ model CatalogItem {
   formSchema      String? @db.Text // @long — form builder JSON
   approvalChainId String?
   defaultTeamId   String?
+  // Budget check (docs/12 §3.2): category + requester's department find the budget line.
+  costCategoryId       String? // module budget
+  defaultEstimatedCost Decimal?
+  budgetCheck          String    @default("OFF") // BUDGET_CHECK_MODES
   sortOrder       Int       @default(0)
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
@@ -459,6 +483,9 @@ model ApprovalStep {
   approverType String // USER, ROLE, TEAM, REQUESTER_MANAGER, SYSTEM_OWNER
   approverRef  String? // user/role/team id, depending on approverType
   rule         String @default("ANY") // ANY | ALL
+  // Step runs only when true: OVER_BUDGET, or COST_OVER (estimated cost > conditionAmount).
+  condition       String? // APPROVAL_STEP_CONDITIONS
+  conditionAmount Decimal?
 
   chain ApprovalChain @relation(fields: [chainId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -476,6 +503,8 @@ model Approval {
   comment    String? @db.Text // @long
   decidedAt  DateTime?
   decidedVia String? // PORTAL, EMAIL_LINK, TEAMS
+  // JSON text: budget line, budget, actual, committed, available at decision time (evidence).
+  budgetSnapshot String? @db.Text // @long
   createdAt  DateTime  @default(now())
 
   @@index([ticketId])
@@ -1268,6 +1297,10 @@ model Ticket {
   parentId               String?
   mergedIntoId           String?
   emailThreadKey         String? // Message-ID root for email threading
+  // Budget check of a catalogue request (module budget, docs/12 §3.2); null without a check.
+  estimatedCost          Decimal?
+  budgetLineId           String?
+  overBudget             Boolean?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
   deletedAt              DateTime?

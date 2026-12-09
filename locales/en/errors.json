@@ -70,5 +70,6 @@
   "budget_source_missing": "There is no approved plan to copy from.",
   "budget_transfer_exceeds": "The transfer is larger than the budget left on the source line in that period.",
   "expense_status": "This expense cannot do that in its current status.",
-  "expense_duplicate": "An expense with this vendor and invoice number is already recorded."
+  "expense_duplicate": "An expense with this vendor and invoice number is already recorded.",
+  "commitment_status": "This commitment is already released or cancelled."
 }

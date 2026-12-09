@@ -16,6 +16,7 @@ import {
   PageHeader,
   SavedNote,
   SelectField,
+  UserPicker,
   td,
   th,
 } from '@/components/admin';
@@ -26,6 +27,7 @@ import { apiSend } from '@/lib/api';
 import { costCategoriesQuery, vendorsQuery } from '@/lib/budget';
 import { t } from '@/lib/i18n';
 import { settingsQuery } from '@/lib/servicedesk';
+import { userQuery } from '@/lib/workspace';
 import { ListState, NewButton, RowActions, useCrud } from './org';
 
 // Admin → Budget: cost categories, vendors and budget settings (docs/12-it-budget.md §1–2).
@@ -424,6 +426,16 @@ export function BudgetSettingsPage(): React.JSX.Element {
   };
   const [edits, setEdits] = useState<Partial<typeof stored>>({});
   const shown = { ...stored, ...edits };
+  const storedFallback = (value('budget.fallbackApproverId') as string | undefined) ?? '';
+  const fallbackUser = useQuery({ ...userQuery(storedFallback), enabled: storedFallback !== '' });
+  // undefined = unchanged, null = cleared.
+  const [fallback, setFallback] = useState<{ id: string; displayName: string } | null>();
+  const shownFallback =
+    fallback !== undefined
+      ? fallback
+      : fallbackUser.data
+        ? { id: storedFallback, displayName: fallbackUser.data.displayName }
+        : null;
   const save = useMutation({
     mutationFn: async () => {
       const put = (key: string, v: unknown) =>
@@ -434,9 +446,11 @@ export function BudgetSettingsPage(): React.JSX.Element {
       if (edits.currency !== undefined) await put('budget.baseCurrency', edits.currency);
       if (edits.vat !== undefined) await put('budget.vatRates', parseRates(edits.vat));
       if (edits.wht !== undefined) await put('budget.whtRates', parseRates(edits.wht));
+      if (fallback !== undefined) await put('budget.fallbackApproverId', fallback?.id ?? '');
     },
     onSuccess: async () => {
       setEdits({});
+      setFallback(undefined);
       await queryClient.invalidateQueries({ queryKey: ['settings'] });
     },
   });
@@ -488,6 +502,12 @@ export function BudgetSettingsPage(): React.JSX.Element {
           onChange={(e) => {
             setEdits((s) => ({ ...s, wht: e.target.value }));
           }}
+        />
+        <UserPicker
+          label={t('admin:budget.settings.fallbackApprover')}
+          hint={t('admin:budget.settings.fallbackApproverHint')}
+          value={shownFallback}
+          onChange={setFallback}
         />
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={save.isPending}>

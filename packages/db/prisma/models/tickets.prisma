@@ -33,6 +33,10 @@ model Ticket {
   parentId               String?
   mergedIntoId           String?
   emailThreadKey         String? // Message-ID root for email threading
+  // Budget check of a catalogue request (module budget, docs/12 §3.2); null without a check.
+  estimatedCost          Decimal?
+  budgetLineId           String?
+  overBudget             Boolean?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
   deletedAt              DateTime?

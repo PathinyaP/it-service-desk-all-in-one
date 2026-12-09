@@ -14,7 +14,8 @@ import type { RouteAccess } from '../rbac/guard.ts';
 import type { BudgetService } from './service.ts';
 
 const BUDGET_READERS = ['budget.read', 'budget.manage', 'expense.read', 'expense.manage'] as const;
-const CATEGORY_READ: RouteAccess = { anyOf: [...BUDGET_READERS] };
+/** Catalogue admins pick the cost category of an item (budget check). */
+const CATEGORY_READ: RouteAccess = { anyOf: [...BUDGET_READERS, 'settings.servicedesk.write'] };
 const CATEGORY_WRITE: RouteAccess = 'budget.manage';
 /** Asset editors pick the vendor of an asset. */
 const VENDOR_READ: RouteAccess = { anyOf: [...BUDGET_READERS, 'asset.write'] };

@@ -6,6 +6,7 @@ import {
   MONEY_PATTERN,
   toBaseCents,
   toCents,
+  type CommitmentStatus,
   type Expense,
   type ExpenseCreate,
   type ExpenseImportColumn,
@@ -33,6 +34,7 @@ import { Label } from '@/components/ui/label';
 import { departmentsQuery } from '@/lib/admin';
 import { apiSend } from '@/lib/api';
 import {
+  commitmentsQuery,
   costCategoriesQuery,
   expenseLinesQuery,
   expenseQuery,
@@ -712,6 +714,7 @@ export function CostsPanel(preset: Preset): React.JSX.Element | null {
       {list.data && list.data.length > 0 ? (
         <ExpenseTable rows={list.data} onEdit={null} compact />
       ) : null}
+      {preset.ticketId ? <Commitments ticketId={preset.ticketId} manage={can.manage} /> : null}
       {adding ? (
         <ExpenseDialog
           row={null}
@@ -722,6 +725,109 @@ export function CostsPanel(preset: Preset): React.JSX.Element | null {
         />
       ) : null}
     </section>
+  );
+}
+
+const COMMITMENT: Record<CommitmentStatus, () => string> = {
+  OPEN: () => t('common:expense.commitment.status.OPEN'),
+  RELEASED: () => t('common:expense.commitment.status.RELEASED'),
+  CANCELLED: () => t('common:expense.commitment.status.CANCELLED'),
+};
+
+/** Money held on a budget line for an approved request (docs/12 §3.2). */
+function Commitments({ ticketId, manage }: { ticketId: string; manage: boolean }) {
+  const queryClient = useQueryClient();
+  const list = useQuery(commitmentsQuery(ticketId));
+  const [estimate, setEstimate] = useState<string | null>(null);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['expenses'] });
+  const act = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'release' | 'cancel' }) =>
+      apiSend('POST', `/api/v1/commitments/${id}/${action}`),
+    onSuccess: refresh,
+  });
+  const saveEstimate = useMutation({
+    mutationFn: (estimatedCost: string) =>
+      apiSend('PUT', `/api/v1/tickets/${ticketId}/estimated-cost`, { estimatedCost }),
+    onSuccess: async () => {
+      setEstimate(null);
+      await refresh();
+    },
+  });
+  const rows = list.data ?? [];
+  if (rows.length === 0 && !list.error) return null;
+  const open = rows.find((c) => c.status === 'OPEN');
+  return (
+    <div className="grid gap-1">
+      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        {t('common:expense.commitment.title')}
+      </h3>
+      <ul className="grid gap-1">
+        {rows.map((c) => (
+          <li key={c.id} className="grid gap-0.5">
+            <span className="flex items-center justify-between gap-2">
+              <span className="truncate">{c.lineName}</span>
+              <Badge tone={c.status === 'OPEN' ? 'warn' : 'neutral'}>
+                {COMMITMENT[c.status]()}
+              </Badge>
+            </span>
+            <span className="text-muted-foreground">
+              {t('common:expense.commitment.amounts', {
+                amount: money(c.amountBase),
+                outstanding: money(c.outstanding),
+              })}
+            </span>
+            {manage && c.status === 'OPEN' ? (
+              <span className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={act.isPending}
+                  onClick={() => {
+                    act.mutate({ id: c.id, action: 'release' });
+                  }}
+                >
+                  {t('common:expense.commitment.release')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={act.isPending}
+                  onClick={() => {
+                    act.mutate({ id: c.id, action: 'cancel' });
+                  }}
+                >
+                  {t('common:expense.commitment.cancel')}
+                </Button>
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {manage && open ? (
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (estimate !== null) saveEstimate.mutate(estimate);
+          }}
+        >
+          <Field
+            label={t('common:expense.commitment.estimate')}
+            inputMode="decimal"
+            pattern={MONEY_PATTERN.source}
+            required
+            value={estimate ?? open.amountBase}
+            onChange={(e) => {
+              setEstimate(e.target.value);
+            }}
+          />
+          <Button size="sm" type="submit" disabled={estimate === null || saveEstimate.isPending}>
+            {t('common:action.save')}
+          </Button>
+        </form>
+      ) : null}
+      <FormError error={list.error ?? act.error ?? saveEstimate.error} />
+    </div>
   );
 }
 

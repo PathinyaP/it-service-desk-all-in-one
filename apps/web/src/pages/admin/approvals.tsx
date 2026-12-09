@@ -1,9 +1,11 @@
 import {
   APPROVAL_RULES,
+  APPROVAL_STEP_CONDITIONS,
   APPROVER_TYPES,
   type ApprovalChain,
   type ApprovalRule,
   type ApprovalStep,
+  type ApprovalStepCondition,
   type ApproverType,
 } from '@itdesk/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -45,10 +47,24 @@ const RULE: Record<ApprovalRule, () => string> = {
   ALL: () => t('admin:approvals.rule.ALL'),
 };
 
+const CONDITION: Record<ApprovalStepCondition, () => string> = {
+  OVER_BUDGET: () => t('admin:approvals.condition.OVER_BUDGET'),
+  COST_OVER: () => t('admin:approvals.condition.COST_OVER'),
+};
+
 function stepLabel(step: ApprovalStep): string {
-  if (step.approverType === 'REQUESTER_MANAGER') return APPROVER_TYPE.REQUESTER_MANAGER();
-  const name = step.approverName ?? '?';
-  return step.approverType === 'TEAM' ? `${name} (${RULE[step.rule]()})` : name;
+  const name =
+    step.approverType === 'REQUESTER_MANAGER'
+      ? APPROVER_TYPE.REQUESTER_MANAGER()
+      : step.approverType === 'TEAM'
+        ? `${step.approverName ?? '?'} (${RULE[step.rule]()})`
+        : (step.approverName ?? '?');
+  if (step.condition === null) return name;
+  const when =
+    step.condition === 'COST_OVER'
+      ? t('admin:approvals.whenCostOver', { amount: step.conditionAmount ?? '' })
+      : CONDITION.OVER_BUDGET();
+  return `${name} [${when}]`;
 }
 
 export function ApprovalChainsPage(): React.JSX.Element {
@@ -136,6 +152,8 @@ const newStep = (): ApprovalStep => ({
   approverRef: null,
   approverName: null,
   rule: 'ANY',
+  condition: null,
+  conditionAmount: null,
 });
 
 function ChainDialog({
@@ -173,10 +191,12 @@ function ChainDialog({
           name,
           description,
           isActive,
-          steps: steps.map(({ approverType, approverRef, rule }) => ({
+          steps: steps.map(({ approverType, approverRef, rule, condition, conditionAmount }) => ({
             approverType,
             approverRef,
             rule,
+            condition,
+            conditionAmount,
           })),
         });
       }}
@@ -275,6 +295,30 @@ function ChainDialog({
                   options={APPROVAL_RULES.map((rule) => [rule, RULE[rule]()] as const)}
                 />
               </>
+            )}
+            <SelectField
+              label={t('admin:approvals.conditionLabel')}
+              value={step.condition ?? ''}
+              onChange={(e) => {
+                const condition =
+                  e.target.value === '' ? null : (e.target.value as ApprovalStepCondition);
+                change(index, { condition, conditionAmount: null });
+              }}
+              options={[
+                ['', t('admin:approvals.condition.ALWAYS')],
+                ...APPROVAL_STEP_CONDITIONS.map((c) => [c, CONDITION[c]()] as const),
+              ]}
+            />
+            {step.condition === 'COST_OVER' && (
+              <Field
+                label={t('admin:approvals.conditionAmount')}
+                inputMode="decimal"
+                required
+                value={step.conditionAmount ?? ''}
+                onChange={(e) => {
+                  change(index, { conditionAmount: e.target.value });
+                }}
+              />
             )}
           </div>
         ))}

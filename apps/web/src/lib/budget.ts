@@ -1,5 +1,6 @@
 import {
   budgetPlanDetailSchema,
+  commitmentSchema,
   budgetPlanSummarySchema,
   costCategorySchema,
   expenseDetailSchema,
@@ -69,4 +70,12 @@ export const expenseLinesQuery = (categoryId: string, departmentId: string, fisc
         z.array(expenseLineOptionSchema),
         signal,
       ),
+  });
+
+/** Under `expenses` so recording an expense refreshes what is still held. */
+export const commitmentsQuery = (ticketId: string) =>
+  queryOptions({
+    queryKey: ['expenses', 'commitments', ticketId],
+    queryFn: ({ signal }) =>
+      apiGet(`/api/v1/commitments?ticketId=${ticketId}`, z.array(commitmentSchema), signal),
   });

@@ -47,6 +47,9 @@ const itemSelect = {
   formSchema: true,
   defaultTeamId: true,
   approvalChainId: true,
+  costCategoryId: true,
+  defaultEstimatedCost: true,
+  budgetCheck: true,
   sortOrder: true,
   isActive: true,
 } as const;
@@ -293,6 +296,10 @@ export class CatalogRepository extends BaseRepository {
 
   // --- lookups ---
 
+  async costCategoryExists(id: string): Promise<boolean> {
+    return (await this.db.costCategory.count({ where: { id, ...notDeleted } })) > 0;
+  }
+
   async activeChainExists(id: string): Promise<boolean> {
     return (
       (await this.db.approvalChain.count({ where: { id, isActive: true, ...notDeleted } })) > 0
@@ -374,6 +381,9 @@ function toItem(row: {
   formSchema: string | null;
   defaultTeamId: string | null;
   approvalChainId: string | null;
+  costCategoryId: string | null;
+  defaultEstimatedCost: { toFixed: (digits: number) => string } | null;
+  budgetCheck: string;
   sortOrder: number;
   isActive: boolean;
 }): CatalogItem {
@@ -381,8 +391,14 @@ function toItem(row: {
   const form: FormSchema = formSchema
     ? parseJsonText(formSchema, formSchemaSchema)
     : { fields: [] };
-  // Written only through catalogItemInputSchema, so the type is always a V1 one.
-  return { ...rest, ticketType: row.ticketType as V1TicketType, form };
+  // Written only through catalogItemInputSchema, so the type and mode are always valid ones.
+  return {
+    ...rest,
+    ticketType: row.ticketType as V1TicketType,
+    defaultEstimatedCost: row.defaultEstimatedCost?.toFixed(2) ?? null,
+    budgetCheck: row.budgetCheck as CatalogItem['budgetCheck'],
+    form,
+  };
 }
 
 function labelsOf(text: string | null): FormLabels | null {

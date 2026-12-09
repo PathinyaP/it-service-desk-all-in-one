@@ -128,7 +128,14 @@ describe('chains', () => {
       (await get(admin, '/api/v1/approval-chains')).json(),
     );
     expect(chains.find((c) => c.id === id)?.steps).toEqual([
-      { approverType: 'TEAM', approverRef: teamId, approverName: `Approvers ${run}`, rule: 'ALL' },
+      {
+        approverType: 'TEAM',
+        approverRef: teamId,
+        approverName: `Approvers ${run}`,
+        rule: 'ALL',
+        condition: null,
+        conditionAmount: null,
+      },
     ]);
     expect((await get(requester, '/api/v1/approval-chains')).statusCode).toBe(403);
   });

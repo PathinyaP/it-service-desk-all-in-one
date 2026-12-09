@@ -1,10 +1,18 @@
 import { BaseRepository, notDeleted } from '@itdesk/db';
-import type { ApprovalChannel, ApprovalRule, ApprovalStatus, ApproverType } from '@itdesk/shared';
+import type {
+  ApprovalChannel,
+  ApprovalRule,
+  ApprovalStatus,
+  ApprovalStepCondition,
+  ApproverType,
+} from '@itdesk/shared';
 
 export interface StepData {
   approverType: ApproverType;
   approverRef: string | null;
   rule: ApprovalRule;
+  condition: ApprovalStepCondition | null;
+  conditionAmount: string | null;
 }
 
 export interface StepRow extends StepData {
@@ -36,6 +44,8 @@ export interface ApprovalRow {
   comment: string | null;
   decidedAt: Date | null;
   decidedVia: ApprovalChannel | null;
+  /** JSON text of the budget at decision time. */
+  budgetSnapshot: string | null;
   createdAt: Date;
 }
 
@@ -57,7 +67,15 @@ const chainSelect = {
   isActive: true,
   steps: {
     orderBy: { sortOrder: 'asc' },
-    select: { id: true, sortOrder: true, approverType: true, approverRef: true, rule: true },
+    select: {
+      id: true,
+      sortOrder: true,
+      approverType: true,
+      approverRef: true,
+      rule: true,
+      condition: true,
+      conditionAmount: true,
+    },
   },
   _count: { select: { catalogItems: { where: notDeleted } } },
 } as const;
@@ -115,7 +133,7 @@ export class ApprovalRepository extends BaseRepository {
   async create(
     rows: readonly Omit<
       ApprovalRow,
-      'id' | 'status' | 'comment' | 'decidedAt' | 'decidedVia' | 'createdAt'
+      'id' | 'status' | 'comment' | 'decidedAt' | 'decidedVia' | 'budgetSnapshot' | 'createdAt'
     >[],
   ): Promise<string[]> {
     const data = rows.map((r) => ({ id: this.newId(), ...r }));
@@ -152,10 +170,11 @@ export class ApprovalRepository extends BaseRepository {
     comment: string | null,
     via: ApprovalChannel,
     at: Date,
+    budgetSnapshot: string | null = null,
   ): Promise<boolean> {
     const { count } = await this.db.approval.updateMany({
       where: { id, status: 'PENDING' },
-      data: { status, comment, decidedVia: via, decidedAt: at },
+      data: { status, comment, decidedVia: via, decidedAt: at, budgetSnapshot },
     });
     return count === 1;
   }
@@ -281,6 +300,8 @@ function toChain(row: {
     approverType: string;
     approverRef: string | null;
     rule: string;
+    condition: string | null;
+    conditionAmount: { toFixed: (digits: number) => string } | null;
   }[];
   _count: { catalogItems: number };
 }): ChainRow {
@@ -292,6 +313,8 @@ function toChain(row: {
       ...s,
       approverType: s.approverType as ApproverType,
       rule: s.rule as ApprovalRule,
+      condition: s.condition as ApprovalStepCondition | null,
+      conditionAmount: s.conditionAmount?.toFixed(2) ?? null,
     })),
   };
 }
@@ -307,6 +330,7 @@ function toApproval(row: {
   comment: string | null;
   decidedAt: Date | null;
   decidedVia: string | null;
+  budgetSnapshot: string | null;
   createdAt: Date;
 }): ApprovalRow {
   return {

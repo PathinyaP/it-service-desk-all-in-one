@@ -518,3 +518,9 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - `/api/v1/expenses` (+ `record`, `void`, `import`), `/api/v1/expense-budget-lines`, `/api/v1/expense-settings`; reads `expense.read|manage`, changes `expense.manage`. Agent → Expenses and a Costs panel ("Add cost") on agent ticket and asset pages.
 - DRAFT / RECORDED / VOID (never deleted), budget line of the active plan with what is left, manual FX to base currency, VAT/WHT amounts, invoice attachments, duplicate check on vendor + invoice no. (case-insensitive), CSV/XLSX import with dry run that skips duplicates.
 - New error codes `expense_status`, `expense_duplicate`. Migration `expenses` (`Expense`, `ExpenseImport`).
+
+### M9c.4 — Budget check and commitments (2026-12-09)
+- Catalogue items get `budgetCheck` OFF/WARN/ENFORCE, cost category and default estimate; the request's budget line, estimate and over-budget flag are kept on the ticket.
+- Approval steps get conditions (`OVER_BUDGET`, `COST_OVER`); ENFORCE adds a budget step for the line owner (setting `budget.fallbackApproverId`); each decision stores a budget snapshot shown to approvers.
+- Commitments: opened on final approval, released by RECORDED expenses on the ticket, cancelled with the ticket; `/api/v1/commitments`, `PUT /api/v1/tickets/:id/estimated-cost`; available budget now subtracts commitments.
+- New error code `commitment_status`. Migration `budget_check_commitments`.

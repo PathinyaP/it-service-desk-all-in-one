@@ -71,3 +71,7 @@ export const COST_SPEND_TYPES = ['CAPEX', 'OPEX'] as const;
 export const BUDGET_PLAN_STATUS = ['DRAFT', 'SUBMITTED', 'APPROVED', 'LOCKED'] as const;
 export const BUDGET_TRANSFER_STATUS = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 export const EXPENSE_STATUS = ['DRAFT', 'RECORDED', 'VOID'] as const;
+export const COMMITMENT_STATUS = ['OPEN', 'RELEASED', 'CANCELLED'] as const;
+/** Catalogue item budget check: none, show the budget to approvers, or add a budget step. */
+export const BUDGET_CHECK_MODES = ['OFF', 'WARN', 'ENFORCE'] as const;
+export const APPROVAL_STEP_CONDITIONS = ['OVER_BUDGET', 'COST_OVER'] as const;

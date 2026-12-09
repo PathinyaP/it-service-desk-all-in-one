@@ -1,6 +1,11 @@
-import type { ApprovalDecision, ApprovalDetail, ApprovalStatus } from '@itdesk/shared';
+import type {
+  ApprovalDecision,
+  ApprovalDetail,
+  ApprovalStatus,
+  RequestBudget,
+} from '@itdesk/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Badge, formatDateTime } from '@/components/admin';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
@@ -21,6 +26,47 @@ const TONE: Record<ApprovalStatus, 'neutral' | 'good' | 'warn' | 'bad'> = {
   REJECTED: 'bad',
   CANCELLED: 'neutral',
 };
+
+/** Same as BUDGET_STEP_ORDER on the server: the extra step of an over-budget request. */
+const BUDGET_STEP = 1000;
+const stepName = (order: number) =>
+  order === BUDGET_STEP ? t('common:approval.budgetStep') : t('common:approval.step', { n: order });
+
+/** Budget line facts of a request with a budget check (docs/12 §3.2). */
+function RequestBudgetFacts({ budget, title }: { budget: RequestBudget; title: string }) {
+  const rows: [string, string | null][] = [
+    [t('common:approval.budget.estimatedCost'), budget.estimatedCost],
+    [t('common:approval.budget.budget'), budget.budget],
+    [t('common:approval.budget.actual'), budget.actual],
+    [t('common:approval.budget.committed'), budget.committed],
+    [t('common:approval.budget.available'), budget.available],
+  ];
+  return (
+    <section className="grid max-w-2xl gap-2 rounded-md border p-3 text-sm">
+      <h2 className="flex items-center gap-2 font-medium">
+        {title}
+        {budget.overBudget ? (
+          <Badge tone="bad">{t('common:approval.budget.over')}</Badge>
+        ) : (
+          <Badge tone="good">{t('common:approval.budget.within')}</Badge>
+        )}
+      </h2>
+      <p className="text-muted-foreground">
+        {budget.lineName ?? t('common:approval.budget.noLine')}
+      </p>
+      {budget.lineId && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          {rows.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-mono tabular-nums">{value ?? '-'}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
 
 export function ApprovalStatusBadge({ status }: { status: ApprovalStatus }) {
   return <Badge tone={TONE[status]}>{STATUS[status]()}</Badge>;
@@ -47,7 +93,7 @@ export function ApprovalCard({
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="font-mono">{approval.ticket.number}</span>
           <ApprovalStatusBadge status={approval.status} />
-          <span>{t('common:approval.step', { n: approval.stepOrder })}</span>
+          <span>{stepName(approval.stepOrder)}</span>
         </p>
         <h1 className="text-2xl font-semibold">{approval.ticket.title}</h1>
         <p className="text-sm text-muted-foreground">
@@ -65,6 +111,14 @@ export function ApprovalCard({
           dangerouslySetInnerHTML={{ __html: approval.descriptionHtml }}
         />
       )}
+      {approval.budgetSnapshot ? (
+        <RequestBudgetFacts
+          budget={approval.budgetSnapshot}
+          title={t('common:approval.budget.atDecision')}
+        />
+      ) : approval.budget ? (
+        <RequestBudgetFacts budget={approval.budget} title={t('common:approval.budget.title')} />
+      ) : null}
       {pending ? (
         <form
           className="grid max-w-2xl gap-3"
@@ -139,7 +193,7 @@ export function TicketApprovals({ ticketId }: { ticketId: string }) {
           <li key={row.id} className="grid gap-0.5">
             <span className="flex items-center justify-between gap-2">
               <span className="truncate">
-                {t('common:approval.step', { n: row.stepOrder })}: {row.approver.displayName}
+                {stepName(row.stepOrder)}: {row.approver.displayName}
               </span>
               <ApprovalStatusBadge status={row.status} />
             </span>

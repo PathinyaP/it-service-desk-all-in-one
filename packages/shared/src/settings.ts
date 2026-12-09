@@ -110,6 +110,11 @@ export const SETTINGS = {
   'budget.vatRates': defineSetting(z.array(rate).min(1).max(10), [7, 0]),
   /** Withholding tax rates (%) offered on expenses. */
   'budget.whtRates': defineSetting(z.array(rate).min(1).max(10), [0, 1, 2, 3, 5]),
+  /**
+   * Budget admin who gets the extra budget step of an over-budget request when its line has no
+   * active owner (docs/12 §3.2). Empty: the approvals fallback approver.
+   */
+  'budget.fallbackApproverId': defineSetting(z.string().max(64), ''),
 
   'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
