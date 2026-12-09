@@ -6,7 +6,9 @@ Notifications (docs/04-workflows.md §6, FR-NTF-1/2/5, FR-ADM-7).
   `approval.requested`, `sla.warning|breached`) becomes a notification event (`NOTIFY_EVENTS` in
   `packages/shared`) → its active `NotificationRule`s → recipients → the user's profile switch
   (`UserPreference` `notify.<email|inApp>.<event>`) → template in the user's language → in-app row
-  or email → one `DeliveryLog` row per recipient and channel.
+  or email → one `DeliveryLog` row per recipient and channel. A `TEAMS` rule names a webhook
+  (`TEAMS_CHANNEL`, module teams) instead of a person: one card per webhook in the organisation's
+  language, without internal note text or signed approval links.
 - **Recipients**: requester, assignee, team (all, or only while unassigned), team leads, watchers,
   @mentioned, approver, one named user. Never the actor. A user named by two rules gets one message
   per channel. Internal notes only reach people with `ticket.internal.read`.
@@ -26,5 +28,5 @@ Notifications (docs/04-workflows.md §6, FR-NTF-1/2/5, FR-ADM-7).
 - **API**: `/api/v1/notifications` (own inbox), `/api/v1/notification-rules`,
   `/api/v1/notification-templates` (+ `/preview`), `/api/v1/notification-deliveries`. Read with
   `settings.read`, change with `settings.templates.write`; changes are audited (`notify.*`).
-- Not built: quiet hours and daily digest (S), Teams channel, CSAT link in `ticket.resolved`,
+- Not built: quiet hours and daily digest (S), CSAT link in `ticket.resolved`,
   delivery log retention (M12 retention job).

@@ -274,7 +274,8 @@ type AdminPath =
   | '/admin/notification-rules'
   | '/admin/notification-templates'
   | '/admin/notification-log'
-  | '/admin/mail-channels';
+  | '/admin/mail-channels'
+  | '/admin/teams-webhooks';
 
 const SD = 'settings.servicedesk.write';
 
@@ -329,6 +330,11 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
       {
         to: '/admin/mail-channels',
         label: () => t('admin:nav.mailChannels'),
+        permission: 'settings.channels.write',
+      },
+      {
+        to: '/admin/teams-webhooks',
+        label: () => t('admin:nav.teamsWebhooks'),
         permission: 'settings.channels.write',
       },
       {

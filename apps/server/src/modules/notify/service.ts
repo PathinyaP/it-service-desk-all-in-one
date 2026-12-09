@@ -3,7 +3,6 @@ import {
   notificationPreferenceKey,
   type InAppList,
   type NotificationEvent,
-  type NotifyChannel,
   type NotifyEvent,
   type NotifyRecipient,
   type SlaMetric,
@@ -12,6 +11,7 @@ import type { EventBus } from '../../core/events/bus.ts';
 import { NotFoundError } from '../../core/errors.ts';
 import { richTextToPlain } from '../../core/html.ts';
 import type { I18nService } from '../../core/i18n/service.ts';
+import type { TeamsCard } from '../teams/card.ts';
 import '../approvals/events.ts';
 import '../sla/clocks.ts';
 import '../tickets/events.ts';
@@ -41,6 +41,11 @@ export interface NotifyMailer {
   }): Promise<boolean>;
 }
 
+/** Queues a Teams card (module teams); `false` when the webhook is gone or turned off. */
+export interface NotifyTeams {
+  queue(webhookId: string, card: TeamsCard, event: string): Promise<boolean>;
+}
+
 /** Pushed to open bells (server-sent events); the browser refetches the list. */
 export interface LiveMessage {
   id: string;
@@ -53,6 +58,8 @@ const AGENT_PERMISSIONS = [
   'ticket.update.all',
 ];
 const PREF_CHANNEL = { EMAIL: 'email', IN_APP: 'inApp' } as const;
+/** Channels that reach a person (Teams reaches a channel). */
+type PersonChannel = keyof typeof PREF_CHANNEL;
 const SLA_METRIC_KEY = {
   FIRST_RESPONSE: 'common:sla.metric.firstResponse',
   NEXT_RESPONSE: 'common:sla.metric.nextResponse',
@@ -77,6 +84,8 @@ export class NotifyService {
   private readonly orgLocale: () => Promise<string>;
   private readonly baseUrl: string;
   private readonly mailer: NotifyMailer | null;
+  private readonly teams: NotifyTeams | null;
+  private readonly orgTimeZone: () => Promise<string>;
   private readonly now: () => Date;
   private readonly listeners = new Set<{ userId: string; send: (m: LiveMessage) => void }>();
 
@@ -90,6 +99,8 @@ export class NotifyService {
     orgLocale: () => Promise<string>;
     appBaseUrl: string;
     mailer?: NotifyMailer;
+    teams?: NotifyTeams;
+    orgTimeZone?: () => Promise<string>;
     now?: () => Date;
   }) {
     this.repo = options.repo;
@@ -101,6 +112,8 @@ export class NotifyService {
     this.orgLocale = options.orgLocale;
     this.baseUrl = options.appBaseUrl.replace(/\/+$/, '');
     this.mailer = options.mailer ?? null;
+    this.teams = options.teams ?? null;
+    this.orgTimeZone = options.orgTimeZone ?? (() => Promise.resolve('UTC'));
     this.now = options.now ?? (() => new Date());
   }
 
@@ -160,13 +173,20 @@ export class NotifyService {
     const ticket = await this.repo.ticket(context.ticketId);
     if (!ticket) return;
 
+    // A Teams channel is not a person: one card per webhook, however many rules name it.
+    const webhookIds = new Set(
+      rules.flatMap((r) => (r.channel === 'TEAMS' && r.recipientRef ? [r.recipientRef] : [])),
+    );
+    if (webhookIds.size > 0) await this.postTeams(event, [...webhookIds], ticket, context);
+
     // user → channels, each pair once however many rules name it
-    const wanted = new Map<string, Set<NotifyChannel>>();
+    const wanted = new Map<string, Set<PersonChannel>>();
     for (const rule of rules) {
+      if (rule.channel === 'TEAMS') continue;
       for (const userId of await this.recipients(rule, ticket, context)) {
         if (userId === context.actorId) continue;
-        const channels = wanted.get(userId) ?? new Set<NotifyChannel>();
-        channels.add(rule.channel as NotifyChannel);
+        const channels = wanted.get(userId) ?? new Set<PersonChannel>();
+        channels.add(rule.channel as PersonChannel);
         wanted.set(userId, channels);
       }
     }
@@ -200,7 +220,7 @@ export class NotifyService {
 
   private async deliver(
     event: NotifyEvent,
-    channel: NotifyChannel,
+    channel: PersonChannel,
     user: Recipient,
     ticket: TicketFacts,
     context: DispatchContext,
@@ -268,6 +288,73 @@ export class NotifyService {
     if (!queued) await skip('No email channel configured');
   }
 
+  /**
+   * Teams card in the organisation's language: the TEAMS template, then the ticket's facts. The
+   * channel is a room of unknown people: no internal note text, no signed approval link.
+   */
+  private async postTeams(
+    event: NotifyEvent,
+    webhookIds: readonly string[],
+    ticket: TicketFacts,
+    context: DispatchContext,
+  ): Promise<void> {
+    const [locale, timeZone, shared, sla] = await Promise.all([
+      this.orgLocale().then((l) => this.i18n.resolve([], l)),
+      this.orgTimeZone(),
+      this.sharedVars(
+        ticket,
+        context.comment?.internal ? { ...context, comment: undefined } : context,
+      ),
+      context.sla ? Promise.resolve(context.sla) : this.repo.nextSlaDue(ticket.id),
+    ]);
+    const url = `${this.baseUrl}/agent/tickets?view=all&id=${ticket.id}`;
+    const slaText = sla
+      ? `${this.i18n.t(locale, SLA_METRIC_KEY[sla.metric])}: ${formatTime(sla.dueAt, locale, timeZone)}`
+      : '';
+    const vars: Vars = {
+      ...shared,
+      'recipient.name': '',
+      'ticket.url': url,
+      ...(context.sla
+        ? {
+            'sla.metric': this.i18n.t(locale, SLA_METRIC_KEY[context.sla.metric]),
+            'sla.dueAt': formatTime(context.sla.dueAt, locale, timeZone),
+          }
+        : {}),
+    };
+    const { title, body } = this.templates.renderInApp(
+      await this.templates.find(event, 'TEAMS', locale),
+      vars,
+    );
+    const label = (key: string) => this.i18n.t(locale, `email:teams.fact.${key}`);
+    const card = {
+      title,
+      text: body,
+      facts: [
+        [label('ticket'), `${ticket.number} ${ticket.title}`],
+        [label('priority'), this.i18n.t(locale, `common:ticket.priority.${ticket.priority}`)],
+        [label('status'), ticket.statusLabel],
+        [label('team'), vars['team.name'] ?? ''],
+        [label('assignee'), vars['assignee.name'] ?? ''],
+        [label('sla'), slaText],
+      ] as const,
+      url,
+      openLabel: this.i18n.t(locale, 'email:teams.open'),
+    };
+    for (const webhookId of webhookIds) {
+      const queued = await this.teams?.queue(webhookId, card, event);
+      if (!queued) {
+        await this.repo.logDelivery({
+          channel: 'TEAMS',
+          recipient: `teams:${webhookId}`,
+          event,
+          status: 'SKIPPED',
+          error: 'Teams webhook deleted or turned off',
+        });
+      }
+    }
+  }
+
   private async recipients(
     rule: RuleRow,
     ticket: TicketFacts,
@@ -295,6 +382,8 @@ export class NotifyService {
         return one(context.approval?.approverId);
       case 'USER':
         return one(rule.recipientRef);
+      case 'TEAMS_CHANNEL':
+        return [];
     }
   }
 

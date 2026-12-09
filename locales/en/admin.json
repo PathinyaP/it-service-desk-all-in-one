@@ -18,7 +18,8 @@
     "notificationRules": "Notification rules",
     "notificationTemplates": "Notification templates",
     "notificationLog": "Delivery log",
-    "mailChannels": "Email channels"
+    "mailChannels": "Email channels",
+    "teamsWebhooks": "Teams webhooks"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -673,11 +674,13 @@
       "WATCHERS": "Watchers",
       "MENTIONED": "People @mentioned",
       "APPROVER": "Approver",
-      "USER": "One user"
+      "USER": "One user",
+      "TEAMS_CHANNEL": "Teams channel"
     },
     "channel": {
       "IN_APP": "In the app",
-      "EMAIL": "Email"
+      "EMAIL": "Email",
+      "TEAMS": "Teams"
     },
     "status": {
       "QUEUED": "Queued",
@@ -698,7 +701,9 @@
       "name": "Name",
       "active": "Active",
       "inactive": "Off",
-      "deleteConfirm": "Delete the rule \"{{name}}\"?"
+      "deleteConfirm": "Delete the rule \"{{name}}\"?",
+      "webhook": "Teams webhook",
+      "webhookHint": "Add webhooks under Admin → Teams webhooks. The card goes to that channel in the organisation's language."
     },
     "templates": {
       "title": "Notification templates",
@@ -790,5 +795,23 @@
       "HOLD": "Hold for an agent to review",
       "REJECT": "Reject with a polite reply"
     }
+  },
+  "teamsWebhooks": {
+    "title": "Teams webhooks",
+    "intro": "Post notification cards to a Microsoft Teams channel. In Teams, open the channel, choose Workflows and the template \"Send webhook alerts to a channel\", then paste the webhook URL here. Choose which events post a card under Notification rules (channel: Teams). Anyone in that channel sees the ticket number, title and status.",
+    "new": "Add webhook",
+    "edit": "Change webhook",
+    "empty": "No Teams webhooks yet.",
+    "name": "Name",
+    "host": "Posts to",
+    "url": "Webhook URL",
+    "urlHint": "The https link Teams Workflows gives you. It works like a password: it is stored encrypted and never shown again.",
+    "urlKept": "Leave empty to keep the stored URL.",
+    "enabled": "Turned on",
+    "disabled": "Off",
+    "test": "Post a test card",
+    "testOk": "{{name}}: Teams accepted the test card.",
+    "testFailed": "{{name}}: the test failed: {{error}}",
+    "deleteConfirm": "Delete the Teams webhook \"{{name}}\"? Rules that post to it stop posting."
   }
 }

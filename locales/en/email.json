@@ -22,6 +22,10 @@
         "IN_APP": {
           "subject": "New ticket {{ticket.number}} {{ticket.title}}",
           "body": "Created by {{actor.name}} for {{requester.name}}."
+        },
+        "TEAMS": {
+          "subject": "New ticket {{ticket.number}}: {{ticket.title}}",
+          "body": "Created by {{actor.name}} for {{requester.name}}."
         }
       },
       "assigned": {
@@ -32,6 +36,10 @@
         "IN_APP": {
           "subject": "Assigned to you: {{ticket.number}} {{ticket.title}}",
           "body": "Assigned by {{actor.name}}."
+        },
+        "TEAMS": {
+          "subject": "Assigned: {{ticket.number}} {{ticket.title}}",
+          "body": "{{actor.name}} assigned it to {{assignee.name}}."
         }
       },
       "commented": {
@@ -41,6 +49,10 @@
         },
         "IN_APP": {
           "subject": "New reply on {{ticket.number}} {{ticket.title}}",
+          "body": "{{actor.name}}: {{comment.text}}"
+        },
+        "TEAMS": {
+          "subject": "New reply on {{ticket.number}}: {{ticket.title}}",
           "body": "{{actor.name}}: {{comment.text}}"
         }
       },
@@ -52,6 +64,10 @@
         "IN_APP": {
           "subject": "{{actor.name}} mentioned you on {{ticket.number}}",
           "body": "{{comment.text}}"
+        },
+        "TEAMS": {
+          "subject": "Mention on {{ticket.number}}: {{ticket.title}}",
+          "body": "{{actor.name}}: {{comment.text}}"
         }
       },
       "pending": {
@@ -62,6 +78,10 @@
         "IN_APP": {
           "subject": "Waiting for you: {{ticket.number}} {{ticket.title}}",
           "body": "Status: {{status.name}}."
+        },
+        "TEAMS": {
+          "subject": "Waiting: {{ticket.number}} {{ticket.title}}",
+          "body": "Status: {{status.name}}."
         }
       },
       "resolved": {
@@ -70,6 +90,10 @@
           "body": "<p>Hello {{recipient.name}},</p><p>Ticket {{ticket.number}} \"{{ticket.title}}\" was resolved. If the problem is still there, reply on the ticket.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
         },
         "IN_APP": {
+          "subject": "Resolved: {{ticket.number}} {{ticket.title}}",
+          "body": "Status: {{status.name}}."
+        },
+        "TEAMS": {
           "subject": "Resolved: {{ticket.number}} {{ticket.title}}",
           "body": "Status: {{status.name}}."
         }
@@ -84,6 +108,10 @@
         "IN_APP": {
           "subject": "Approval needed: {{ticket.number}} {{ticket.title}}",
           "body": "Requested by {{requester.name}}."
+        },
+        "TEAMS": {
+          "subject": "Approval needed: {{ticket.number}} {{ticket.title}}",
+          "body": "Waiting for the approver's decision."
         }
       }
     },
@@ -96,6 +124,10 @@
         "IN_APP": {
           "subject": "SLA close: {{ticket.number}} {{ticket.title}}",
           "body": "{{sla.metric}} due at {{sla.dueAt}}."
+        },
+        "TEAMS": {
+          "subject": "SLA warning: {{ticket.number}} {{ticket.title}}",
+          "body": "{{sla.metric}} is due {{sla.dueAt}}."
         }
       },
       "breached": {
@@ -106,6 +138,10 @@
         "IN_APP": {
           "subject": "SLA breached: {{ticket.number}} {{ticket.title}}",
           "body": "{{sla.metric}} was due at {{sla.dueAt}}."
+        },
+        "TEAMS": {
+          "subject": "SLA breached: {{ticket.number}} {{ticket.title}}",
+          "body": "{{sla.metric}} was due {{sla.dueAt}}."
         }
       }
     }
@@ -114,6 +150,21 @@
     "rejected": {
       "subject": "We could not accept your message: {{subject}}",
       "body": "Hello,\n\nThank you for writing to {{orgName}} IT support. Your address is not registered with the service desk, so your message \"{{subject}}\" was not turned into a ticket.\n\nPlease contact your IT team to get access, or ask a colleague who has access to raise the request for you.\n\nThis is an automatic message."
+    }
+  },
+  "teams": {
+    "open": "Open ticket",
+    "fact": {
+      "ticket": "Ticket",
+      "priority": "Priority",
+      "status": "Status",
+      "team": "Team",
+      "assignee": "Assignee",
+      "sla": "SLA due"
+    },
+    "test": {
+      "title": "{{org}}: test post",
+      "text": "This is a test post from IT Desk. The Teams webhook works."
     }
   }
 }

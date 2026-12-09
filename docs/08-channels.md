@@ -45,6 +45,13 @@ Users are linked to external IDs in `UserChannelIdentity` (email address, LINE u
 - We POST an Adaptive Card (ticket number, title, priority, SLA, "Open" button).
 - Interactive approve in Teams = V3 (needs a bot/app registration).
 
+> **As built (M10):** module `apps/server/src/modules/teams` (see its README). Admin → Teams
+> webhooks stores the Workflows URL encrypted (https only, never shown again). A notification rule
+> with channel Teams and recipient "Teams channel" posts a card (title and text from the `TEAMS`
+> template, facts: ticket, priority, status, team, assignee, next SLA due, "Open ticket" button) in
+> the organisation's language, as a `teams.post` job logged in the delivery log. Internal note text
+> and signed approval links never go to Teams.
+
 ### In-app
 - Bell + notification centre; SSE push.
 

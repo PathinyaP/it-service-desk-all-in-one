@@ -30,6 +30,7 @@ import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { t } from '@/lib/i18n';
+import { teamsWebhooksQuery } from '@/lib/teams';
 import {
   channelLabel,
   deliveriesQuery,
@@ -86,7 +87,7 @@ export function NotificationRulesPage(): React.JSX.Element {
               <tr key={row.id}>
                 <td className={td}>{eventLabel(row.event)}</td>
                 <td className={td}>
-                  {row.recipientType === 'USER'
+                  {row.recipientType === 'USER' || row.recipientType === 'TEAMS_CHANNEL'
                     ? (row.recipientName ?? '?')
                     : recipientLabel(row.recipientType)}
                 </td>
@@ -154,13 +155,20 @@ function RuleDialog({
 }) {
   const [name, setName] = useState(row?.name ?? '');
   const [event, setEvent] = useState<NotifyEvent>(row?.event ?? 'ticket.created');
+  const teamsRow = row?.recipientType === 'TEAMS_CHANNEL';
   const [recipientType, setRecipient] = useState<NotifyRecipient>(
-    row?.recipientType ?? 'REQUESTER',
+    !row || teamsRow ? 'REQUESTER' : row.recipientType,
   );
   const [user, setUser] = useState<PickedUser | null>(
-    row?.recipientRef ? { id: row.recipientRef, displayName: row.recipientName ?? '?' } : null,
+    row?.recipientType === 'USER' && row.recipientRef
+      ? { id: row.recipientRef, displayName: row.recipientName ?? '?' }
+      : null,
   );
+  const [webhookId, setWebhookId] = useState(teamsRow ? (row.recipientRef ?? '') : '');
   const [channel, setChannel] = useState<NotifyChannel>(row?.channel ?? 'IN_APP');
+  // A Teams post goes to a webhook (Admin → Teams webhooks), never to a person.
+  const isTeams = channel === 'TEAMS';
+  const webhooks = useQuery({ ...teamsWebhooksQuery, enabled: isTeams });
   const [isActive, setActive] = useState(row?.isActive ?? true);
   return (
     <ConfirmDialog
@@ -174,8 +182,12 @@ function RuleDialog({
         onSave({
           name,
           event,
-          recipientType,
-          recipientRef: recipientType === 'USER' ? (user?.id ?? null) : null,
+          recipientType: isTeams ? 'TEAMS_CHANNEL' : recipientType,
+          recipientRef: isTeams
+            ? webhookId || null
+            : recipientType === 'USER'
+              ? (user?.id ?? null)
+              : null,
           channel,
           isActive,
           sortOrder: row?.sortOrder ?? 0,
@@ -201,17 +213,6 @@ function RuleDialog({
         options={NOTIFY_EVENTS.map((v) => [v, eventLabel(v)] as const)}
       />
       <SelectField
-        label={t('admin:notify.rules.recipient')}
-        value={recipientType}
-        onChange={(e) => {
-          setRecipient(e.target.value as NotifyRecipient);
-        }}
-        options={NOTIFY_RECIPIENTS.map((v) => [v, recipientLabel(v)] as const)}
-      />
-      {recipientType === 'USER' ? (
-        <UserPicker label={t('admin:notify.rules.user')} value={user} onChange={setUser} />
-      ) : null}
-      <SelectField
         label={t('admin:notify.rules.channel')}
         value={channel}
         onChange={(e) => {
@@ -219,6 +220,36 @@ function RuleDialog({
         }}
         options={NOTIFY_CHANNELS.map((v) => [v, channelLabel(v)] as const)}
       />
+      {isTeams ? (
+        <SelectField
+          label={t('admin:notify.rules.webhook')}
+          hint={t('admin:notify.rules.webhookHint')}
+          value={webhookId}
+          onChange={(e) => {
+            setWebhookId(e.target.value);
+          }}
+          options={[
+            ['', ''] as const,
+            ...(webhooks.data ?? []).map((w) => [w.id, w.name] as const),
+          ]}
+        />
+      ) : (
+        <>
+          <SelectField
+            label={t('admin:notify.rules.recipient')}
+            value={recipientType}
+            onChange={(e) => {
+              setRecipient(e.target.value as NotifyRecipient);
+            }}
+            options={NOTIFY_RECIPIENTS.filter((v) => v !== 'TEAMS_CHANNEL').map(
+              (v) => [v, recipientLabel(v)] as const,
+            )}
+          />
+          {recipientType === 'USER' ? (
+            <UserPicker label={t('admin:notify.rules.user')} value={user} onChange={setUser} />
+          ) : null}
+        </>
+      )}
       <CheckboxField
         label={t('admin:notify.rules.active')}
         checked={isActive}

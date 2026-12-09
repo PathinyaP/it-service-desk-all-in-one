@@ -15158,7 +15158,8 @@
                           "WATCHERS",
                           "MENTIONED",
                           "APPROVER",
-                          "USER"
+                          "USER",
+                          "TEAMS_CHANNEL"
                         ]
                       },
                       "recipientRef": {
@@ -15177,7 +15178,8 @@
                         "type": "string",
                         "enum": [
                           "IN_APP",
-                          "EMAIL"
+                          "EMAIL",
+                          "TEAMS"
                         ]
                       },
                       "isActive": {
@@ -15261,7 +15263,8 @@
                       "WATCHERS",
                       "MENTIONED",
                       "APPROVER",
-                      "USER"
+                      "USER",
+                      "TEAMS_CHANNEL"
                     ]
                   },
                   "recipientRef": {
@@ -15279,7 +15282,8 @@
                     "type": "string",
                     "enum": [
                       "IN_APP",
-                      "EMAIL"
+                      "EMAIL",
+                      "TEAMS"
                     ]
                   },
                   "isActive": {
@@ -15387,7 +15391,8 @@
                       "WATCHERS",
                       "MENTIONED",
                       "APPROVER",
-                      "USER"
+                      "USER",
+                      "TEAMS_CHANNEL"
                     ]
                   },
                   "recipientRef": {
@@ -15405,7 +15410,8 @@
                     "type": "string",
                     "enum": [
                       "IN_APP",
-                      "EMAIL"
+                      "EMAIL",
+                      "TEAMS"
                     ]
                   },
                   "isActive": {
@@ -15547,7 +15553,8 @@
                         "type": "string",
                         "enum": [
                           "IN_APP",
-                          "EMAIL"
+                          "EMAIL",
+                          "TEAMS"
                         ]
                       },
                       "locale": {
@@ -15661,7 +15668,8 @@
               "type": "string",
               "enum": [
                 "IN_APP",
-                "EMAIL"
+                "EMAIL",
+                "TEAMS"
               ]
             },
             "in": "path",
@@ -15733,7 +15741,8 @@
               "type": "string",
               "enum": [
                 "IN_APP",
-                "EMAIL"
+                "EMAIL",
+                "TEAMS"
               ]
             },
             "in": "path",
@@ -15810,7 +15819,8 @@
                     "type": "string",
                     "enum": [
                       "IN_APP",
-                      "EMAIL"
+                      "EMAIL",
+                      "TEAMS"
                     ]
                   },
                   "locale": {
@@ -15911,7 +15921,8 @@
               "type": "string",
               "enum": [
                 "IN_APP",
-                "EMAIL"
+                "EMAIL",
+                "TEAMS"
               ]
             },
             "in": "query",
@@ -16020,6 +16031,360 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams-webhooks": {
+      "get": {
+        "summary": "Teams webhooks",
+        "tags": [
+          "teams"
+        ],
+        "description": "**Access:** permission `settings.read`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "isEnabled": {
+                            "type": "boolean"
+                          },
+                          "host": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "isEnabled",
+                          "host",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a Teams webhook",
+        "tags": [
+          "teams"
+        ],
+        "description": "The Workflows webhook URL (https) is stored encrypted and never returned; leave `url` empty on update to keep the stored one.\n\n**Access:** permission `settings.channels.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "url": {
+                    "default": "",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "isEnabled": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams-webhooks/{id}": {
+      "put": {
+        "summary": "Change a Teams webhook",
+        "tags": [
+          "teams"
+        ],
+        "description": "The Workflows webhook URL (https) is stored encrypted and never returned; leave `url` empty on update to keep the stored one.\n\n**Access:** permission `settings.channels.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "url": {
+                    "default": "",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "isEnabled": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a Teams webhook",
+        "tags": [
+          "teams"
+        ],
+        "description": "Rules that post to it stop posting (their deliveries are logged SKIPPED).\n\n**Access:** permission `settings.channels.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams-webhooks/{id}/test": {
+      "post": {
+        "summary": "Post a test card",
+        "tags": [
+          "teams"
+        ],
+        "description": "Posts at once (no queue); the answer says what Teams replied.\n\n**Access:** permission `settings.channels.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.channels.write",
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "error"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -35436,6 +35801,10 @@
     {
       "name": "mail",
       "description": "Email channels (SMTP, IMAP, Microsoft Graph) and received mail (inbound queue)"
+    },
+    {
+      "name": "teams",
+      "description": "Microsoft Teams webhooks (Workflows) that notification rules post cards to"
     },
     {
       "name": "settings",

@@ -544,3 +544,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New `mail` module: SMTP / IMAP / Microsoft Graph channels (`/api/v1/mail-channels`, secrets encrypted, test button); notifications and password reset now go out as `mail.send` jobs.
 - Email-to-ticket (`mail.poll` every 60 s): threading by Message-ID then `[number]`, quote stripping, loop/bulk protection, unknown-sender rule (`mail.unknownSender`, default HOLD), Agent → Received mail queue.
 - Setup wizard step 3 (optional outgoing mail). `.eml` corpus incl. TIS-620 and ISO-2022-JP. Deps: nodemailer 10.6.3, imapflow 2.12.2, mailparser 3.15.2. No migration.
+
+### M10.3 — Microsoft Teams webhooks (2026-12-09)
+- New `teams` module: Admin → Teams webhooks (`/api/v1/teams-webhooks`, Workflows URL encrypted and never returned, https only, "Post a test card").
+- Notification rules gain channel `TEAMS` with recipient `TEAMS_CHANNEL`; cards are Adaptive Cards (ticket, priority, status, team, assignee, next SLA due, "Open ticket"), queued as `teams.post` jobs and logged in the delivery log. Built-in `TEAMS` templates for every event.
+- Cards never carry internal note text or signed approval links. No migration.

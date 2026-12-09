@@ -1,5 +1,5 @@
 import { BaseRepository, notDeleted } from '@itdesk/db';
-import type { NotifyChannel, NotifyEvent, NotifyRecipient } from '@itdesk/shared';
+import type { NotifyChannel, NotifyEvent, NotifyRecipient, SlaMetric } from '@itdesk/shared';
 
 export interface RuleRow {
   id: string;
@@ -47,6 +47,7 @@ export interface TicketFacts {
   assigneeId: string | null;
   teamId: string | null;
   statusLabel: string;
+  priority: string;
 }
 
 export interface DeliveryRow {
@@ -172,12 +173,23 @@ export class NotifyRepository extends BaseRepository {
         requesterId: true,
         assigneeId: true,
         teamId: true,
+        priority: true,
         status: { select: { label: true } },
       },
     });
     if (!row) return null;
     const { status, ...rest } = row;
     return { ...rest, statusLabel: status.label };
+  }
+
+  /** The running SLA clock due first (for Teams cards), if any. */
+  async nextSlaDue(ticketId: string): Promise<{ metric: SlaMetric; dueAt: Date } | null> {
+    const clock = await this.db.slaClock.findFirst({
+      where: { ticketId, stoppedAt: null, pausedAt: null },
+      orderBy: { dueAt: 'asc' },
+      select: { metric: true, dueAt: true },
+    });
+    return clock ? { metric: clock.metric as SlaMetric, dueAt: clock.dueAt } : null;
   }
 
   async teamName(id: string | null): Promise<string | null> {

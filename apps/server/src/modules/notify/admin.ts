@@ -47,6 +47,7 @@ export class NotifyAdmin {
   private readonly locales: () => string[];
   private readonly orgName: () => Promise<string>;
   private readonly baseUrl: string;
+  private readonly webhookName: (id: string) => Promise<string | null>;
   private readonly now: () => Date;
 
   constructor(options: {
@@ -56,6 +57,8 @@ export class NotifyAdmin {
     locales: () => string[];
     orgName: () => Promise<string>;
     appBaseUrl: string;
+    /** Name of a Teams webhook (module teams); `null` when there is none. */
+    webhookName?: (id: string) => Promise<string | null>;
     now?: () => Date;
   }) {
     this.repo = options.repo;
@@ -64,6 +67,7 @@ export class NotifyAdmin {
     this.locales = options.locales;
     this.orgName = options.orgName;
     this.baseUrl = options.appBaseUrl.replace(/\/+$/, '');
+    this.webhookName = options.webhookName ?? (() => Promise.resolve(null));
     this.now = options.now ?? (() => new Date());
   }
 
@@ -72,8 +76,14 @@ export class NotifyAdmin {
   async rules(): Promise<NotificationRule[]> {
     const rows = await this.repo.rules();
     const names = new Map<string, string | null>();
-    for (const id of new Set(rows.flatMap((r) => (r.recipientRef ? [r.recipientRef] : [])))) {
-      names.set(id, await this.repo.userName(id));
+    for (const r of rows) {
+      if (!r.recipientRef || names.has(r.recipientRef)) continue;
+      names.set(
+        r.recipientRef,
+        r.recipientType === 'TEAMS_CHANNEL'
+          ? await this.webhookName(r.recipientRef)
+          : await this.repo.userName(r.recipientRef),
+      );
     }
     return rows.map((r) => ({
       id: r.id,
@@ -117,9 +127,13 @@ export class NotifyAdmin {
   }
 
   private async checkRule(input: z.infer<typeof notificationRuleInputSchema>): Promise<RuleData> {
-    if (input.recipientRef && (await this.repo.users([input.recipientRef])).length === 0) {
-      throw new UnknownReferenceError('recipientRef');
-    }
+    const ref = input.recipientRef;
+    const known =
+      ref === null ||
+      (input.recipientType === 'TEAMS_CHANNEL'
+        ? (await this.webhookName(ref)) !== null
+        : (await this.repo.users([ref])).length > 0);
+    if (!known) throw new UnknownReferenceError('recipientRef');
     return input;
   }
 
@@ -174,7 +188,7 @@ export class NotifyAdmin {
     this.checkLocale(input.locale);
     const vars = sampleVars(adminName, await this.orgName(), this.baseUrl);
     const template = { subject: input.subject, body: input.body, updatedAt: null };
-    if (input.channel === 'IN_APP') {
+    if (input.channel !== 'EMAIL') {
       const { title, body } = this.templates.renderInApp(template, vars);
       return { subject: title, body };
     }

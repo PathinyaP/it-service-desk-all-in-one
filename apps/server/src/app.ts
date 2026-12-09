@@ -108,6 +108,9 @@ import { MailInbox } from './modules/mail/inbox.ts';
 import { MailOutbox } from './modules/mail/outbox.ts';
 import { MailRepository } from './modules/mail/repo.ts';
 import { registerMailRoutes } from './modules/mail/routes.ts';
+import { TeamsRepository } from './modules/teams/repo.ts';
+import { registerTeamsRoutes } from './modules/teams/routes.ts';
+import { TeamsWebhooks, type TeamsPoster } from './modules/teams/service.ts';
 import { realTransports, type TransportFactory } from './modules/mail/transport.ts';
 import { NotifyAdmin } from './modules/notify/admin.ts';
 import { NotifyRepository } from './modules/notify/repo.ts';
@@ -152,6 +155,8 @@ export interface BuildAppOptions {
   passwordResetMailer?: PasswordResetMailer;
   /** Email connections (tests inject fakes); default SMTP, IMAP and Microsoft Graph. */
   mailTransports?: TransportFactory;
+  /** Teams webhook POST (tests inject a fake); default `fetch`. */
+  teamsPost?: TeamsPoster;
   /** Extra listener for auth security events (tests); the audit log always records them. */
   onAuthEvent?: (event: AuthEvent) => void;
   /** Optional virus-scan hook for uploads (ClamAV etc.). */
@@ -178,6 +183,7 @@ export interface AppServices {
   sla: SlaEngine;
   recurring: RecurringCostService;
   mail: { outbox: MailOutbox; inbox: MailInbox };
+  teams: TeamsWebhooks;
 }
 
 declare module 'fastify' {
@@ -318,6 +324,14 @@ async function registerModules(
     orgName: () => settings.get('general.orgName'),
   });
   outbox.register();
+  const teams = new TeamsWebhooks({
+    repo: new TeamsRepository(database),
+    box: createSecretBox(config.APP_SECRET, 'teams-webhooks'),
+    jobs,
+    audit,
+    ...(options.teamsPost ? { post: options.teamsPost } : {}),
+  });
+  teams.register();
 
   const identityRepo = new IdentityRepository(database);
   const auth = new AuthService({
@@ -460,6 +474,8 @@ async function registerModules(
     orgLocale: () => settings.get('general.defaultLocale'),
     appBaseUrl: config.APP_BASE_URL,
     mailer: outbox,
+    teams,
+    orgTimeZone: () => settings.get('general.timeZone'),
   });
   notify.subscribe(bus);
   const userAdminRepo = new UserAdminRepository(database);
@@ -530,8 +546,10 @@ async function registerModules(
       locales: () => i18n.available(),
       orgName,
       appBaseUrl: config.APP_BASE_URL,
+      webhookName: (id) => teams.name(id),
     }),
   );
+  registerTeamsRoutes(app, teams, i18n, settings, config.APP_BASE_URL);
   const catalogRepo = new CatalogRepository(database);
   registerCatalogRoutes(app, new CategoryService({ repo: catalogRepo, audit }));
   registerServiceCatalogRoutes(
@@ -636,6 +654,7 @@ async function registerModules(
     sla,
     recurring,
     mail: { outbox, inbox },
+    teams,
   };
 }
 

@@ -18,8 +18,8 @@ export const NOTIFY_EVENTS = [
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
 
-/** Per-user channels; Teams (posts to a channel, not a person) arrives with its own task. */
-export const NOTIFY_CHANNELS = ['IN_APP', 'EMAIL'] as const;
+/** `TEAMS` posts to a Teams channel (a webhook), not to a person: its recipient is `TEAMS_CHANNEL`. */
+export const NOTIFY_CHANNELS = ['IN_APP', 'EMAIL', 'TEAMS'] as const;
 export type NotifyChannel = (typeof NOTIFY_CHANNELS)[number];
 
 export const NOTIFY_RECIPIENTS = [
@@ -35,6 +35,8 @@ export const NOTIFY_RECIPIENTS = [
   'APPROVER',
   /** One named user (`recipientRef`). */
   'USER',
+  /** A Teams webhook (`recipientRef`); only with the `TEAMS` channel. */
+  'TEAMS_CHANNEL',
 ] as const;
 export type NotifyRecipient = (typeof NOTIFY_RECIPIENTS)[number];
 
@@ -83,7 +85,7 @@ export const notificationRuleSchema = z.object({
   name: z.string(),
   event: z.enum(NOTIFY_EVENTS),
   recipientType: z.enum(NOTIFY_RECIPIENTS),
-  /** User id for `USER`. */
+  /** User id for `USER`, webhook id for `TEAMS_CHANNEL`. */
   recipientRef: z.string().nullable(),
   recipientName: z.string().nullable(),
   channel: z.enum(NOTIFY_CHANNELS),
@@ -91,6 +93,8 @@ export const notificationRuleSchema = z.object({
   sortOrder: z.number().int(),
 });
 export type NotificationRule = z.infer<typeof notificationRuleSchema>;
+
+const REF_RECIPIENTS: readonly NotifyRecipient[] = ['USER', 'TEAMS_CHANNEL'];
 
 export const notificationRuleInputSchema = z
   .object({
@@ -107,9 +111,13 @@ export const notificationRuleInputSchema = z
     isActive: z.boolean().default(true),
     sortOrder: z.number().int().min(0).max(100_000).default(0),
   })
-  .refine((rule) => (rule.recipientType === 'USER') === (rule.recipientRef !== null), {
-    error: 'A user is needed exactly when the recipient is USER',
+  .refine((rule) => REF_RECIPIENTS.includes(rule.recipientType) === (rule.recipientRef !== null), {
+    error: 'A user or Teams webhook is needed exactly when the recipient is USER or TEAMS_CHANNEL',
     path: ['recipientRef'],
+  })
+  .refine((rule) => (rule.channel === 'TEAMS') === (rule.recipientType === 'TEAMS_CHANNEL'), {
+    error: 'Teams posts go to a Teams channel, and a Teams channel only gets Teams posts',
+    path: ['channel'],
   });
 export type NotificationRuleInput = z.input<typeof notificationRuleInputSchema>;
 
@@ -119,9 +127,9 @@ export const notificationTemplateSchema = z.object({
   event: z.enum(NOTIFY_EVENTS),
   channel: z.enum(NOTIFY_CHANNELS),
   locale: z.string(),
-  /** Email subject, or the in-app title. */
+  /** Email subject, or the in-app or Teams card title. */
   subject: z.string(),
-  /** Email: HTML (sanitised). In-app: plain text. */
+  /** Email: HTML (sanitised). In-app and Teams: plain text. */
   body: z.string(),
   /** Saved by an admin; otherwise the built-in text from `locales/<lang>/email.json`. */
   isCustom: z.boolean(),

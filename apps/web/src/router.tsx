@@ -44,6 +44,7 @@ import { RecurringCostsPage } from '@/pages/agent/recurring-costs';
 import { BudgetReportsPage } from '@/pages/agent/budget-reports';
 import { InboundMailPage } from '@/pages/agent/inbound-mail';
 import { MailChannelsPage } from '@/pages/admin/mail';
+import { TeamsWebhooksPage } from '@/pages/admin/teams';
 import { AccessReviewPage, AccessReviewsPage } from '@/pages/agent/access-reviews';
 import { MyAccessReviewsPage } from '@/pages/portal/access-reviews';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
@@ -575,6 +576,7 @@ const routeTree = rootRoute.addChildren([
       adminPage('/notification-templates', 'settings.templates.write', NotificationTemplatesPage),
       adminPage('/notification-log', 'settings.read', DeliveryLogPage),
       adminPage('/mail-channels', 'settings.channels.write', MailChannelsPage),
+      adminPage('/teams-webhooks', 'settings.channels.write', TeamsWebhooksPage),
     ]),
   ]),
 ]);
