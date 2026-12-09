@@ -68,3 +68,5 @@ export type Priority = (typeof PRIORITY)[number];
 
 // IT budget & expense control (docs/12-it-budget.md §2)
 export const COST_SPEND_TYPES = ['CAPEX', 'OPEX'] as const;
+export const BUDGET_PLAN_STATUS = ['DRAFT', 'SUBMITTED', 'APPROVED', 'LOCKED'] as const;
+export const BUDGET_TRANSFER_STATUS = ['PENDING', 'APPROVED', 'REJECTED'] as const;

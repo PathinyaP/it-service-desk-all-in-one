@@ -87,6 +87,11 @@ export const ERROR_CODES = [
   'review_empty',
   'review_decided',
   'review_open_items',
+  // IT budget
+  'budget_status',
+  'budget_draft_exists',
+  'budget_source_missing',
+  'budget_transfer_exceeds',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

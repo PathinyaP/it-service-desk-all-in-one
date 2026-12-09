@@ -33,6 +33,7 @@ import { UserImportPage } from '@/pages/admin/user-import';
 import { UsersPage } from '@/pages/admin/users';
 import { AccountPage, SystemImportPage, SystemPage, SystemsPage } from '@/pages/agent/access';
 import { AccessReportsPage } from '@/pages/agent/access-reports';
+import { BudgetPlanPage, BudgetPlansPage } from '@/pages/agent/budget';
 import { AccessReviewPage, AccessReviewsPage } from '@/pages/agent/access-reviews';
 import { MyAccessReviewsPage } from '@/pages/portal/access-reviews';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
@@ -266,6 +267,7 @@ function useParam(
     | 'accountId'
     | 'approvalId'
     | 'reviewId'
+    | 'planId'
     | 'token',
 ): string {
   const params: Readonly<Record<string, string | undefined>> = useParams({ strict: false });
@@ -320,6 +322,11 @@ function AgentAsset(): React.JSX.Element {
 function AgentSystem(): React.JSX.Element {
   const id = useParam('systemId');
   return <SystemPage key={id} id={id} />;
+}
+
+function AgentBudgetPlan(): React.JSX.Element {
+  const id = useParam('planId');
+  return <BudgetPlanPage key={id} id={id} />;
 }
 
 function AgentAccessReview(): React.JSX.Element {
@@ -474,6 +481,16 @@ const routeTree = rootRoute.addChildren([
         getParentRoute: () => agentRoute,
         path: '/access-reports',
         component: AccessReportsPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/budget',
+        component: BudgetPlansPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/budget/$planId',
+        component: AgentBudgetPlan,
       }),
       createRoute({
         getParentRoute: () => agentRoute,

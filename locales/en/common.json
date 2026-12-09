@@ -965,5 +965,86 @@
     "reject": "Reject",
     "decidedAt": "Decided on {{when}}",
     "back": "Back to my approvals"
+  },
+  "budget": {
+    "title": "Budget planning",
+    "newPlan": "New plan",
+    "empty": "No budget plans yet.",
+    "back": "All plans",
+    "fiscalYear": "Fiscal year",
+    "fiscalYearHint": "The year the fiscal year ends in (FY2027 = April 2026 to March 2027 with an April start).",
+    "version": "Version",
+    "name": "Name",
+    "statusLabel": "Status",
+    "total": "Total",
+    "lines": "Lines",
+    "active": "Active",
+    "source": "Start from",
+    "sourceEmpty": "Empty plan",
+    "sourceActive": "New version of this year's active plan",
+    "sourcePrevious": "Last year's active plan",
+    "copyAmounts": "Copy the amounts too",
+    "submit": "Submit for approval",
+    "return": "Send back to draft",
+    "approve": "Approve",
+    "lock": "Lock the year",
+    "approvedBy": "approved by {{name}}",
+    "status": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Waiting for approval",
+      "APPROVED": "Approved",
+      "LOCKED": "Locked"
+    },
+    "line": {
+      "new": "New line",
+      "edit": "Edit line",
+      "empty": "No lines yet.",
+      "category": "Cost category",
+      "costCentre": "Cost centre",
+      "description": "Description",
+      "owner": "Budget owner",
+      "annual": "Annual amount",
+      "current": "Current budget",
+      "notes": "Notes",
+      "choose": "Choose…",
+      "phasing": "Monthly phasing",
+      "phasingHint": "Leave all months empty to spread the annual amount evenly. Months now add up to {{sum}}.",
+      "spread": "Spread evenly",
+      "deleteConfirm": "Delete the line {{name}}?"
+    },
+    "transfer": {
+      "title": "Transfers",
+      "new": "Request a transfer",
+      "empty": "No transfers.",
+      "from": "From line",
+      "to": "To line",
+      "period": "Month",
+      "amount": "Amount",
+      "reason": "Reason",
+      "reject": "Reject",
+      "status": {
+        "PENDING": "Waiting for approval",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      }
+    },
+    "import": {
+      "title": "Import lines",
+      "description": "CSV or XLSX (first sheet). Columns: category (code or name), department (cost centre, code or name), annualAmount, optional description, owner (email), system, notes and p1 to p12 for the months. Lines are added to the plan.",
+      "file": "File",
+      "check": "Check",
+      "apply": "Import {{count}} lines",
+      "summary": "{{ok}} rows ready, {{errors}} with problems. Nothing is saved while any row has a problem.",
+      "row": "Row {{line}}",
+      "issue": {
+        "category_unknown": "unknown or inactive cost category",
+        "department_unknown": "unknown department",
+        "owner_unknown": "no active user with this email",
+        "system_unknown": "unknown system",
+        "amount_invalid": "not an amount",
+        "periods_mismatch": "the months do not add up to the annual amount",
+        "too_long": "too long"
+      }
+    }
   }
 }

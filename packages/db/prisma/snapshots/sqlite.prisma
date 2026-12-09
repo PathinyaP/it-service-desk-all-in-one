@@ -190,6 +190,7 @@ model CostCategory {
   deletedAt DateTime?
 
   parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lines    BudgetLine[]
   children CostCategory[] @relation("CostCategoryTree")
 
   @@index([parentId])
@@ -211,6 +212,91 @@ model Vendor {
   deletedAt    DateTime?
 
   @@index([taxId])
+}
+
+// A plan version for one fiscal year (FY named by its end year). The active plan of a year is its
+// highest APPROVED or LOCKED version; older versions stay for variance.
+model BudgetPlan {
+  id           String    @id
+  fiscalYear   Int
+  version      Int
+  name         String
+  status       String    @default("DRAFT") // BUDGET_PLAN_STATUS
+  notes        String? // @long
+  createdById  String?
+  approvedById String?
+  approvedAt   DateTime?
+  lockedAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  lines     BudgetLine[]
+  transfers BudgetTransfer[]
+
+  @@unique([fiscalYear, version])
+}
+
+model BudgetLine {
+  id           String    @id
+  planId       String
+  categoryId   String
+  departmentId String // cost centre (module org)
+  description  String?
+  annualAmount Decimal
+  ownerUserId  String? // budget owner
+  systemId     String? // module access
+  notes        String? // @long
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  plan         BudgetPlan         @relation(fields: [planId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category     CostCategory       @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  periods      BudgetLinePeriod[]
+  transfersOut BudgetTransfer[]   @relation("TransferFrom")
+  transfersIn  BudgetTransfer[]   @relation("TransferTo")
+
+  @@index([planId])
+  @@index([categoryId])
+  @@index([departmentId])
+}
+
+// Planned amount of a line in one period (1–12 within the FY); the 12 sum to annualAmount.
+model BudgetLinePeriod {
+  id     String  @id
+  lineId String
+  period Int
+  amount Decimal
+
+  line BudgetLine @relation(fields: [lineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([lineId, period])
+}
+
+// Money moved between two lines of one plan in one period. Approved transfers change the
+// lines' current budget; the planned amounts stay as approved.
+model BudgetTransfer {
+  id            String    @id
+  planId        String
+  fromLineId    String
+  toLineId      String
+  period        Int
+  amount        Decimal
+  reason        String? // @long
+  status        String    @default("PENDING") // BUDGET_TRANSFER_STATUS
+  requestedById String?
+  approvedById  String? // who decided (approved or rejected)
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  plan     BudgetPlan @relation(fields: [planId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  fromLine BudgetLine @relation("TransferFrom", fields: [fromLineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  toLine   BudgetLine @relation("TransferTo", fields: [toLineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([planId])
+  @@index([fromLineId])
+  @@index([toLineId])
 }
 
 // ---- catalog-approvals.prisma ----

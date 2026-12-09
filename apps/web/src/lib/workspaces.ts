@@ -10,6 +10,9 @@ const AGENT_PERMISSIONS: readonly Permission[] = [
   'ticket.read.all',
   'ticket.update.team',
   'ticket.update.all',
+  'budget.read',
+  'budget.manage',
+  'budget.approve',
 ];
 const ADMIN_PERMISSIONS: readonly Permission[] = [
   'settings.read',

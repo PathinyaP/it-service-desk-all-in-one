@@ -64,5 +64,9 @@
   "review_no_reviewer": "Some access has no reviewer under this rule. Set a reviewer (used when the rule finds none) or fill in system owners and managers.",
   "review_empty": "No access matches the scope of this review.",
   "review_decided": "This item was already decided.",
-  "review_open_items": "Every item needs a final decision and every follow-up ticket must be resolved before the campaign can close."
+  "review_open_items": "Every item needs a final decision and every follow-up ticket must be resolved before the campaign can close.",
+  "budget_status": "This budget plan or transfer cannot do that in its current status.",
+  "budget_draft_exists": "This fiscal year already has a plan in draft or waiting for approval. Finish or delete it first.",
+  "budget_source_missing": "There is no approved plan to copy from.",
+  "budget_transfer_exceeds": "The transfer is larger than the budget left on the source line in that period."
 }

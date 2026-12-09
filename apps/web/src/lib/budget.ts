@@ -1,4 +1,9 @@
-import { costCategorySchema, vendorSchema } from '@itdesk/shared';
+import {
+  budgetPlanDetailSchema,
+  budgetPlanSummarySchema,
+  costCategorySchema,
+  vendorSchema,
+} from '@itdesk/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiGet } from './api.ts';
@@ -10,6 +15,17 @@ export const costCategoriesQuery = queryOptions({
   queryKey: ['cost-categories'],
   queryFn: ({ signal }) => apiGet('/api/v1/cost-categories', z.array(costCategorySchema), signal),
 });
+
+export const budgetPlansQuery = queryOptions({
+  queryKey: ['budget-plans'],
+  queryFn: ({ signal }) => apiGet('/api/v1/budget-plans', z.array(budgetPlanSummarySchema), signal),
+});
+
+export const budgetPlanQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['budget-plans', id],
+    queryFn: ({ signal }) => apiGet(`/api/v1/budget-plans/${id}`, budgetPlanDetailSchema, signal),
+  });
 
 export const vendorsQuery = queryOptions({
   queryKey: ['vendors'],

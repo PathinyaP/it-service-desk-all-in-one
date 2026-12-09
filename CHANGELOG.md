@@ -508,3 +508,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 - `/api/v1/cost-categories` (`budget.manage`; unique code, one level, CAPEX/OPEX, GL code text) and `/api/v1/vendors` (`expense.manage`); Admin → Budget pages for both plus budget settings (`budget.fiscalYearStartMonth`, `budget.baseCurrency`, `budget.vatRates`, `budget.whtRates`).
 - New permissions `budget.read|manage|approve`, `expense.read|manage` (Auditor gets the reads). `Department.costCentreCode`; `Asset.vendorId` with a picker and import matching by vendor name or tax ID.
 - Migration `budget_categories_vendors` (new tables `CostCategory`, `Vendor`; nullable columns on `Department`, `Asset`).
+
+### M9c.2 — Budget plans, lines, transfers, import (2026-12-09)
+- `/api/v1/budget-plans` (+ `submit|return|approve|lock`, `lines`, `import`, `transfers`), `/api/v1/budget-lines/:id`, `/api/v1/budget-transfers/:id/approve|reject`; reads `budget.read|manage|approve`, changes `budget.manage`, decisions `budget.approve`.
+- Versions per FY (active = highest approved), copy from active plan or last FY, 12 monthly periods with even spread, transfers per period checked against what is left, CSV/XLSX line import with dry run. Agent → Budget planning.
+- New error codes `budget_status`, `budget_draft_exists`, `budget_source_missing`, `budget_transfer_exceeds`. Migration `budget_plans` (`BudgetPlan`, `BudgetLine`, `BudgetLinePeriod`, `BudgetTransfer`).

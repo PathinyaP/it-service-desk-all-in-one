@@ -1276,13 +1276,14 @@ const FINDING: Record<AccessFindingKind, (detail: string) => string> = {
   dormant: (detail) => t('common:access.import.finding.dormant', { detail }),
 };
 
-interface ImportFile {
+export interface ImportFile {
   format: 'CSV' | 'XLSX';
   content: string;
   fileName: string;
 }
 
-async function readImportFile(file: File): Promise<ImportFile | null> {
+/** CSV as text, XLSX as base64; null when larger than the import limit. */
+export async function readImportFile(file: File): Promise<ImportFile | null> {
   const fileName = file.name.slice(0, 255);
   if (/\.xlsx$/i.test(file.name)) {
     const bytes = new Uint8Array(await file.arrayBuffer());
