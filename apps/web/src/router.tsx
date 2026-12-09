@@ -36,6 +36,7 @@ import { AccessReportsPage } from '@/pages/agent/access-reports';
 import { BudgetPlanPage, BudgetPlansPage } from '@/pages/agent/budget';
 import { ExpensesPage } from '@/pages/agent/expenses';
 import { RecurringCostsPage } from '@/pages/agent/recurring-costs';
+import { BudgetReportsPage } from '@/pages/agent/budget-reports';
 import { AccessReviewPage, AccessReviewsPage } from '@/pages/agent/access-reviews';
 import { MyAccessReviewsPage } from '@/pages/portal/access-reviews';
 import { AssetImportPage, AssetPage, AssetsPage, AssetTypesPage } from '@/pages/agent/assets';
@@ -498,6 +499,11 @@ const routeTree = rootRoute.addChildren([
         getParentRoute: () => agentRoute,
         path: '/recurring-costs',
         component: RecurringCostsPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/budget-reports',
+        component: BudgetReportsPage,
       }),
       createRoute({
         getParentRoute: () => agentRoute,

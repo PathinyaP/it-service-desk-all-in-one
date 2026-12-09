@@ -29596,6 +29596,155 @@
         }
       }
     },
+    "/api/v1/expenses/export": {
+      "get": {
+        "summary": "Export expenses (CSV)",
+        "tags": [
+          "budget"
+        ],
+        "description": "The expense list with the same filters, as a CSV file.\n\n**Access:** any of the permissions `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "in": "query",
+            "name": "period",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "vendorId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "categoryId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "departmentId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "budgetLineId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "ticketId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "assetId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "recurringCostId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "RECORDED",
+                "VOID"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "CSV file"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expense-settings": {
       "get": {
         "summary": "Budget settings for the expense form",
@@ -31485,6 +31634,1314 @@
         "responses": {
           "204": {
             "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/budget-vs-actual": {
+      "get": {
+        "summary": "Budget vs actual vs committed",
+        "tags": [
+          "budget"
+        ],
+        "description": "Active plan (with approved transfers) against RECORDED expenses of the year and open commitments; `groupBy` line, category, costCentre or month (month has no committed column); `spendType` keeps CAPEX or OPEX. Expenses without a line of the plan show as rows without `line`. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/variance": {
+      "get": {
+        "summary": "Variance",
+        "tags": [
+          "budget"
+        ],
+        "description": "Each line of the active plan against the original (lowest approved) version, matched by category, cost centre and text, and the phased budget of the periods started so far against actuals. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/forecast": {
+      "get": {
+        "summary": "Forecast to year end",
+        "tags": [
+          "budget"
+        ],
+        "description": "Per category and cost centre: actual + committed + charges of running recurring costs from tomorrow to the year end, against budget. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/renewals": {
+      "get": {
+        "summary": "Renewals",
+        "tags": [
+          "budget"
+        ],
+        "description": "Recurring costs renewing within `days` (30/60/90) from today, with owner and amount. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve",
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/top-vendors": {
+      "get": {
+        "summary": "Top vendors",
+        "tags": [
+          "budget"
+        ],
+        "description": "RECORDED spend per vendor in the fiscal year and the last 12 months (top 50). Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve",
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/cost-per-asset": {
+      "get": {
+        "summary": "Cost per asset",
+        "tags": [
+          "budget"
+        ],
+        "description": "Purchase cost, RECORDED expenses linked to the asset, and the yearly charges of running recurring costs. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve",
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-reports/cost-per-system": {
+      "get": {
+        "summary": "Cost per system",
+        "tags": [
+          "budget"
+        ],
+        "description": "Budget of lines linked to the system, RECORDED expenses on those lines, and yearly charges of running recurring costs. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "line",
+              "type": "string",
+              "enum": [
+                "line",
+                "category",
+                "costCentre",
+                "month"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CAPEX",
+                "OPEX"
+              ]
+            },
+            "in": "query",
+            "name": "spendType",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 90,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "budget.approve"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "type": "string",
+                      "enum": [
+                        "budget-vs-actual",
+                        "variance",
+                        "forecast",
+                        "renewals",
+                        "top-vendors",
+                        "cost-per-asset",
+                        "cost-per-system"
+                      ]
+                    },
+                    "fiscalYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "totals": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "report",
+                    "fiscalYear",
+                    "baseCurrency",
+                    "columns",
+                    "rows",
+                    "totals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "default": {
             "description": "Error (RFC 9457 problem+json)",

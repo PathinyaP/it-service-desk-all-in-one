@@ -25,3 +25,4 @@ export * from './access-reviews.ts';
 export * from './approvals.ts';
 export * from './budget.ts';
 export * from './expenses.ts';
+export * from './budget-reports.ts';

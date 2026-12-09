@@ -96,25 +96,37 @@ export function ExpensesPage(): React.JSX.Element {
       <PageHeader
         title={t('common:expense.title')}
         actions={
-          can.manage ? (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setImporting(true);
-                }}
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <a
+                href={`/api/v1/expenses/export?${new URLSearchParams(
+                  Object.entries(filters).filter(([, v]) => v !== ''),
+                ).toString()}`}
+                download
               >
-                {t('common:expense.import.title')}
-              </Button>
-              <Button
-                onClick={() => {
-                  setEditing('new');
-                }}
-              >
-                {t('common:expense.new')}
-              </Button>
-            </div>
-          ) : null
+                {t('common:expense.export')}
+              </a>
+            </Button>
+            {can.manage ? (
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setImporting(true);
+                  }}
+                >
+                  {t('common:expense.import.title')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    setEditing('new');
+                  }}
+                >
+                  {t('common:expense.new')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
         }
       />
       <div className="grid max-w-3xl gap-3 sm:grid-cols-3">
@@ -356,7 +368,19 @@ export function ExpenseDialog({
 }: {
   row: Expense | null;
   preset?: Preset;
-  initial?: Partial<Record<'vendorId' | 'vendorName' | 'description' | 'categoryId' | 'departmentId' | 'amountNet' | 'currency' | 'fxRate', string>>;
+  initial?: Partial<
+    Record<
+      | 'vendorId'
+      | 'vendorName'
+      | 'description'
+      | 'categoryId'
+      | 'departmentId'
+      | 'amountNet'
+      | 'currency'
+      | 'fxRate',
+      string
+    >
+  >;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();

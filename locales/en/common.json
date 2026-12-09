@@ -1131,7 +1131,8 @@
         "too_long": "too long",
         "duplicate": "already recorded (same vendor and invoice number), skipped"
       }
-    }
+    },
+    "export": "Export CSV"
   },
   "recurring": {
     "title": "Recurring costs",
@@ -1165,6 +1166,72 @@
       "QUARTERLY": "Quarterly",
       "HALF_YEARLY": "Half-yearly",
       "YEARLY": "Yearly"
+    }
+  },
+  "budgetReport": {
+    "title": "Budget reports",
+    "report": "Report",
+    "groupBy": "Group by",
+    "days": "Renewing within",
+    "nextDays": "Next {{days}} days",
+    "allSpend": "CAPEX and OPEX",
+    "empty": "Nothing to show.",
+    "total": "Total",
+    "currency": "Amounts in {{currency}}.",
+    "name": {
+      "budget-vs-actual": "Budget vs actual",
+      "variance": "Variance",
+      "forecast": "Forecast to year end",
+      "renewals": "Renewals",
+      "top-vendors": "Top vendors",
+      "cost-per-asset": "Cost per asset",
+      "cost-per-system": "Cost per system"
+    },
+    "group": {
+      "line": "Budget line",
+      "category": "Category",
+      "costCentre": "Cost centre",
+      "month": "Month"
+    },
+    "column": {
+      "category": "Category",
+      "costCentre": "Cost centre",
+      "line": "Line",
+      "spendType": "Spend type",
+      "period": "Period",
+      "budget": "Budget",
+      "actual": "Actual",
+      "committed": "Committed",
+      "available": "Available",
+      "usedPercent": "Used %",
+      "original": "Original",
+      "current": "Current",
+      "change": "Change",
+      "ytdBudget": "Budget to date",
+      "ytdActual": "Actual to date",
+      "ytdVariance": "Variance to date",
+      "recurring": "Recurring to year end",
+      "forecast": "Forecast",
+      "variance": "Variance",
+      "renewalDate": "Renewal date",
+      "name": "Name",
+      "vendor": "Vendor",
+      "owner": "Owner",
+      "frequency": "Frequency",
+      "amount": "Amount",
+      "currency": "Currency",
+      "amountBase": "Amount (base)",
+      "autoRenew": "Auto-renew",
+      "status": "Status",
+      "fySpend": "Fiscal year",
+      "last12Months": "Last 12 months",
+      "assetTag": "Asset tag",
+      "asset": "Asset",
+      "purchaseCost": "Purchase cost",
+      "expenses": "Expenses",
+      "spentToDate": "Spent to date",
+      "recurringPerYear": "Recurring per year",
+      "system": "System"
     }
   }
 }

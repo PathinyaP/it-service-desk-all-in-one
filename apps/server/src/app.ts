@@ -72,6 +72,9 @@ import { registerBudgetPlanRoutes } from './modules/budget/plans-routes.ts';
 import { RecurringCostService, registerRecurringJobs } from './modules/budget/recurring.ts';
 import { RecurringCostRepository } from './modules/budget/recurring-repo.ts';
 import { registerRecurringRoutes } from './modules/budget/recurring-routes.ts';
+import { BudgetReports } from './modules/budget/reports.ts';
+import { BudgetReportRepository } from './modules/budget/reports-repo.ts';
+import { registerBudgetReportRoutes } from './modules/budget/reports-routes.ts';
 import { BudgetRepository } from './modules/budget/repo.ts';
 import { registerBudgetRoutes } from './modules/budget/routes.ts';
 import { BudgetService } from './modules/budget/service.ts';
@@ -478,8 +481,9 @@ async function registerModules(
   expenses.onRecorded = (id) => commitments.expenseRecorded(id);
   files.registerAccess(EXPENSE_FILES, (principal) => expenses.canDownload(principal));
   registerExpenseRoutes(app, expenses, commitments);
+  const recurringRepo = new RecurringCostRepository(database);
   const recurring = new RecurringCostService({
-    repo: new RecurringCostRepository(database),
+    repo: recurringRepo,
     plans: budgetPlans,
     expenses: expenseRepo,
     ledger,
@@ -490,6 +494,17 @@ async function registerModules(
   });
   registerRecurringJobs(jobs, scheduler, recurring);
   registerRecurringRoutes(app, recurring);
+  registerBudgetReportRoutes(
+    app,
+    new BudgetReports({
+      repo: new BudgetReportRepository(database),
+      plans: budgetPlans,
+      expenses: expenseRepo,
+      recurring: recurringRepo,
+      ledger,
+      settings,
+    }),
+  );
   await registerApiDocsUi(app);
   return {
     bus,

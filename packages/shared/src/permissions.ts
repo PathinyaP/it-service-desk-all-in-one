@@ -241,6 +241,22 @@ export const DEFAULT_ROLES = {
       'expense.read',
     ],
   },
+  budget_admin: {
+    name: 'Budget admin',
+    description: 'IT budget plans, approvals, expenses, recurring costs and budget reports',
+    permissions: [
+      'budget.read',
+      'budget.manage',
+      'budget.approve',
+      'expense.read',
+      'expense.manage',
+    ],
+  },
+  finance_viewer: {
+    name: 'Finance viewer',
+    description: 'Read IT budgets, expenses, recurring costs and budget reports',
+    permissions: ['budget.read', 'expense.read'],
+  },
 } as const satisfies Record<string, RoleDefinition>;
 
 export type DefaultRoleKey = keyof typeof DEFAULT_ROLES;

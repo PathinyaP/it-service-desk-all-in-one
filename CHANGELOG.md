@@ -529,3 +529,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - `/api/v1/recurring-costs` (`expense.read|manage`); Agent → Recurring costs with "Record this period"; expenses get `recurringCostId`.
 - Daily job `budget.renewals`: end, auto-renew by whole terms, `budget.renewal_due` once per renewal date, optional owner ticket and DRAFT expenses (settings `budget.renewalTickets`, `budget.recurringDrafts`).
 - `RecurringCost.fxRate` added (manual rate for foreign-currency costs). Migration `recurring_costs`.
+
+### M9c.6 — Budget reports and roles (2026-12-09)
+- `/api/v1/budget-reports/*`: budget vs actual vs committed, variance, forecast, renewals, top vendors, cost per asset/system (JSON or CSV); `GET /api/v1/expenses/export`.
+- Agent → Budget reports; "Export CSV" on Expenses. Seed roles Budget admin and Finance viewer.
+- Unit tests for fiscal-year, period and report maths; no migration.

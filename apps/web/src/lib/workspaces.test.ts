@@ -12,6 +12,8 @@ describe('workspaces by permission (seeded roles)', () => {
     ['team_lead', ['portal', 'agent'], '/agent'],
     ['admin', ['portal', 'agent', 'admin'], '/agent'],
     ['auditor', ['portal', 'agent', 'admin'], '/agent'],
+    ['budget_admin', ['portal', 'agent', 'admin'], '/agent'],
+    ['finance_viewer', ['portal', 'agent'], '/agent'],
   ] as const)('%s → %j, lands on %s', (role, workspaces, landing) => {
     expect(workspacesFor(perms(role))).toEqual(workspaces);
     expect(landingFor(perms(role))).toBe(landing);

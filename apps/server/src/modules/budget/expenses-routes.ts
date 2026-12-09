@@ -113,6 +113,27 @@ export function registerExpenseRoutes(
     },
     (request) => expenses.list(parseInput(expenseListQuerySchema, request.query)),
   );
+  app.get(
+    `${base}/export`,
+    {
+      config: {
+        access: READ,
+        docs: doc({
+          summary: 'Export expenses (CSV)',
+          description: 'The expense list with the same filters, as a CSV file.',
+          query: expenseListQuerySchema,
+          responses: { 200: { description: 'CSV file' } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const csv = await expenses.exportCsv(parseInput(expenseListQuerySchema, request.query));
+      return reply
+        .header('content-type', 'text/csv; charset=utf-8')
+        .header('content-disposition', 'attachment; filename="expenses.csv"')
+        .send(csv);
+    },
+  );
   app.post(
     base,
     {

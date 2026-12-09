@@ -1,7 +1,7 @@
 # modules/budget
 
 IT budget & expense control (docs/12-it-budget.md, ADR-007). Built so far: cost categories and
-vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3), commitments (M9c.4), recurring costs (M9c.5).
+vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3), commitments (M9c.4), recurring costs (M9c.5), reports (M9c.6).
 
 - API: `/api/v1/cost-categories` (read: `budget.read|manage`, `expense.read|manage`; change:
   `budget.manage`), `/api/v1/vendors` (read: the same plus `asset.write` for the asset form's
@@ -85,3 +85,17 @@ vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3), commitments (M9c.4), re
 - Audit: `budget.recurring.created|updated|deleted|renewed|ended|renewal_due`.
 - Not built: `budgetLineId` on the cost (the line is found per year instead), attachments, system and
   asset pickers in the UI (API only), drafts for months the job missed.
+
+## Reports (`reports.ts`, `reports-repo.ts`, `reports-routes.ts`)
+
+- API: `/api/v1/budget-reports/<name>` (`budget-vs-actual`, `variance`, `forecast`, `renewals`,
+  `top-vendors`, `cost-per-asset`, `cost-per-system`); JSON table (`columns`, `rows`, `totals`) or
+  `format=csv`. Read: `budget.read|manage|approve`; renewals, top vendors and cost per asset also
+  `expense.read|manage`. `GET /api/v1/expenses/export`: the register as CSV (list filters).
+- Base currency; actual = RECORDED expenses by posting year; budget = active plan + approved
+  transfers. Variance matches active and original (lowest approved version) lines by category,
+  cost centre and text; "to date" = periods started (`elapsedPeriods`). Forecast = actual +
+  committed + recurring charges from tomorrow to year end (NOTICE_GIVEN stops before renewal).
+- Seed roles `budget_admin` (all five budget permissions), `finance_viewer` (both reads).
+- Not built: budget-owner scope without `budget.read`, XLSX export, asset purchase cost in other
+  currencies (taken as base), CSV cells starting with `-` get the `'` injection guard.
