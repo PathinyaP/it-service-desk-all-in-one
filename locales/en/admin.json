@@ -630,7 +630,9 @@
       "whtRates": "Withholding tax rates (%)",
       "whtRatesHint": "Separated by commas.",
       "fallbackApprover": "Budget approver when a line has no owner",
-      "fallbackApproverHint": "Approves the extra budget step of over-budget requests whose line has no active owner. When empty, the approvals fallback approver does."
+      "fallbackApproverHint": "Approves the extra budget step of over-budget requests whose line has no active owner. When empty, the approvals fallback approver does.",
+      "renewalTickets": "Raise a ticket for the owner when a renewal notice is due",
+      "recurringDrafts": "Create draft expenses for each charge of active recurring costs"
     }
   }
 }

@@ -71,7 +71,7 @@ function useCan() {
   };
 }
 
-type Preset = { ticketId?: string; assetId?: string };
+type Preset = { ticketId?: string; assetId?: string; recurringCostId?: string };
 
 // --- register ---
 
@@ -347,13 +347,16 @@ function ExpenseTable({
 
 // --- one expense ---
 
-function ExpenseDialog({
+/** `initial` prefills a new expense (e.g. a recurring cost's charge). */
+export function ExpenseDialog({
   row,
   preset = {},
+  initial = {},
   onClose,
 }: {
   row: Expense | null;
   preset?: Preset;
+  initial?: Partial<Record<'vendorId' | 'vendorName' | 'description' | 'categoryId' | 'departmentId' | 'amountNet' | 'currency' | 'fxRate', string>>;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -379,6 +382,7 @@ function ExpenseDialog({
     whtAmount: row?.whtAmount ?? '0',
     currency: row?.currency ?? '',
     fxRate: row?.fxRate ?? '1',
+    ...(row ? {} : initial),
   });
   const set = (patch: Partial<typeof form>) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -413,6 +417,7 @@ function ExpenseDialog({
         ...preset,
         ticketId: row?.ticketId ?? preset.ticketId ?? '',
         assetId: row?.assetId ?? preset.assetId ?? '',
+        recurringCostId: row?.recurringCostId ?? preset.recurringCostId ?? '',
         currency: foreign ? form.currency : '',
         fxRate: foreign ? form.fxRate : '1',
         attachmentIds: uploads.files.map((f) => f.id),

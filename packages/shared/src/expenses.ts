@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { fromCents, MONEY_PATTERN, toCents } from './budget.ts';
-import { COMMITMENT_STATUS, EXPENSE_STATUS } from './constants.ts';
+import {
+  COMMITMENT_STATUS,
+  EXPENSE_STATUS,
+  RECURRING_COST_STATUS,
+  RECURRING_FREQUENCY,
+} from './constants.ts';
 import { fileViewSchema } from './files.ts';
 
 /** Expense register API (`/api/v1/expenses`): module `budget` (docs/12-it-budget.md §3.3). */
@@ -92,6 +97,7 @@ export const expenseSchema = z.object({
   ticketNumber: z.string().nullable(),
   assetId: z.string().nullable(),
   assetTag: z.string().nullable(),
+  recurringCostId: z.string().nullable(),
   createdBy: person.nullable(),
   createdAt: z.string(),
 });
@@ -134,6 +140,8 @@ const expenseFields = {
     .default('1'),
   ticketId: optId,
   assetId: optId,
+  /** The recurring cost this pays ("Record this period"). */
+  recurringCostId: optId,
   /** Pending uploads (`POST /api/v1/files`) to attach. */
   attachmentIds: z.array(id).max(20).default([]),
 };
@@ -160,6 +168,7 @@ export const expenseListQuerySchema = z.object({
   budgetLineId: id.optional(),
   ticketId: id.optional(),
   assetId: id.optional(),
+  recurringCostId: id.optional(),
   status: expenseStatusSchema.optional(),
   /** Invoice no., PO no., vendor name or description contains. */
   q: z.string().trim().max(200).optional(),
@@ -186,6 +195,126 @@ export const expenseLineOptionSchema = z.object({
   availableAmount: z.string(),
 });
 export type ExpenseLineOption = z.infer<typeof expenseLineOptionSchema>;
+
+// --- recurring costs (docs/12 §3.4) ---
+
+export const recurringFrequencySchema = z.enum(RECURRING_FREQUENCY);
+export type RecurringFrequency = z.infer<typeof recurringFrequencySchema>;
+export const recurringCostStatusSchema = z.enum(RECURRING_COST_STATUS);
+export type RecurringCostStatus = z.infer<typeof recurringCostStatusSchema>;
+
+export const TERM_MONTHS: Record<RecurringFrequency, number> = {
+  MONTHLY: 1,
+  QUARTERLY: 3,
+  HALF_YEARLY: 6,
+  YEARLY: 12,
+};
+
+/** `yyyy-mm-dd` plus whole months; a day past the month's end becomes its last day. */
+export function addMonths(date: string, months: number): string {
+  const [y = 0, m = 1, d = 1] = date.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, last));
+  return first.toISOString().slice(0, 10);
+}
+
+/** First renewal date after `today`, whole terms from `renewal` (kept when already after). */
+export function renewalAfter(renewal: string, frequency: RecurringFrequency, today: string): string {
+  const term = TERM_MONTHS[frequency];
+  let next = renewal;
+  for (let k = 1; next <= today; k += 1) next = addMonths(renewal, k * term);
+  return next;
+}
+
+/**
+ * The charge of `today`'s month: charges fall on `start` and every term after it, up to `end`.
+ * Null when no charge falls in this month on or before `today`.
+ */
+export function chargeInMonth(
+  start: string,
+  frequency: RecurringFrequency,
+  today: string,
+  end: string | null,
+): string | null {
+  const term = TERM_MONTHS[frequency];
+  const [sy = 0, sm = 0] = start.split('-').map(Number);
+  const [ty = 0, tm = 0] = today.split('-').map(Number);
+  const months = (ty - sy) * 12 + (tm - sm);
+  if (months < 0 || months % term !== 0) return null;
+  const charge = addMonths(start, months);
+  return charge <= today && (end === null || charge <= end) ? charge : null;
+}
+
+export const recurringCostSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  vendorId: z.string().nullable(),
+  vendorName: z.string().nullable(),
+  categoryId: z.string(),
+  categoryCode: z.string(),
+  categoryName: z.string(),
+  departmentId: z.string(),
+  departmentName: z.string(),
+  costCentreCode: z.string().nullable(),
+  systemId: z.string().nullable(),
+  systemName: z.string().nullable(),
+  assetId: z.string().nullable(),
+  assetTag: z.string().nullable(),
+  /** One term's charge in `currency`. */
+  amount: z.string(),
+  currency: z.string(),
+  fxRate: z.string(),
+  /** One term's charge in base currency. */
+  amountBase: z.string(),
+  frequency: recurringFrequencySchema,
+  /** `yyyy-mm-dd`. */
+  startDate: z.string(),
+  endDate: z.string().nullable(),
+  nextRenewalDate: z.string(),
+  noticeDays: z.number().int(),
+  autoRenew: z.boolean(),
+  owner: person.nullable(),
+  status: recurringCostStatusSchema,
+  notes: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type RecurringCost = z.infer<typeof recurringCostSchema>;
+
+export const recurringCostInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    vendorId: optId,
+    /** Shown when no vendor record is picked; taken from the vendor otherwise. */
+    vendorName: optText(200),
+    categoryId: id,
+    departmentId: id,
+    systemId: optId,
+    assetId: optId,
+    amount: money,
+    /** ISO code; empty = base currency. */
+    currency: expenseFields.currency,
+    fxRate: expenseFields.fxRate,
+    frequency: recurringFrequencySchema,
+    startDate: z.iso.date(),
+    endDate: z.iso.date().or(z.literal('')).nullable().default(null),
+    nextRenewalDate: z.iso.date(),
+    noticeDays: z.number().int().min(0).max(365).default(60),
+    autoRenew: z.boolean().default(false),
+    ownerUserId: optId,
+    status: recurringCostStatusSchema.default('ACTIVE'),
+    notes: optText(10_000),
+  })
+  .transform((value) => ({ ...value, endDate: value.endDate === '' ? null : value.endDate }))
+  .refine((value) => value.endDate === null || value.endDate >= value.startDate, {
+    path: ['endDate'],
+    error: 'Must not be before the start date',
+  });
+export type RecurringCostInput = z.input<typeof recurringCostInputSchema>;
+
+export const recurringCostListQuerySchema = z.object({
+  status: recurringCostStatusSchema.optional(),
+});
 
 // --- commitments (docs/12 §3.2) ---
 

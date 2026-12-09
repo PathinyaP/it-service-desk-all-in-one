@@ -115,6 +115,10 @@ export const SETTINGS = {
    * active owner (docs/12 §3.2). Empty: the approvals fallback approver.
    */
   'budget.fallbackApproverId': defineSetting(z.string().max(64), ''),
+  /** Raise a ticket for the owner when a recurring cost's renewal notice is due (docs/12 §3.4). */
+  'budget.renewalTickets': defineSetting(z.boolean(), false),
+  /** Create a DRAFT expense for each charge of an active recurring cost, in its month. */
+  'budget.recurringDrafts': defineSetting(z.boolean(), false),
 
   'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(

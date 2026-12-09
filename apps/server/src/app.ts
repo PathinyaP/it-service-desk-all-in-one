@@ -69,6 +69,9 @@ import { registerExpenseRoutes } from './modules/budget/expenses-routes.ts';
 import { BudgetPlanService } from './modules/budget/plans.ts';
 import { BudgetPlanRepository } from './modules/budget/plans-repo.ts';
 import { registerBudgetPlanRoutes } from './modules/budget/plans-routes.ts';
+import { RecurringCostService, registerRecurringJobs } from './modules/budget/recurring.ts';
+import { RecurringCostRepository } from './modules/budget/recurring-repo.ts';
+import { registerRecurringRoutes } from './modules/budget/recurring-routes.ts';
 import { BudgetRepository } from './modules/budget/repo.ts';
 import { registerBudgetRoutes } from './modules/budget/routes.ts';
 import { BudgetService } from './modules/budget/service.ts';
@@ -156,6 +159,7 @@ export interface AppServices {
   scheduler: Scheduler;
   tickets: TicketService;
   sla: SlaEngine;
+  recurring: RecurringCostService;
 }
 
 declare module 'fastify' {
@@ -474,8 +478,32 @@ async function registerModules(
   expenses.onRecorded = (id) => commitments.expenseRecorded(id);
   files.registerAccess(EXPENSE_FILES, (principal) => expenses.canDownload(principal));
   registerExpenseRoutes(app, expenses, commitments);
+  const recurring = new RecurringCostService({
+    repo: new RecurringCostRepository(database),
+    plans: budgetPlans,
+    expenses: expenseRepo,
+    ledger,
+    audit,
+    settings,
+    bus,
+    tickets,
+  });
+  registerRecurringJobs(jobs, scheduler, recurring);
+  registerRecurringRoutes(app, recurring);
   await registerApiDocsUi(app);
-  return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
+  return {
+    bus,
+    settings,
+    auth,
+    audit,
+    files,
+    email,
+    jobs,
+    scheduler,
+    tickets,
+    sla,
+    recurring,
+  };
 }
 
 function emailNotConfigured(log: FastifyBaseLogger): PasswordResetMailer {

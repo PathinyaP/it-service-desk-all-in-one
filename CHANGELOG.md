@@ -524,3 +524,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - Approval steps get conditions (`OVER_BUDGET`, `COST_OVER`); ENFORCE adds a budget step for the line owner (setting `budget.fallbackApproverId`); each decision stores a budget snapshot shown to approvers.
 - Commitments: opened on final approval, released by RECORDED expenses on the ticket, cancelled with the ticket; `/api/v1/commitments`, `PUT /api/v1/tickets/:id/estimated-cost`; available budget now subtracts commitments.
 - New error code `commitment_status`. Migration `budget_check_commitments`.
+
+### M9c.5 — Recurring costs and renewals (2026-12-09)
+- `/api/v1/recurring-costs` (`expense.read|manage`); Agent → Recurring costs with "Record this period"; expenses get `recurringCostId`.
+- Daily job `budget.renewals`: end, auto-renew by whole terms, `budget.renewal_due` once per renewal date, optional owner ticket and DRAFT expenses (settings `budget.renewalTickets`, `budget.recurringDrafts`).
+- `RecurringCost.fxRate` added (manual rate for foreign-currency costs). Migration `recurring_costs`.

@@ -1132,5 +1132,39 @@
         "duplicate": "already recorded (same vendor and invoice number), skipped"
       }
     }
+  },
+  "recurring": {
+    "title": "Recurring costs",
+    "new": "New recurring cost",
+    "edit": "Edit recurring cost",
+    "empty": "No recurring costs yet.",
+    "deleteConfirm": "Delete the recurring cost {{name}}? Its expenses stay.",
+    "recordPeriod": "Record this period",
+    "overdue": "Renewal overdue",
+    "dueIn": "Renews in {{days}} days",
+    "amountHint": "One term's charge.",
+    "startHint": "First charge; later charges follow every term.",
+    "field": {
+      "name": "Name",
+      "amount": "Amount",
+      "frequency": "Frequency",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "nextRenewalDate": "Next renewal",
+      "noticeDays": "Notice (days before renewal)",
+      "autoRenew": "Renews automatically",
+      "notes": "Notes"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "NOTICE_GIVEN": "Notice given",
+      "ENDED": "Ended"
+    },
+    "frequency": {
+      "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
+      "HALF_YEARLY": "Half-yearly",
+      "YEARLY": "Yearly"
+    }
   }
 }

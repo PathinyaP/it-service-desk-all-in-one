@@ -14,9 +14,10 @@ model CostCategory {
   deletedAt DateTime?
 
   parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id])
-  lines    BudgetLine[]
-  expenses Expense[]
-  children CostCategory[] @relation("CostCategoryTree")
+  lines          BudgetLine[]
+  expenses       Expense[]
+  recurringCosts RecurringCost[]
+  children       CostCategory[] @relation("CostCategoryTree")
 
   @@index([parentId])
 }
@@ -36,7 +37,8 @@ model Vendor {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  expenses Expense[]
+  expenses       Expense[]
+  recurringCosts RecurringCost[]
 
   @@index([taxId])
 }
@@ -154,6 +156,7 @@ model Expense {
   voidReason     String? // @long
   ticketId       String? // module tickets
   assetId        String? // module assets
+  recurringCostId String?
   sourceImportId String?
   createdById    String?
   createdAt      DateTime  @default(now())
@@ -163,6 +166,7 @@ model Expense {
   category     CostCategory   @relation(fields: [categoryId], references: [id])
   budgetLine   BudgetLine?    @relation(fields: [budgetLineId], references: [id])
   sourceImport ExpenseImport? @relation(fields: [sourceImportId], references: [id])
+  recurringCost RecurringCost? @relation(fields: [recurringCostId], references: [id])
 
   @@index([fiscalYear, period])
   @@index([invoiceKey])
@@ -171,6 +175,7 @@ model Expense {
   @@index([budgetLineId])
   @@index([ticketId])
   @@index([assetId])
+  @@index([recurringCostId, expenseDate])
 }
 
 // One applied expense import (dry runs are not stored).
@@ -204,4 +209,41 @@ model Commitment {
 
   @@index([ticketId])
   @@index([budgetLineId, status])
+}
+
+// Subscription, maintenance, lease, line … that renews (docs/12 §3.4). `amount` is one term's
+// charge in `currency`; `fxRate` (manual) turns it into base currency for drafts and forecasts.
+model RecurringCost {
+  id              String    @id
+  name            String
+  vendorId        String?
+  vendorName      String? // snapshot, or free text without a vendor record
+  categoryId      String
+  departmentId    String // cost centre (module org)
+  systemId        String? // module access
+  assetId         String? // module assets
+  amount          Decimal
+  currency        String
+  fxRate          Decimal   @default(1)
+  frequency       String // RECURRING_FREQUENCY
+  startDate       DateTime // first charge; later charges every term after it
+  endDate         DateTime?
+  nextRenewalDate DateTime
+  noticeDays      Int       @default(60)
+  autoRenew       Boolean   @default(false)
+  ownerUserId     String?
+  status          String    @default("ACTIVE") // RECURRING_COST_STATUS
+  noticeSentFor   DateTime? // the renewal date `budget.renewal_due` was last sent for
+  notes           String? // @long
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  vendor   Vendor?      @relation(fields: [vendorId], references: [id])
+  category CostCategory @relation(fields: [categoryId], references: [id])
+  expenses Expense[]
+
+  @@index([status, nextRenewalDate])
+  @@index([categoryId])
+  @@index([vendorId])
 }

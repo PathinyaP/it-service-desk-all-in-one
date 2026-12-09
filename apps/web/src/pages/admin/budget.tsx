@@ -423,6 +423,8 @@ export function BudgetSettingsPage(): React.JSX.Element {
     currency: (value('budget.baseCurrency') as string | undefined) ?? 'THB',
     vat: ((value('budget.vatRates') as number[] | undefined) ?? []).join(', '),
     wht: ((value('budget.whtRates') as number[] | undefined) ?? []).join(', '),
+    renewalTickets: (value('budget.renewalTickets') as boolean | undefined) ?? false,
+    recurringDrafts: (value('budget.recurringDrafts') as boolean | undefined) ?? false,
   };
   const [edits, setEdits] = useState<Partial<typeof stored>>({});
   const shown = { ...stored, ...edits };
@@ -447,6 +449,12 @@ export function BudgetSettingsPage(): React.JSX.Element {
       if (edits.vat !== undefined) await put('budget.vatRates', parseRates(edits.vat));
       if (edits.wht !== undefined) await put('budget.whtRates', parseRates(edits.wht));
       if (fallback !== undefined) await put('budget.fallbackApproverId', fallback?.id ?? '');
+      if (edits.renewalTickets !== undefined) {
+        await put('budget.renewalTickets', edits.renewalTickets);
+      }
+      if (edits.recurringDrafts !== undefined) {
+        await put('budget.recurringDrafts', edits.recurringDrafts);
+      }
     },
     onSuccess: async () => {
       setEdits({});
@@ -508,6 +516,20 @@ export function BudgetSettingsPage(): React.JSX.Element {
           hint={t('admin:budget.settings.fallbackApproverHint')}
           value={shownFallback}
           onChange={setFallback}
+        />
+        <CheckboxField
+          label={t('admin:budget.settings.renewalTickets')}
+          checked={shown.renewalTickets}
+          onChange={(e) => {
+            setEdits((s) => ({ ...s, renewalTickets: e.target.checked }));
+          }}
+        />
+        <CheckboxField
+          label={t('admin:budget.settings.recurringDrafts')}
+          checked={shown.recurringDrafts}
+          onChange={(e) => {
+            setEdits((s) => ({ ...s, recurringDrafts: e.target.checked }));
+          }}
         />
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={save.isPending}>

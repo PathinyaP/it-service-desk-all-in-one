@@ -1,7 +1,7 @@
 # modules/budget
 
 IT budget & expense control (docs/12-it-budget.md, ADR-007). Built so far: cost categories and
-vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3). Commitments and recurring costs follow.
+vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3), commitments (M9c.4), recurring costs (M9c.5).
 
 - API: `/api/v1/cost-categories` (read: `budget.read|manage`, `expense.read|manage`; change:
   `budget.manage`), `/api/v1/vendors` (read: the same plus `asset.write` for the asset form's
@@ -68,3 +68,20 @@ vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3). Commitments and recurri
 - Audit: `budget.commitment.opened|released|cancelled`, `budget.estimate.updated`.
 - Shortcuts: decided approvals are not re-run after an estimate change; a voided expense does not
   re-open a released commitment; changing an item's mode affects requests in flight.
+
+## Recurring costs (`recurring.ts`, `recurring-repo.ts`, `recurring-routes.ts`)
+
+- API: `/api/v1/recurring-costs` (read: `expense.read|manage`; change, soft delete: `expense.manage`).
+- `amount` is one term's charge; foreign currency carries a manual `fxRate` (not in docs/12 §2; added
+  so drafts and the forecast can use base currency). Charges fall on `startDate` + whole terms.
+- Daily job `budget.renewals`: ENDED after `endDate`, or at `nextRenewalDate` when NOTICE_GIVEN;
+  ACTIVE + `autoRenew` past its date moves by whole terms (anchored, no month-end drift); without
+  `autoRenew` it stays overdue for the owner. Once `nextRenewalDate - noticeDays` is reached it emits
+  `budget.renewal_due` once per renewal date (`noticeSentFor`), with a SERVICE_REQUEST ticket raised
+  by the owner when `budget.renewalTickets` is on.
+- `budget.recurringDrafts`: a DRAFT expense (no creator, budget line when exactly one fits) for the
+  charge in the current month, once per cost and date, also when it was voided since.
+- Expenses carry `recurringCostId` ("Record this period" in Agent -> Recurring costs).
+- Audit: `budget.recurring.created|updated|deleted|renewed|ended|renewal_due`.
+- Not built: `budgetLineId` on the cost (the line is found per year instead), attachments, system and
+  asset pickers in the UI (API only), drafts for months the job missed.

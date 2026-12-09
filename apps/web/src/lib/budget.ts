@@ -7,6 +7,7 @@ import {
   expenseLineOptionSchema,
   expenseSchema,
   expenseSettingsSchema,
+  recurringCostSchema,
   vendorSchema,
   type ExpenseListQuery,
 } from '@itdesk/shared';
@@ -79,3 +80,9 @@ export const commitmentsQuery = (ticketId: string) =>
     queryFn: ({ signal }) =>
       apiGet(`/api/v1/commitments?ticketId=${ticketId}`, z.array(commitmentSchema), signal),
   });
+
+export const recurringCostsQuery = queryOptions({
+  queryKey: ['recurring-costs'],
+  queryFn: ({ signal }) =>
+    apiGet('/api/v1/recurring-costs', z.array(recurringCostSchema), signal),
+});

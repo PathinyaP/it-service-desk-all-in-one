@@ -211,6 +211,17 @@ export function AgentLayout(): React.JSX.Element {
                 </Link>
               </li>
             )}
+            {expenses && (
+              <li>
+                <Link
+                  to="/agent/recurring-costs"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:recurring.title')}
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       }

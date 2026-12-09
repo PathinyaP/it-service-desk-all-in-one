@@ -28,6 +28,7 @@ export interface ExpenseData {
   amountBase: string;
   ticketId: string | null;
   assetId: string | null;
+  recurringCostId: string | null;
 }
 
 export interface ExpenseRow extends ExpenseData {
@@ -61,6 +62,7 @@ const fields = {
   amountBase: true,
   ticketId: true,
   assetId: true,
+  recurringCostId: true,
   status: true,
   voidReason: true,
   createdById: true,
@@ -134,7 +136,7 @@ export class ExpenseRepository extends BaseRepository {
   }
 
   async create(
-    data: ExpenseData & { status: ExpenseStatus; createdById: string },
+    data: ExpenseData & { status: ExpenseStatus; createdById: string | null },
   ): Promise<string> {
     const id = this.newId();
     await this.db.expense.create({ data: { id, ...data, invoiceKey: invoiceKey(data.invoiceNo) } });
@@ -243,5 +245,14 @@ export class ExpenseRepository extends BaseRepository {
 
   async assetExists(id: string): Promise<boolean> {
     return (await this.db.asset.count({ where: { id, ...notDeleted } })) > 0;
+  }
+
+  async recurringCostExists(id: string): Promise<boolean> {
+    return (await this.db.recurringCost.count({ where: { id, ...notDeleted } })) > 0;
+  }
+
+  /** Whether the recurring cost already has an expense dated `date` (any status). */
+  async hasRecurringCharge(recurringCostId: string, date: Date): Promise<boolean> {
+    return (await this.db.expense.count({ where: { recurringCostId, expenseDate: date } })) > 0;
   }
 }

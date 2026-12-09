@@ -351,6 +351,7 @@ export class ExpenseService {
         amountBase: fromCents(toBaseCents(toCents(amountNet), fxRate)),
         ticketId: null,
         assetId: null,
+        recurringCostId: null,
       };
       const key = dupKey(data.vendorId, data.vendorName, data.invoiceNo);
       const duplicate = key !== null && seen.has(key);
@@ -455,6 +456,13 @@ export class ExpenseService {
     if (input.assetId && !(await this.repo.assetExists(input.assetId))) {
       throw new UnknownReferenceError('assetId');
     }
+    if (
+      input.recurringCostId &&
+      input.recurringCostId !== before?.recurringCostId &&
+      !(await this.repo.recurringCostExists(input.recurringCostId))
+    ) {
+      throw new UnknownReferenceError('recurringCostId');
+    }
 
     const expenseDate = new Date(`${input.expenseDate}T00:00:00Z`);
     const posting =
@@ -504,6 +512,7 @@ export class ExpenseService {
       amountBase: fromCents(toBaseCents(toCents(input.amountNet), fxRate)),
       ticketId: input.ticketId,
       assetId: input.assetId,
+      recurringCostId: input.recurringCostId,
     };
   }
 
@@ -543,6 +552,7 @@ export class ExpenseService {
       ticketNumber: r.ticketId ? (tickets.get(r.ticketId) ?? null) : null,
       assetId: r.assetId,
       assetTag: r.assetId ? (assets.get(r.assetId) ?? null) : null,
+      recurringCostId: r.recurringCostId,
       createdBy: r.createdById
         ? { id: r.createdById, displayName: users.get(r.createdById) ?? '' }
         : null,
