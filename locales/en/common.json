@@ -1046,5 +1046,66 @@
         "too_long": "too long"
       }
     }
+  },
+  "expense": {
+    "title": "Expenses",
+    "new": "New expense",
+    "edit": "Edit expense",
+    "empty": "No expenses found.",
+    "allStatuses": "All statuses",
+    "search": "Search invoice, PO, vendor or text",
+    "linkedTo": "Ticket / asset",
+    "record": "Record",
+    "void": "Void",
+    "voidText": "Expenses are never deleted. A void expense stays in the register but no longer counts.",
+    "voidReason": "Reason",
+    "otherVendor": "Other (type the name)",
+    "noLine": "No budget line",
+    "noLines": "No line of the active budget plan fits this cost category and cost centre.",
+    "lineOption": "{{name}}, {{left}} left",
+    "overBudget": "This expense is more than the {{left}} left on the budget line.",
+    "postingHint": "Posted in FY{{fy}}",
+    "currencyHint": "Empty = {{base}}",
+    "saveAsDraft": "Save as draft (does not count as actual yet)",
+    "attachments": "Invoice and documents",
+    "costs": "Costs",
+    "addCost": "Add cost",
+    "status": {
+      "DRAFT": "Draft",
+      "RECORDED": "Recorded",
+      "VOID": "Void"
+    },
+    "field": {
+      "expenseDate": "Invoice date",
+      "vendor": "Vendor",
+      "vendorName": "Vendor name",
+      "invoiceNo": "Invoice no.",
+      "poNo": "PO no.",
+      "description": "Description",
+      "budgetLine": "Budget line",
+      "currency": "Currency",
+      "fxRate": "Exchange rate",
+      "amountNet": "Net amount",
+      "vatAmount": "VAT",
+      "whtAmount": "Withholding tax",
+      "amountBase": "Net (base currency)"
+    },
+    "import": {
+      "title": "Import expenses",
+      "description": "CSV or XLSX (first sheet), for example an accounting export. Required columns: expenseDate (yyyy-mm-dd or dd/mm/yyyy), description, category (code or name), department (cost centre, code or name), amountNet. Optional: vendor (name or tax ID), invoiceNo, poNo, vatAmount, whtAmount, currency, fxRate. Rows with a vendor and invoice number already recorded are skipped.",
+      "apply": "Import {{count}} expenses",
+      "summary": "{{create}} to import, {{skip}} duplicates skipped, {{error}} with problems. Nothing is saved while any row has a problem.",
+      "issue": {
+        "date_invalid": "not a date",
+        "category_unknown": "unknown or inactive cost category",
+        "department_unknown": "unknown department",
+        "description_missing": "description missing",
+        "amount_invalid": "not an amount",
+        "currency_invalid": "not a 3-letter currency code",
+        "fx_invalid": "exchange rate missing or not a number",
+        "too_long": "too long",
+        "duplicate": "already recorded (same vendor and invoice number), skipped"
+      }
+    }
   }
 }

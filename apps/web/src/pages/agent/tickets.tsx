@@ -41,6 +41,7 @@ import {
 } from '@/lib/ticket-labels';
 import { articleFromTicket } from '@/lib/kb';
 import { isEmptyHtml } from '@/lib/tickets';
+import { CostsPanel } from '@/pages/agent/expenses';
 import { cn } from '@/lib/utils';
 import {
   bulkChange,
@@ -896,6 +897,7 @@ function RequesterPanel({ ticket }: { ticket: TicketDetail }) {
           {t('common:workspace.created', { when: when(ticket.createdAt) })}
         </p>
       </section>
+      <CostsPanel ticketId={ticket.id} />
     </aside>
   );
 }

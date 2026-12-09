@@ -1,7 +1,7 @@
 # modules/budget
 
 IT budget & expense control (docs/12-it-budget.md, ADR-007). Built so far: cost categories and
-vendors (M9c.1), budget plans (M9c.2). Expenses, commitments and recurring costs follow.
+vendors (M9c.1), budget plans (M9c.2), expenses (M9c.3). Commitments and recurring costs follow.
 
 - API: `/api/v1/cost-categories` (read: `budget.read|manage`, `expense.read|manage`; change:
   `budget.manage`), `/api/v1/vendors` (read: the same plus `asset.write` for the asset form's
@@ -33,3 +33,18 @@ vendors (M9c.1), budget plans (M9c.2). Expenses, commitments and recurring costs
   lines (amounts only with `copyAmounts`), skipping deleted categories.
 - Import (CSV/XLSX): lines are added, never matched; nothing is saved while any row has an issue.
 - Audit: `budget.plan.*`, `budget.line.*`, `budget.lines.imported`, `budget.transfer.*`.
+
+## Expenses (`expenses.ts`, `expenses-repo.ts`, `expenses-routes.ts`)
+
+- API: `/api/v1/expenses` (+ `/:id/record`, `/:id/void`, `/import`), `/api/v1/expense-budget-lines`,
+  `/api/v1/expense-settings`. Read: `expense.read|manage`; change: `expense.manage`.
+- DRAFT / RECORDED / VOID. Only RECORDED counts as actual. Never deleted; void needs a reason
+  (409 `expense_status` when already void, also on edit).
+- Posting period (`fiscalYear`, `period`) defaults to the period of `expenseDate`.
+- `budgetLineId`: a line of the posting year's active plan with the same category + cost centre.
+- `currency` empty = base currency (rate 1); `amountBase` = net x `fxRate`, rounded half up.
+- Duplicate = same vendor (record, else name) + invoice number (`invoiceKey`, lower case) among
+  not-void expenses: 409 `expense_duplicate`; on import the row is skipped.
+- Attachments: pending uploads in `attachmentIds`, owner entity `Expense`; any expense reader can
+  download them.
+- Audit: `budget.expense.created|updated|recorded|voided`, `budget.expenses.imported`.

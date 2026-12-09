@@ -60,6 +60,9 @@ import {
   writeSetupCodeFile,
 } from './modules/identity/setup-code.ts';
 import { registerIdentityRoutes } from './modules/identity/routes.ts';
+import { EXPENSE_FILES, ExpenseService } from './modules/budget/expenses.ts';
+import { ExpenseRepository } from './modules/budget/expenses-repo.ts';
+import { registerExpenseRoutes } from './modules/budget/expenses-routes.ts';
 import { BudgetPlanService } from './modules/budget/plans.ts';
 import { BudgetPlanRepository } from './modules/budget/plans-repo.ts';
 import { registerBudgetPlanRoutes } from './modules/budget/plans-routes.ts';
@@ -438,10 +441,17 @@ async function registerModules(
     new AccessReviewService({ repo: new AccessReviewRepository(database), audit, tickets }),
   );
   registerBudgetRoutes(app, new BudgetService({ repo: new BudgetRepository(database), audit }));
-  registerBudgetPlanRoutes(
-    app,
-    new BudgetPlanService({ repo: new BudgetPlanRepository(database), audit, settings }),
-  );
+  const budgetPlans = new BudgetPlanRepository(database);
+  registerBudgetPlanRoutes(app, new BudgetPlanService({ repo: budgetPlans, audit, settings }));
+  const expenses = new ExpenseService({
+    repo: new ExpenseRepository(database),
+    plans: budgetPlans,
+    audit,
+    settings,
+    files,
+  });
+  files.registerAccess(EXPENSE_FILES, (principal) => expenses.canDownload(principal));
+  registerExpenseRoutes(app, expenses);
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

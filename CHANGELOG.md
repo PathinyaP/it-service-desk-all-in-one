@@ -6,16 +6,16 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Design decisions answered (2026-12-06)
-- **Q-001 → ADR-005:** passwords on the NCSC top-100k breached list are now refused
+- **Q-001 â†’ ADR-005:** passwords on the NCSC top-100k breached list are now refused
   (`weak_password` with issue `too_common`, any case). The list comes from SecLists (MIT); it is
   stored as `apps/server/assets/common-passwords.txt` (8+ characters, lower-cased, 46,483 entries,
   ~450 KB) with sources in `apps/server/assets/README.md`, loaded once at start-up and checked
   offline. Rebuild script: `apps/server/scripts/password-list.ts`. The short own list stays as an
   addition. Existing passwords are not re-checked; the rule applies when a password is set.
-- **Q-002 → ADR-006:** the setup code stays in `setup-code.txt` (never logged). Logo, email and
+- **Q-002 â†’ ADR-006:** the setup code stays in `setup-code.txt` (never logged). Logo, email and
   sample-data steps join the setup wizard when those features land (M10 email task updated).
 
-### M4 — Org & people
+### M4 â€” Org & people
 
 #### Profile page (2026-12-06)
 - New API for every signed-in user (no permission needed; spec updated):
@@ -80,11 +80,11 @@ versions follow [SemVer](https://semver.org/).
 - Admins set a user's password directly until the email channel (M10) can send reset links.
 - CSV import never creates departments or locations; an unknown one is a row problem.
 
-### M3 — Web shell (in progress)
+### M3 â€” Web shell (in progress)
 
 #### First-run setup wizard (2026-12-06)
 - While no user exists, the server writes a one-time setup code to `setup-code.txt` in its data
-  folder (FILE_STORAGE_PATH; owner-only file, new code on every restart, never in the log — the log
+  folder (FILE_STORAGE_PATH; owner-only file, new code on every restart, never in the log â€” the log
   names the file). Once a user exists the file is removed and setup stays closed.
 - New public endpoints: `GET /api/v1/setup` (`required` on first run) and
   `POST /api/v1/setup/admin` (setup code + name + email + password; password policy applies). It
@@ -111,8 +111,8 @@ versions follow [SemVer](https://semver.org/).
 #### Web i18n with database languages (2026-12-06)
 - Web app uses i18next 27.2.11 + react-i18next 18.0.3 (ADR-001). English is bundled, so the app
   still works if the API cannot be reached; `t('ns:key')` keeps its signature.
-- Before the first render the app picks the UI language — choice on this device → user's profile
-  language → browser → organisation default → English — and loads its text. `<html lang dir>`
+- Before the first render the app picks the UI language â€” choice on this device â†’ user's profile
+  language â†’ browser â†’ organisation default â†’ English â€” and loads its text. `<html lang dir>`
   follow it. A saved choice for a language that is no longer available is ignored.
 - New public endpoints: `GET /api/v1/i18n/languages` (English, languages in `locales/`, and
   languages enabled in the `Language` table, with the organisation default) and
@@ -129,14 +129,14 @@ versions follow [SemVer](https://semver.org/).
   until profiles can be edited (M4); then the choice will be saved to the profile.
 - Changing language reloads the page (simple, and every text and `<html dir>` follows).
 - Language and UI-text answers may be cached for 60 s; admin changes made in the database reach the
-  server on restart until Admin → Languages (M13) reloads them.
+  server on restart until Admin â†’ Languages (M13) reloads them.
 
 #### Sign-in screens, workspace layouts, language switcher, command palette (2026-12-06)
 - Sign-in pages: sign in (remember me), two-step code (TOTP or recovery code), forced MFA
   enrolment (QR code + manual key, recovery codes shown once), forgot password (same answer for
-  known and unknown addresses), reset password from the email link (`/reset-password#token=…`;
+  known and unknown addresses), reset password from the email link (`/reset-password#token=â€¦`;
   the token is removed from the address bar on load; failed password rules are listed).
-- Route guards: signed-out visits go to `/login?redirect=…` and come back after sign-in (same-site
+- Route guards: signed-out visits go to `/login?redirect=â€¦` and come back after sign-in (same-site
   paths only); half-finished sign-ins go to the MFA step; `/` opens the user's landing page.
   A 401 from any later call drops the cached session and returns to sign-in.
 - Layouts: portal (16 px base, centred), agent (14 px, left rail for views), admin (14 px, section
@@ -144,7 +144,7 @@ versions follow [SemVer](https://semver.org/).
   language and sign-out; skip-to-content link; friendly error page instead of a stack trace.
 - Workspaces follow permissions, not role names (roles are editable): agent = any ticket
   read/update team/all; admin = settings, user, role or org management; everyone gets the portal.
-  Landing: agent → admin → portal.
+  Landing: agent â†’ admin â†’ portal.
 - `GET /api/v1/auth/session` (and login / MFA answers) now include `permissions`: the user's
   effective permission keys, empty until the sign-in is complete. Spec updated.
 - Command palette shell (Ctrl+K / Cmd+K, agent and admin): search box with keyboard list
@@ -156,12 +156,12 @@ versions follow [SemVer](https://semver.org/).
 - shadcn/ui components added: Input, Label, Card, Dialog. New dependency `uqr` 0.1.3 (ADR-001).
 - Tests: workspace/landing rules for every seeded role, open-redirect guard, palette filter and
   shortcut, i18n lookup, session permissions (server). Playwright smoke now mocks the API
-  (sign-in round trip, workspace redirect, theme, not-found) — still not run here (no Playwright
+  (sign-in round trip, workspace redirect, theme, not-found) â€” still not run here (no Playwright
   browser on the dev PC). All flows, including MFA enrolment and verify, were checked by hand
   against a local SQLite server.
 
 **Decisions made inside the design (Claude Code):**
-- The command palette is for agents and admins only (docs/05 §1.4 "keyboard-first for agents");
+- The command palette is for agents and admins only (docs/05 Â§1.4 "keyboard-first for agents");
   the portal keeps a simple header.
 - Admin navigation shows its sections as plain text until each page exists (no dead links).
 - The MFA QR code is generated in the browser (`uqr`), not by a server or online service.
@@ -178,7 +178,7 @@ versions follow [SemVer](https://semver.org/).
 - Dark mode: light / dark / system toggle, saved in `localStorage` (`itdesk.theme`);
   `public/theme-init.js` applies it before first paint (external file because the CSP blocks inline
   scripts).
-- Placeholder routes `/portal`, `/agent`, `/admin` (`/` → `/portal`) and a not-found page, until the
+- Placeholder routes `/portal`, `/agent`, `/admin` (`/` â†’ `/portal`) and a not-found page, until the
   layouts and role-based landing of the next task.
 - New dependencies pinned in ADR-001 (TanStack, Tailwind, radix-ui, CVA, clsx, tailwind-merge,
   tw-animate-css, lucide-react, zod in web).
@@ -192,7 +192,7 @@ versions follow [SemVer](https://semver.org/).
   releases less than a day old; the guard was kept.
 - Code-based routing (no route generator) keeps the build simple; can move to file routes later.
 
-### M2 — Core platform (in progress)
+### M2 â€” Core platform (in progress)
 
 #### OpenAPI spec and `/api/docs` (2026-12-06)
 - OpenAPI 3.1 generated from the routes: each `/api/v1/` route declares `config.docs` (summary, tag,
@@ -219,7 +219,7 @@ versions follow [SemVer](https://semver.org/).
 - `core/i18n`: i18next loads `locales/<lang>/*.json` (+ `_meta.json`) at start-up, then enabled
   `Language` rows and admin `UiMessage` overrides from the DB. Missing keys fall back to English.
   New optional env `LOCALES_PATH`.
-- Request language: user preference → `Accept-Language` → `general.defaultLocale` → `en`
+- Request language: user preference â†’ `Accept-Language` â†’ `general.defaultLocale` â†’ `en`
   (`app.localeOf(request)`).
 - API errors: problem+json `title` is now in the caller's language (`errors:<code>`); for 4xx the
   English message moves to `detail`. All error codes are listed in `ERROR_CODES`
@@ -256,7 +256,7 @@ versions follow [SemVer](https://semver.org/).
   area decides the permission: `general.*` / `branding.*` need `settings.write`; `security.*`,
   `uploads.*` and any other area need `settings.security.write`.
 - Job queue in the DB (ADR-003, `core/jobs`): typed job types, portable atomic claim (no two workers
-  run the same job), 5-minute lease with reclaim, back-off 30 s … 1 h, `DEAD` after `maxAttempts`,
+  run the same job), 5-minute lease with reclaim, back-off 30 s â€¦ 1 h, `DEAD` after `maxAttempts`,
   `PermanentJobError`. Scheduler for recurring jobs (no duplicate while one is pending). Built-in
   cleanups: finished jobs (daily), ended sessions/tokens (hourly), unattached uploads (6-hourly).
 - Files (`modules/files`): local storage under random keys, `POST /api/v1/files` (multipart, field
@@ -275,7 +275,7 @@ versions follow [SemVer](https://semver.org/).
 - `DEAD` jobs are kept until an admin deals with them (admin UI in a later milestone).
 #### RBAC (2026-12-06)
 - 49 permission constants in `packages/shared/src/permissions.ts` (tickets, approvals, KB, assets, reports,
-  people/org, settings areas, API tokens, data export, audit log, IT-audit permissions from docs/11 §5) and
+  people/org, settings areas, API tokens, data export, audit log, IT-audit permissions from docs/11 Â§5) and
   six default roles: End user, Approver, Agent, Team lead, Admin, Auditor (read-only).
 - Seed (`pnpm db:seed`) mirrors permissions into `Permission` and creates the system roles; re-seeding keeps
   admin edits, adds permissions that are new in a release to the default roles that list them, and keeps
@@ -290,7 +290,7 @@ versions follow [SemVer](https://semver.org/).
 
 **Decisions made inside the design (Claude Code):**
 - Internal notes split into `ticket.internal.read` / `ticket.internal.write` so the Auditor can read but not write.
-- Approver keeps its own role as in docs/01 §2; who approves what is decided per approval in M7.
+- Approver keeps its own role as in docs/01 Â§2; who approves what is decided per approval in M7.
 - Row-scope misses answer 404 (not 403) against id probing; a missing permission on a route answers 403.
 - Unknown permission keys left in the DB grant nothing.
 
@@ -305,15 +305,15 @@ versions follow [SemVer](https://semver.org/).
 - DB sessions (token hash only) in an httpOnly SameSite=Lax cookie (Secure on https), sliding idle
   timeout from settings, rotation after MFA and MFA enrolment, logout everywhere; password change ends
   other sessions, reset ends all.
-- CSRF: signed double submit — `x-csrf-token` = HMAC(session token) on every unsafe request with a session.
+- CSRF: signed double submit â€” `x-csrf-token` = HMAC(session token) on every unsafe request with a session.
 - Lockout after `security.lockout.maxFailures` wrong passwords or MFA codes; identical
   `invalid_credentials` answer and timing for unknown, inactive and locked accounts.
-- TOTP (otplib, ±30 s, a code is never accepted twice) with secrets encrypted at rest; 10 single-use
+- TOTP (otplib, Â±30 s, a code is never accepted twice) with secrets encrypted at rest; 10 single-use
   recovery codes (hashed); MFA required for roles in `security.mfa.requiredRoles` (default `admin`),
   who must enrol before using the app and cannot disable it.
 - Password reset: 256-bit token, hashed, 30 min, single use, newest link only; same 202 answer whether
   the account exists; mail is sent without waiting so timing does not tell either.
-- Per-IP rate limits (`@fastify/rate-limit`): login/MFA 10/min, forgot/reset 5 per 15 min → 429
+- Per-IP rate limits (`@fastify/rate-limit`): login/MFA 10/min, forgot/reset 5 per 15 min â†’ 429
   `rate_limited` with `Retry-After`.
 - `AppError` carries RFC 9457 extension members (e.g. `issues`); new `ValidationError`,
   `UnauthenticatedError`, `ForbiddenError`; `parseInput()` validates bodies with shared schemas.
@@ -329,17 +329,17 @@ versions follow [SemVer](https://semver.org/).
 - Reset link carries the token in the URL fragment (`#token=`) so it never reaches server/proxy logs.
 - Auth routes are public or "own session" only; permission declarations come with RBAC (next task).
 - Security events are logged as structured log lines until the audit service exists (next tasks).
-- Breached-password list (docs/06) not bundled yet: licence/data-source decision → **open question Q-001**.
+- Breached-password list (docs/06) not bundled yet: licence/data-source decision â†’ **open question Q-001**.
 #### Settings service (2026-12-06)
-- Settings registry `SETTINGS` in `packages/shared/src/settings.ts`: key → Zod schema, default, `secret` flag.
+- Settings registry `SETTINGS` in `packages/shared/src/settings.ts`: key â†’ Zod schema, default, `secret` flag.
   V1 keys: org name, default locale, time zone, brand colours, security policy (password length, lockout,
-  idle timeouts, MFA-required roles — "Standard" profile defaults from docs/06), upload size/types.
+  idle timeouts, MFA-required roles â€” "Standard" profile defaults from docs/06), upload size/types.
 - `SettingsService` (`apps/server/src/core/settings/`): typed `get` (default when unset), validated `set`
   (same value = no-op), `reset`, masked `list()` for APIs, `onChange` events (old/new value, secrets as
   `********`), in-memory cache loaded once and updated on write.
 - `core/crypto/secret-box.ts`: AES-256-GCM, key from `APP_SECRET` via HKDF-SHA256 per purpose, setting key as
   associated data (a ciphertext moved to another key fails), versioned `v1.` envelope.
-- `@itdesk/db/testing` → `setupTestDatabase()`; the server tests now share one migrated test database
+- `@itdesk/db/testing` â†’ `setupTestDatabase()`; the server tests now share one migrated test database
   (SQLite temp file locally, CI containers per provider), so server integration tests run on all three DBs.
 
 **Decisions made inside the design (Claude Code):**
@@ -348,7 +348,7 @@ versions follow [SemVer](https://semver.org/).
 - A stored value that no longer fits its schema falls back to the default with a warning (no crash at boot).
 - No settings HTTP routes yet: they need RBAC (next tasks) and come with the admin UI.
 
-### M1 — Database foundation (2026-12-06)
+### M1 â€” Database foundation (2026-12-06)
 - Prisma **7.10.1** (pinned) with driver adapters for SQLite (`better-sqlite3`), SQL Server (`mssql`) and PostgreSQL (`pg`).
 - All V1 models in `packages/db/prisma/models/*.prisma` (identity, rbac/org, tickets, catalogue/approvals,
   SLA/KB/assets, platform: notify, automation, survey, settings, audit, files, jobs, i18n; access governance).
@@ -375,7 +375,7 @@ versions follow [SemVer](https://semver.org/).
 **Decisions made inside the design (Claude Code):**
 - JSON columns are `String // @long` text, not Prisma `Json` (unsupported on SQL Server); repositories (de)serialise
   and validate with Zod. Docs 02/03 updated.
-- Plain `String` is `NVARCHAR(450)` on SQL Server so it can be indexed → short strings max 450 chars everywhere.
+- Plain `String` is `NVARCHAR(450)` on SQL Server so it can be indexed â†’ short strings max 450 chars everywhere.
 - Relations (FKs) within a module plus the core ones in docs/03; cross-module references are plain indexed id
   columns (modules talk through services).
 - `better-sqlite3` is 12.11.1 via the adapter (it requires `^12.6.0`), not 13.2.0 as listed earlier in ADR-001.
@@ -390,7 +390,7 @@ wildcards (wider results). Docker image build not run locally. `FILE_STORAGE_PAT
 server's working directory (unlike the SQLite path). Commit made with git hooks skipped (hooks cannot run on this PC);
 lint, format, typecheck and tests were run by hand.
 
-### M0 — Repo skeleton (2026-12-06)
+### M0 â€” Repo skeleton (2026-12-06)
 - pnpm 12 monorepo: `apps/server`, `apps/web`, `packages/db` (placeholder for M1), `packages/shared`, `locales/en`.
 - TypeScript 6.0.3 strict ESM, ESLint 10 flat config (`strictTypeChecked`, named-exports rule), Prettier, Vitest 5,
   Playwright 1.65 (smoke test), Husky + lint-staged pre-commit.
@@ -405,111 +405,116 @@ lint, format, typecheck and tests were run by hand.
 - `CONTRIBUTING.md`, `SECURITY.md`; exact versions recorded in ADR-001.
 
 **Decisions made inside the design (Claude Code):**
-- TypeScript pinned to 6.0.3, not 7.x — typescript-eslint 8.74 supports TS `<6.1` only.
+- TypeScript pinned to 6.0.3, not 7.x â€” typescript-eslint 8.74 supports TS `<6.1` only.
 - Server runs `.ts` directly with Node's built-in type stripping; no server build step, `tsx` not used (ADR-001).
 - pnpm build-script allow-list uses pnpm 12's `allowBuilds` (better-sqlite3, prisma, @prisma/engines).
 - `docs/` and Markdown are excluded from Prettier to keep the hand-formatted design docs unchanged.
-- Work happens on the `dev` branch (build plan §4).
+- Work happens on the `dev` branch (build plan Â§4).
 
 **Not tested locally:** Docker image build and compose (Docker is not installed on the dev PC), the SQL Server /
-PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), Playwright E2E (browsers not installed).
+PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix runs), Playwright E2E (browsers not installed).
 
 ### Token-saving conventions (2026-12-07)
-- `AGENTS.md` Token rules; `Docs:` section links under every open task in the build plan (M5–M12).
+- `AGENTS.md` Token rules; `Docs:` section links under every open task in the build plan (M5â€“M12).
 - `test-runner` subagent (Haiku) reports failures only; PreToolUse hook tails `pnpm test`/`vitest` output to 100 lines.
 - From here on, new CHANGELOG entries are appended at the end of this file (older entries above are newest-first).
 
-### M5 — Ticket service (2026-12-07)
-- `modules/tickets`: create (per-type/year numbers `INC-2026-00042`, org time zone), field changes, priority matrix + override with reason, assign (take / `assign.team` / `assign.all`), status moves by category, resolve with code + note, convert INC↔REQ (number kept), merge, links, parent; `TicketEvent` history; `ticket.created` / `ticket.changed` events.
+### M5 â€” Ticket service (2026-12-07)
+- `modules/tickets`: create (per-type/year numbers `INC-2026-00042`, org time zone), field changes, priority matrix + override with reason, assign (take / `assign.team` / `assign.all`), status moves by category, resolve with code + note, convert INCâ†”REQ (number kept), merge, links, parent; `TicketEvent` history; `ticket.created` / `ticket.changed` events.
 - Settings `tickets.numberPrefixes`, `tickets.resolution.required`, `tickets.resolution.codes`; 7 new error codes.
 - Rich text sanitised server-side with `sanitize-html` 2.18.2 (`core/html.ts`, ADR-001).
 
-### M5 — Statuses, categories, priority matrix admin (2026-12-07)
+### M5 â€” Statuses, categories, priority matrix admin (2026-12-07)
 - `/api/v1/ticket-statuses` create/change/reorder/delete (`settings.servicedesk.write`): every category keeps an active status, the default is an active NEW status, used statuses are deactivated, not deleted.
-- `/api/v1/categories` tree (depth ≤ 3, sibling-unique names, no cycles); `/api/v1/priority-matrix` moved to the SLA module.
+- `/api/v1/categories` tree (depth â‰¤ 3, sibling-unique names, no cycles); `/api/v1/priority-matrix` moved to the SLA module.
 - Admin pages Statuses, Categories and Ticket settings (matrix, number prefixes, resolution codes); error codes `status_required`, `category_too_deep`.
 
-### M5 — Comments, mentions, attachments (2026-12-07)
+### M5 â€” Comments, mentions, attachments (2026-12-07)
 - `/api/v1/tickets/:id/comments`: public replies and internal notes (`ticket.internal.*`), sanitised HTML, own pending uploads attached; ticket create takes `attachmentIds`; downloads guarded per ticket / note visibility.
-- Desk's first public reply sets first response and NEW → OPEN; requester reply PENDING → OPEN (setting `tickets.reopenOnRequesterReply`); @mentions add watchers; `ticket.commented` event.
+- Desk's first public reply sets first response and NEW â†’ OPEN; requester reply PENDING â†’ OPEN (setting `tickets.reopenOnRequesterReply`); @mentions add watchers; `ticket.commented` event.
 - Web: Tiptap 3.35.1 editor (`RichTextEditor`, @mention list) and `CommentThread` with uploads (ADR-001).
 
-### M5 — Agent workspace (2026-12-07)
+### M5 â€” Agent workspace (2026-12-07)
 - `/agent/tickets`: views (mine, unassigned, open, waiting, resolved, all), split list/detail, search, status/priority/team/assignee controls, resolve dialog, history, requester side panel (contact, VIP, other tickets), new-ticket dialog with uploads.
 - Shortcuts j/k, r, a, n, /; bulk take / status / priority with per-ticket results (`POST /tickets/bulk`).
 - Live updates over SSE (`GET /tickets/live`, ids only, scoped to what each agent may see).
 
-### M5 — Portal (2026-12-07)
+### M5 â€” Portal (2026-12-07)
 - Portal home, my tickets (open / all), report a problem (rich text, files, category, impact, urgency), ticket page with conversation; requesters see "Waiting on you" for PENDING.
-- Cancel, accept solution, reopen within `tickets.reopenDays` (reason posted as a reply), CSAT 1–5 + comment once (`Survey`); error codes `reopen_expired`, `survey_done`.
+- Cancel, accept solution, reopen within `tickets.reopenDays` (reason posted as a reply), CSAT 1â€“5 + comment once (`Survey`); error codes `reopen_expired`, `survey_done`.
 - KB suggestions in the report form wait for the knowledge base (M8).
 
-### M5 — Canned responses (2026-12-07)
+### M5 â€” Canned responses (2026-12-07)
 - `/api/v1/canned-responses`: personal replies for their owner; shared ones for everyone or one team need `canned.manage`; bodies sanitised; shared changes audited.
 - `POST /canned-responses/:id/render` fills `{{requester.firstName}}`, `{{requester.name}}`, `{{ticket.number}}`, `{{ticket.title}}`, `{{agent.name}}` (HTML-escaped) for a ticket the agent can read.
 - Web: picker in the desk reply box inserts the filled reply; `/agent/canned` page (list, search, create/edit with placeholder help, share and team for managers, delete).
 
-### M6 — Business calendars and holidays (2026-12-08)
+### M6 â€” Business calendars and holidays (2026-12-08)
 - `modules/sla/time.ts`: `addBusinessMinutes`, `businessMinutesBetween` (Temporal; overnight, weekend, holiday, lunch break, DST table tests).
 - `/api/v1/business-calendars` (+ `/holidays`): working hours per weekday, time zone, one default; audited; error codes `calendar_default_required`, `holiday_exists`.
 - Seed: Bank of Thailand holidays 2026 and 2027 into the default calendar (this year and next, once per year). Admin page Business hours.
 
-### M6 — SLA policies and clocks (2026-12-08)
-- `/api/v1/sla-policies` (+ `/order`): conditions, targets per priority × metric, escalations; audited. Seeded "Standard" policy; migration `sla_policy_escalations`.
+### M6 â€” SLA policies and clocks (2026-12-08)
+- `/api/v1/sla-policies` (+ `/order`): conditions, targets per priority Ã— metric, escalations; audited. Seeded "Standard" policy; migration `sla_policy_escalations`.
 - `SlaEngine`: clocks follow ticket events (start, first response, resolve, pause in PENDING, resume, reopen, priority change); `sla.check` job every minute warns, breaches, raises priority / moves team.
 - Tickets list and detail carry `sla` clocks; chips in the agent workspace; admin page SLA policies with the `sla.recalcOnPriorityChange` switch.
 
-### M7 — Services, catalogue items and forms (2026-12-08)
+### M7 â€” Services, catalogue items and forms (2026-12-08)
 - Shared form schema (`packages/shared/src/catalog.ts`): 11 question types, required, help, choices, `showIf` on an earlier question; `formAnswersSchema()` checks answers in browser and server.
 - `/api/v1/services`, `/api/v1/catalog-items` (+ `/translations/:locale`), audited; portal `/api/v1/catalog`, `/catalog/items/:id` (in the reader's language), `/catalog/items/:id/requests` (ticket routed to the item's team, answers in `Ticket.formAnswers` and the description), `/catalog/people` (names only, for the person question).
 - Seed: sample catalogue (3 services, 7 items). Web: admin Service catalogue page with form builder, live preview and translations; portal "Request something". Asset picker waits for M9.
 
-### M8 — Knowledge base (2026-12-08)
+### M8 â€” Knowledge base (2026-12-08)
 - `/api/v1/kb-articles` (+ `/status`, `/versions`, `/translations/:locale`, `/from-ticket`), `/api/v1/kb-categories`; status flow with writer/publisher rules, versions per language, audited status/delete/category changes; error code `ticket_not_resolved`.
 - `/api/v1/kb` search (all languages, reader's language first, tag/category filter) and `/api/v1/kb/:id` (view count, own vote) + `/feedback`. Migration `kb_article_tags` (`KbArticleTag`).
 - Web: portal Knowledge base pages, suggestions in "Report a problem", popular articles on portal home; agent KB list/editor (translations, version history, categories); "Create knowledge article" on resolved tickets. Seed: 10 starter articles.
 
-### M9 — Assets, basic (2026-12-08)
+### M9 â€” Assets, basic (2026-12-08)
 - `/api/v1/asset-types` (custom fields), `/api/v1/assets` (CRUD, history events, own/all row scope, `warrantyBefore`), `/api/v1/tickets/:id/assets` links; audited type/delete/import actions; error codes `asset_tag_taken`, `invalid_custom_field`.
 - CSV: `/api/v1/assets/import` (column mapping, dry run, all or nothing) and `/export` (same column names, formula guard); shared `toCsv`. Seed: 8 default asset types.
 - Web: agent Assets list/page/types/import, assets panel on tickets, portal "My assets". No schema migration (models existed since M1).
 
-### M9b.1 — System register, accounts and access grants (2026-12-08)
+### M9b.1 â€” System register, accounts and access grants (2026-12-08)
 - `/api/v1/systems` (+ `/:id/roles`), `/api/v1/system-roles/:id`, `/api/v1/system-accounts`, `/api/v1/access-grants` (+ `/:id/revoke`); permissions `audit.system.*` / `audit.access.*`; error codes `grant_exists`, `grant_revoked`.
 - History is the audit log (entity `System`, actions `access.*`, updates keep `changes`); grants are never edited or deleted, a revoke closes them; soft deletes blocked while in use.
 - Web: agent Systems list, system page (roles, accounts, history), account page (grant with request ticket number, revoke). No schema migration (models existed since M1).
 
-### M7.2 — Approval chains and approvals (2026-12-08)
+### M7.2 â€” Approval chains and approvals (2026-12-08)
 - `/api/v1/approval-chains` (admin, audited), `/api/v1/approvals` (mine + decision), `/api/v1/approval-links/:token` (signed, expiring, sign-in required), `/api/v1/tickets/:id/approvals`; error codes `approval_pending`, `approval_decided`, `approval_link_invalid`.
 - Catalogue items take an approval chain; requests wait in the new seeded `pending_approval` status; settings `approvals.fallbackApproverId`, `approvals.linkExpiryDays`; ticket events `APPROVAL_REQUESTED` / `APPROVAL_DECIDED`.
 - Web: admin Approval chains (+ settings), chain on the item editor, portal My approvals, link page `/portal/approve/<token>`, approvals panel on tickets. No schema migration (models existed since M1).
 
-### M9b.2 — Access linked to tickets, systems question (2026-12-08)
+### M9b.2 â€” Access linked to tickets, systems question (2026-12-08)
 - `/api/v1/tickets/:id/access-grants`: grants given (`requestTicketId`) or revoked (`revokeTicketId`) under a ticket; agent ticket side panel "Access".
 - Catalogue form question type `systems` with `/api/v1/catalog/systems` (active systems and roles, names only); answers are checked role ids, written into the description as "System: Role". No schema migration.
 
-### M9b.3 — Leaver check (2026-12-08)
+### M9b.3 â€” Leaver check (2026-12-08)
 - Catalogue question type `leaver` (person leaving) marks offboarding tickets; `/api/v1/tickets/:id/leaver-check` lists the person's active grants and assigned assets; agent ticket panel "Leaver check".
 - Setting `access.leaverCheck` (BLOCK default / WARN): BLOCK refuses resolving or closing while anything remains (409 `leaver_open_items`), via the new `TicketService.addCloseCheck`. No schema migration.
 
-### M9b.4 — Access import and reconciliation (2026-12-08)
+### M9b.4 â€” Access import and reconciliation (2026-12-08)
 - `POST /api/v1/access-imports`: a system's user list as CSV or XLSX, column mapping (guessed when absent), dry run by default. Creates accounts for matched people, updates status and last login, grants missing roles; never revokes. Findings: not in register, not in file, role not in file, orphan, dormant.
-- Agent system page → Import accounts (check, then import). New server dependency `exceljs` 4.4.0. No schema migration (`AccessImport` already existed).
+- Agent system page â†’ Import accounts (check, then import). New server dependency `exceljs` 4.4.0. No schema migration (`AccessImport` already existed).
 
-### M9b.5 — Access reports and time-limited users (2026-12-08)
-- `GET /api/v1/access-reports/{grants,matrix,accounts,leavers}` (`audit.reports.read`), JSON or `format=csv`: access register (user profile, privileged, without approval, removed), access matrix, shared/service/vendor/test accounts, leaver removal timeliness (days from the offboarding ticket). Agent → Access reports page.
+### M9b.5 â€” Access reports and time-limited users (2026-12-08)
+- `GET /api/v1/access-reports/{grants,matrix,accounts,leavers}` (`audit.reports.read`), JSON or `format=csv`: access register (user profile, privileged, without approval, removed), access matrix, shared/service/vendor/test accounts, leaver removal timeliness (days from the offboarding ticket). Agent â†’ Access reports page.
 - `User.accessUntil` (last day the user may sign in; admin user form): after it sign-in is refused and sessions end. Migration `user_access_until` (nullable column, all providers).
 
-### M9b.6 — Access review campaigns (2026-12-08)
-- `/api/v1/access-reviews`: draft, start (snapshot of active grants in scope, reviewer by system owner / user's manager / named, fallback reviewer when the rule finds nobody), cancel, close (all decided, follow-up tickets done), XLSX evidence pack. Agent → Access reviews; printable campaign page for PDF.
-- Reviewers: Portal → My access reviews (`/api/v1/my-access-reviews`, `/api/v1/access-review-decisions`); remove/change raise a ticket for the system's technical team. End user role gets `audit.review.decide`. New error codes `review_*`. No schema migration (tables existed).
+### M9b.6 â€” Access review campaigns (2026-12-08)
+- `/api/v1/access-reviews`: draft, start (snapshot of active grants in scope, reviewer by system owner / user's manager / named, fallback reviewer when the rule finds nobody), cancel, close (all decided, follow-up tickets done), XLSX evidence pack. Agent â†’ Access reviews; printable campaign page for PDF.
+- Reviewers: Portal â†’ My access reviews (`/api/v1/my-access-reviews`, `/api/v1/access-review-decisions`); remove/change raise a ticket for the system's technical team. End user role gets `audit.review.decide`. New error codes `review_*`. No schema migration (tables existed).
 
-### M9c.1 — Budget settings, cost categories, vendors (2026-12-09)
-- `/api/v1/cost-categories` (`budget.manage`; unique code, one level, CAPEX/OPEX, GL code text) and `/api/v1/vendors` (`expense.manage`); Admin → Budget pages for both plus budget settings (`budget.fiscalYearStartMonth`, `budget.baseCurrency`, `budget.vatRates`, `budget.whtRates`).
+### M9c.1 â€” Budget settings, cost categories, vendors (2026-12-09)
+- `/api/v1/cost-categories` (`budget.manage`; unique code, one level, CAPEX/OPEX, GL code text) and `/api/v1/vendors` (`expense.manage`); Admin â†’ Budget pages for both plus budget settings (`budget.fiscalYearStartMonth`, `budget.baseCurrency`, `budget.vatRates`, `budget.whtRates`).
 - New permissions `budget.read|manage|approve`, `expense.read|manage` (Auditor gets the reads). `Department.costCentreCode`; `Asset.vendorId` with a picker and import matching by vendor name or tax ID.
 - Migration `budget_categories_vendors` (new tables `CostCategory`, `Vendor`; nullable columns on `Department`, `Asset`).
 
-### M9c.2 — Budget plans, lines, transfers, import (2026-12-09)
+### M9c.2 â€” Budget plans, lines, transfers, import (2026-12-09)
 - `/api/v1/budget-plans` (+ `submit|return|approve|lock`, `lines`, `import`, `transfers`), `/api/v1/budget-lines/:id`, `/api/v1/budget-transfers/:id/approve|reject`; reads `budget.read|manage|approve`, changes `budget.manage`, decisions `budget.approve`.
-- Versions per FY (active = highest approved), copy from active plan or last FY, 12 monthly periods with even spread, transfers per period checked against what is left, CSV/XLSX line import with dry run. Agent → Budget planning.
+- Versions per FY (active = highest approved), copy from active plan or last FY, 12 monthly periods with even spread, transfers per period checked against what is left, CSV/XLSX line import with dry run. Agent â†’ Budget planning.
 - New error codes `budget_status`, `budget_draft_exists`, `budget_source_missing`, `budget_transfer_exceeds`. Migration `budget_plans` (`BudgetPlan`, `BudgetLine`, `BudgetLinePeriod`, `BudgetTransfer`).
+
+### M9c.3 — Expense register (2026-12-09)
+- `/api/v1/expenses` (+ `record`, `void`, `import`), `/api/v1/expense-budget-lines`, `/api/v1/expense-settings`; reads `expense.read|manage`, changes `expense.manage`. Agent → Expenses and a Costs panel ("Add cost") on agent ticket and asset pages.
+- DRAFT / RECORDED / VOID (never deleted), budget line of the active plan with what is left, manual FX to base currency, VAT/WHT amounts, invoice attachments, duplicate check on vendor + invoice no. (case-insensitive), CSV/XLSX import with dry run that skips duplicates.
+- New error codes `expense_status`, `expense_duplicate`. Migration `expenses` (`Expense`, `ExpenseImport`).

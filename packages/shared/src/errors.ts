@@ -92,6 +92,8 @@ export const ERROR_CODES = [
   'budget_draft_exists',
   'budget_source_missing',
   'budget_transfer_exceeds',
+  'expense_status',
+  'expense_duplicate',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

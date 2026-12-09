@@ -70,3 +70,4 @@ export type Priority = (typeof PRIORITY)[number];
 export const COST_SPEND_TYPES = ['CAPEX', 'OPEX'] as const;
 export const BUDGET_PLAN_STATUS = ['DRAFT', 'SUBMITTED', 'APPROVED', 'LOCKED'] as const;
 export const BUDGET_TRANSFER_STATUS = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+export const EXPENSE_STATUS = ['DRAFT', 'RECORDED', 'VOID'] as const;

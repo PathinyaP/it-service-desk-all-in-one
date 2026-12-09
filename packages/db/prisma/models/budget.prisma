@@ -15,6 +15,7 @@ model CostCategory {
 
   parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id])
   lines    BudgetLine[]
+  expenses Expense[]
   children CostCategory[] @relation("CostCategoryTree")
 
   @@index([parentId])
@@ -34,6 +35,8 @@ model Vendor {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
+
+  expenses Expense[]
 
   @@index([taxId])
 }
@@ -80,6 +83,7 @@ model BudgetLine {
   periods      BudgetLinePeriod[]
   transfersOut BudgetTransfer[]   @relation("TransferFrom")
   transfersIn  BudgetTransfer[]   @relation("TransferTo")
+  expenses     Expense[]
 
   @@index([planId])
   @@index([categoryId])
@@ -121,4 +125,63 @@ model BudgetTransfer {
   @@index([planId])
   @@index([fromLineId])
   @@index([toLineId])
+}
+
+// A cost: what was spent (docs/12 §3.3). Never deleted: VOID with a reason. Money is net, VAT and
+// WHT as entered; amountBase = amountNet × fxRate in the base currency.
+model Expense {
+  id             String    @id
+  expenseDate    DateTime // invoice / tax invoice date (UTC midnight)
+  fiscalYear     Int // posting period: derived from expenseDate, editable
+  period         Int
+  vendorId       String?
+  vendorName     String? // snapshot
+  invoiceNo      String?
+  invoiceKey     String? // lower-case invoiceNo, for the duplicate check on every database
+  poNo           String?
+  description    String
+  categoryId     String
+  departmentId   String // cost centre (module org)
+  budgetLineId   String?
+  amountNet      Decimal
+  vatAmount      Decimal   @default(0)
+  whtAmount      Decimal   @default(0)
+  currency       String
+  fxRate         Decimal   @default(1)
+  amountBase     Decimal
+  status         String    @default("RECORDED") // EXPENSE_STATUS
+  voidReason     String? // @long
+  ticketId       String? // module tickets
+  assetId        String? // module assets
+  sourceImportId String?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  vendor       Vendor?        @relation(fields: [vendorId], references: [id])
+  category     CostCategory   @relation(fields: [categoryId], references: [id])
+  budgetLine   BudgetLine?    @relation(fields: [budgetLineId], references: [id])
+  sourceImport ExpenseImport? @relation(fields: [sourceImportId], references: [id])
+
+  @@index([fiscalYear, period])
+  @@index([invoiceKey])
+  @@index([categoryId])
+  @@index([departmentId])
+  @@index([budgetLineId])
+  @@index([ticketId])
+  @@index([assetId])
+}
+
+// One applied expense import (dry runs are not stored).
+model ExpenseImport {
+  id           String   @id
+  fileName     String?
+  mapping      String // @long — JSON text: column → header
+  rowCount     Int
+  createdCount Int
+  skippedCount Int
+  importedById String?
+  importedAt   DateTime @default(now())
+
+  expenses Expense[]
 }

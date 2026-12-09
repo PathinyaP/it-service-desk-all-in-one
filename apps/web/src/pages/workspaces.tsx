@@ -98,6 +98,7 @@ export function AgentLayout(): React.JSX.Element {
   const budget = ['budget.read', 'budget.manage', 'budget.approve'].some((p) =>
     permissions.includes(p),
   );
+  const expenses = ['expense.read', 'expense.manage'].some((p) => permissions.includes(p));
   return (
     <WorkspaceShell
       workspace="agent"
@@ -196,6 +197,17 @@ export function AgentLayout(): React.JSX.Element {
                   activeProps={{ className: 'bg-accent font-medium' }}
                 >
                   {t('common:budget.title')}
+                </Link>
+              </li>
+            )}
+            {expenses && (
+              <li>
+                <Link
+                  to="/agent/expenses"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:expense.title')}
                 </Link>
               </li>
             )}

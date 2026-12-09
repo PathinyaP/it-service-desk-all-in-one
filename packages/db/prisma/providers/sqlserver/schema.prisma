@@ -191,6 +191,7 @@ model CostCategory {
 
   parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   lines    BudgetLine[]
+  expenses Expense[]
   children CostCategory[] @relation("CostCategoryTree")
 
   @@index([parentId])
@@ -210,6 +211,8 @@ model Vendor {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
+
+  expenses Expense[]
 
   @@index([taxId])
 }
@@ -256,6 +259,7 @@ model BudgetLine {
   periods      BudgetLinePeriod[]
   transfersOut BudgetTransfer[]   @relation("TransferFrom")
   transfersIn  BudgetTransfer[]   @relation("TransferTo")
+  expenses     Expense[]
 
   @@index([planId])
   @@index([categoryId])
@@ -297,6 +301,65 @@ model BudgetTransfer {
   @@index([planId])
   @@index([fromLineId])
   @@index([toLineId])
+}
+
+// A cost: what was spent (docs/12 §3.3). Never deleted: VOID with a reason. Money is net, VAT and
+// WHT as entered; amountBase = amountNet × fxRate in the base currency.
+model Expense {
+  id             String    @id @db.NVarChar(450)
+  expenseDate    DateTime // invoice / tax invoice date (UTC midnight)
+  fiscalYear     Int // posting period: derived from expenseDate, editable
+  period         Int
+  vendorId       String? @db.NVarChar(450)
+  vendorName     String? @db.NVarChar(450) // snapshot
+  invoiceNo      String? @db.NVarChar(450)
+  invoiceKey     String? @db.NVarChar(450) // lower-case invoiceNo, for the duplicate check on every database
+  poNo           String? @db.NVarChar(450)
+  description    String @db.NVarChar(450)
+  categoryId     String @db.NVarChar(450)
+  departmentId   String @db.NVarChar(450) // cost centre (module org)
+  budgetLineId   String? @db.NVarChar(450)
+  amountNet      Decimal
+  vatAmount      Decimal   @default(0)
+  whtAmount      Decimal   @default(0)
+  currency       String @db.NVarChar(450)
+  fxRate         Decimal   @default(1)
+  amountBase     Decimal
+  status         String    @default("RECORDED") @db.NVarChar(450) // EXPENSE_STATUS
+  voidReason     String? @db.NVarChar(Max) // @long
+  ticketId       String? @db.NVarChar(450) // module tickets
+  assetId        String? @db.NVarChar(450) // module assets
+  sourceImportId String? @db.NVarChar(450)
+  createdById    String? @db.NVarChar(450)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  vendor       Vendor?        @relation(fields: [vendorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category     CostCategory   @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  budgetLine   BudgetLine?    @relation(fields: [budgetLineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sourceImport ExpenseImport? @relation(fields: [sourceImportId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([fiscalYear, period])
+  @@index([invoiceKey])
+  @@index([categoryId])
+  @@index([departmentId])
+  @@index([budgetLineId])
+  @@index([ticketId])
+  @@index([assetId])
+}
+
+// One applied expense import (dry runs are not stored).
+model ExpenseImport {
+  id           String   @id @db.NVarChar(450)
+  fileName     String? @db.NVarChar(450)
+  mapping      String @db.NVarChar(Max) // @long — JSON text: column → header
+  rowCount     Int
+  createdCount Int
+  skippedCount Int
+  importedById String? @db.NVarChar(450)
+  importedAt   DateTime @default(now())
+
+  expenses Expense[]
 }
 
 // ---- catalog-approvals.prisma ----

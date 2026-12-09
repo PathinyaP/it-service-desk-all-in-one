@@ -13,6 +13,8 @@ const AGENT_PERMISSIONS: readonly Permission[] = [
   'budget.read',
   'budget.manage',
   'budget.approve',
+  'expense.read',
+  'expense.manage',
 ];
 const ADMIN_PERMISSIONS: readonly Permission[] = [
   'settings.read',

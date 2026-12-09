@@ -68,5 +68,7 @@
   "budget_status": "This budget plan or transfer cannot do that in its current status.",
   "budget_draft_exists": "This fiscal year already has a plan in draft or waiting for approval. Finish or delete it first.",
   "budget_source_missing": "There is no approved plan to copy from.",
-  "budget_transfer_exceeds": "The transfer is larger than the budget left on the source line in that period."
+  "budget_transfer_exceeds": "The transfer is larger than the budget left on the source line in that period.",
+  "expense_status": "This expense cannot do that in its current status.",
+  "expense_duplicate": "An expense with this vendor and invoice number is already recorded."
 }

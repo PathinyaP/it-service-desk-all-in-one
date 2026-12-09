@@ -51,6 +51,7 @@ import {
 import { t } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { ListState, NewButton, RowActions, useCrud } from '@/pages/admin/org';
+import { CostsPanel } from '@/pages/agent/expenses';
 
 // Agent → Assets (FR-AST): list with filters and warranty view, asset page with history and
 // linked tickets, types with custom fields, CSV import (mapping + dry run) and export.
@@ -453,6 +454,7 @@ function AssetForm({ asset }: { asset: AssetDetail | null }) {
         )}
       </form>
 
+      {asset && <CostsPanel assetId={asset.id} />}
       {asset && <AssetHistory asset={asset} />}
 
       <ConfirmDialog

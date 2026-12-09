@@ -1894,7 +1894,7 @@
         "tags": [
           "org"
         ],
-        "description": "`userCount` counts active users.\n\n**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`.",
+        "description": "`userCount` counts active users.\n\n**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`, `expense.manage`.",
         "security": [
           {
             "session": []
@@ -1905,7 +1905,8 @@
             "org.manage",
             "user.read",
             "user.manage",
-            "budget.manage"
+            "budget.manage",
+            "expense.manage"
           ]
         },
         "responses": {
@@ -2252,7 +2253,7 @@
         "tags": [
           "org"
         ],
-        "description": "**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`.",
+        "description": "**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`, `expense.manage`.",
         "security": [
           {
             "session": []
@@ -2263,7 +2264,8 @@
             "org.manage",
             "user.read",
             "user.manage",
-            "budget.manage"
+            "budget.manage",
+            "expense.manage"
           ]
         },
         "responses": {
@@ -2561,7 +2563,7 @@
         "tags": [
           "org"
         ],
-        "description": "`leads` are display names of the team leads.\n\n**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`.",
+        "description": "`leads` are display names of the team leads.\n\n**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`, `expense.manage`.",
         "security": [
           {
             "session": []
@@ -2572,7 +2574,8 @@
             "org.manage",
             "user.read",
             "user.manage",
-            "budget.manage"
+            "budget.manage",
+            "expense.manage"
           ]
         },
         "responses": {
@@ -2743,7 +2746,7 @@
         "tags": [
           "org"
         ],
-        "description": "**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`.",
+        "description": "**Access:** any of the permissions `org.manage`, `user.read`, `user.manage`, `budget.manage`, `expense.manage`.",
         "parameters": [
           {
             "schema": {
@@ -2766,7 +2769,8 @@
             "org.manage",
             "user.read",
             "user.manage",
-            "budget.manage"
+            "budget.manage",
+            "expense.manage"
           ]
         },
         "responses": {
@@ -28093,6 +28097,1670 @@
           }
         ],
         "x-access": "budget.approve",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses": {
+      "get": {
+        "summary": "List expenses",
+        "tags": [
+          "budget"
+        ],
+        "description": "Newest expense date first, at most 1000.\n\n**Access:** any of the permissions `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "in": "query",
+            "name": "period",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "vendorId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "categoryId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "departmentId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "budgetLineId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "ticketId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "assetId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "RECORDED",
+                "VOID"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Expenses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "expenseDate": {
+                        "type": "string"
+                      },
+                      "fiscalYear": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "period": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "vendorId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "vendorName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "invoiceNo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "poNo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "categoryId": {
+                        "type": "string"
+                      },
+                      "categoryCode": {
+                        "type": "string"
+                      },
+                      "categoryName": {
+                        "type": "string"
+                      },
+                      "departmentId": {
+                        "type": "string"
+                      },
+                      "departmentName": {
+                        "type": "string"
+                      },
+                      "costCentreCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "budgetLineId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "amountNet": {
+                        "type": "string"
+                      },
+                      "vatAmount": {
+                        "type": "string"
+                      },
+                      "whtAmount": {
+                        "type": "string"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "fxRate": {
+                        "type": "string"
+                      },
+                      "amountBase": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "DRAFT",
+                          "RECORDED",
+                          "VOID"
+                        ]
+                      },
+                      "voidReason": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ticketId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ticketNumber": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "assetId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "assetTag": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "createdBy": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "expenseDate",
+                      "fiscalYear",
+                      "period",
+                      "vendorId",
+                      "vendorName",
+                      "invoiceNo",
+                      "poNo",
+                      "description",
+                      "categoryId",
+                      "categoryCode",
+                      "categoryName",
+                      "departmentId",
+                      "departmentName",
+                      "costCentreCode",
+                      "budgetLineId",
+                      "amountNet",
+                      "vatAmount",
+                      "whtAmount",
+                      "currency",
+                      "fxRate",
+                      "amountBase",
+                      "status",
+                      "voidReason",
+                      "ticketId",
+                      "ticketNumber",
+                      "assetId",
+                      "assetTag",
+                      "createdBy",
+                      "createdAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Record an expense",
+        "tags": [
+          "budget"
+        ],
+        "description": "Posting period defaults to the period of `expenseDate`. `budgetLineId` must be a line of the active plan of that year with the same category and cost centre. Empty `currency` = base currency (rate 1). Same vendor + invoice number as a not-void expense: 409 `expense_duplicate`.\n\n**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expenseDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "fiscalYear": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 2000,
+                        "maximum": 2100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "period": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vendorId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vendorName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "invoiceNo": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "poNo": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 450
+                  },
+                  "categoryId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "departmentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "budgetLineId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "amountNet": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "vatAmount": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "whtAmount": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "currency": {
+                    "default": "",
+                    "type": "string",
+                    "pattern": "^([A-Z]{3})?$"
+                  },
+                  "fxRate": {
+                    "default": "1",
+                    "type": "string",
+                    "pattern": "^\\d{1,6}(\\.\\d{1,6})?$"
+                  },
+                  "ticketId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "assetId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "attachmentIds": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "status": {
+                    "default": "RECORDED",
+                    "type": "string",
+                    "enum": [
+                      "DRAFT",
+                      "RECORDED"
+                    ]
+                  }
+                },
+                "required": [
+                  "expenseDate",
+                  "description",
+                  "categoryId",
+                  "departmentId",
+                  "amountNet"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expense-settings": {
+      "get": {
+        "summary": "Budget settings for the expense form",
+        "tags": [
+          "budget"
+        ],
+        "description": "Base currency, fiscal year start month, VAT and WHT rate lists.\n\n**Access:** any of the permissions `expense.read`, `expense.manage`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "baseCurrency": {
+                      "type": "string"
+                    },
+                    "fiscalYearStartMonth": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "vatRates": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "whtRates": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "baseCurrency",
+                    "fiscalYearStartMonth",
+                    "vatRates",
+                    "whtRates"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expense-budget-lines": {
+      "get": {
+        "summary": "Budget lines an expense can use",
+        "tags": [
+          "budget"
+        ],
+        "description": "Lines of the active plan of `fiscalYear` for the category and cost centre, with current budget, recorded actuals and what is left.\n\n**Access:** permission `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "categoryId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "departmentId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "in": "query",
+            "name": "fiscalYear",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "200": {
+            "description": "Lines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "currentAmount": {
+                        "type": "string"
+                      },
+                      "actualAmount": {
+                        "type": "string"
+                      },
+                      "availableAmount": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "description",
+                      "currentAmount",
+                      "actualAmount",
+                      "availableAmount"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/import": {
+      "post": {
+        "summary": "Import expenses (CSV or XLSX)",
+        "tags": [
+          "budget"
+        ],
+        "description": "`mapping` names, for each column, the header in the file. Required: `expenseDate` (yyyy-mm-dd or dd/mm/yyyy), `description`, `category` (code or name), `department` (cost centre, code or name), `amountNet`. Optional: `vendor` (name or tax ID; kept as text when unknown), `invoiceNo`, `poNo`, `vatAmount`, `whtAmount`, `currency`, `fxRate`. Rows with the same vendor + invoice number as a recorded expense or an earlier row are skipped. The budget line is set when exactly one line of the active plan fits. `dryRun` (default true) checks only; nothing is saved while any row has an error.\n\n**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "default": "CSV",
+                    "type": "string",
+                    "enum": [
+                      "CSV",
+                      "XLSX"
+                    ]
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8000000
+                  },
+                  "fileName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mapping": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "expenseDate",
+                        "vendor",
+                        "invoiceNo",
+                        "poNo",
+                        "description",
+                        "category",
+                        "department",
+                        "amountNet",
+                        "vatAmount",
+                        "whtAmount",
+                        "currency",
+                        "fxRate"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "dryRun": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "200": {
+            "description": "Import plan or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dryRun": {
+                      "type": "boolean"
+                    },
+                    "applied": {
+                      "type": "boolean"
+                    },
+                    "header": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "mapping": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "expenseDate",
+                          "vendor",
+                          "invoiceNo",
+                          "poNo",
+                          "description",
+                          "category",
+                          "department",
+                          "amountNet",
+                          "vatAmount",
+                          "whtAmount",
+                          "currency",
+                          "fxRate"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "create": {
+                          "type": "number"
+                        },
+                        "skip": {
+                          "type": "number"
+                        },
+                        "error": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "create",
+                        "skip",
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "create",
+                              "skip",
+                              "error"
+                            ]
+                          },
+                          "amountBase": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "budgetLineId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "date_invalid",
+                                    "category_unknown",
+                                    "department_unknown",
+                                    "description_missing",
+                                    "amount_invalid",
+                                    "currency_invalid",
+                                    "fx_invalid",
+                                    "too_long",
+                                    "duplicate"
+                                  ]
+                                },
+                                "column": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "column"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "action",
+                          "amountBase",
+                          "budgetLineId",
+                          "issues"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "dryRun",
+                    "applied",
+                    "header",
+                    "mapping",
+                    "totals",
+                    "rows"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/{id}": {
+      "get": {
+        "summary": "Get an expense with its attachments",
+        "tags": [
+          "budget"
+        ],
+        "description": "**Access:** any of the permissions `expense.read`, `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Expense",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "expenseDate": {
+                      "type": "string"
+                    },
+                    "fiscalYear": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "period": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "vendorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "vendorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "invoiceNo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "poNo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "categoryId": {
+                      "type": "string"
+                    },
+                    "categoryCode": {
+                      "type": "string"
+                    },
+                    "categoryName": {
+                      "type": "string"
+                    },
+                    "departmentId": {
+                      "type": "string"
+                    },
+                    "departmentName": {
+                      "type": "string"
+                    },
+                    "costCentreCode": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "budgetLineId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "amountNet": {
+                      "type": "string"
+                    },
+                    "vatAmount": {
+                      "type": "string"
+                    },
+                    "whtAmount": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "fxRate": {
+                      "type": "string"
+                    },
+                    "amountBase": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "RECORDED",
+                        "VOID"
+                      ]
+                    },
+                    "voidReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ticketId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ticketNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "assetId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "assetTag": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "displayName"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "attachments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          },
+                          "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "fileName",
+                          "contentType",
+                          "sizeBytes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "expenseDate",
+                    "fiscalYear",
+                    "period",
+                    "vendorId",
+                    "vendorName",
+                    "invoiceNo",
+                    "poNo",
+                    "description",
+                    "categoryId",
+                    "categoryCode",
+                    "categoryName",
+                    "departmentId",
+                    "departmentName",
+                    "costCentreCode",
+                    "budgetLineId",
+                    "amountNet",
+                    "vatAmount",
+                    "whtAmount",
+                    "currency",
+                    "fxRate",
+                    "amountBase",
+                    "status",
+                    "voidReason",
+                    "ticketId",
+                    "ticketNumber",
+                    "assetId",
+                    "assetTag",
+                    "createdBy",
+                    "createdAt",
+                    "attachments"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change an expense",
+        "tags": [
+          "budget"
+        ],
+        "description": "Not when VOID (409 `expense_status`). `attachmentIds` adds files.\n\n**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expenseDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "fiscalYear": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 2000,
+                        "maximum": 2100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "period": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vendorId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vendorName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "invoiceNo": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "poNo": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 450
+                  },
+                  "categoryId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "departmentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "budgetLineId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "amountNet": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "vatAmount": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "whtAmount": {
+                    "type": "string",
+                    "pattern": "^\\d{1,13}(\\.\\d{1,2})?$"
+                  },
+                  "currency": {
+                    "default": "",
+                    "type": "string",
+                    "pattern": "^([A-Z]{3})?$"
+                  },
+                  "fxRate": {
+                    "default": "1",
+                    "type": "string",
+                    "pattern": "^\\d{1,6}(\\.\\d{1,6})?$"
+                  },
+                  "ticketId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "assetId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "attachmentIds": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                },
+                "required": [
+                  "expenseDate",
+                  "description",
+                  "categoryId",
+                  "departmentId",
+                  "amountNet"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/{id}/record": {
+      "post": {
+        "summary": "Record a draft expense",
+        "tags": [
+          "budget"
+        ],
+        "description": "DRAFT only (409 `expense_status`).\n\n**Access:** permission `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/{id}/void": {
+      "post": {
+        "summary": "Void an expense",
+        "tags": [
+          "budget"
+        ],
+        "description": "Expenses are never deleted. Already void: 409 `expense_status`.\n\n**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
         "responses": {
           "204": {
             "description": "Done"

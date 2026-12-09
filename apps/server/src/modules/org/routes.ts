@@ -17,8 +17,10 @@ import { auditActor } from '../identity/routes.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
 import type { OrgService } from './service.ts';
 
-/** Pickers in the user form, the directory and budget lines (cost centres) need the lists too. */
-const READ: RouteAccess = { anyOf: ['org.manage', 'user.read', 'user.manage', 'budget.manage'] };
+/** Pickers in the user form, the directory, budget lines and expenses (cost centres) need the lists too. */
+const READ: RouteAccess = {
+  anyOf: ['org.manage', 'user.read', 'user.manage', 'budget.manage', 'expense.manage'],
+};
 const WRITE: RouteAccess = 'org.manage';
 const created = { description: 'Created', schema: z.object({ id: z.string() }) };
 const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['org'], ...docs });
