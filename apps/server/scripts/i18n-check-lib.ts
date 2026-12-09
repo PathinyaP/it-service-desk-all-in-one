@@ -5,7 +5,11 @@ import {
   ERROR_CODES,
   flattenCatalogue,
   I18N_NAMESPACES,
+  DELIVERY_STATUSES,
   NOTIFICATION_EVENTS,
+  NOTIFY_CHANNELS,
+  NOTIFY_EVENTS,
+  NOTIFY_RECIPIENTS,
   PERMISSION_KEYS,
   PERMISSIONS,
   pluralBase,
@@ -38,6 +42,20 @@ export const CODE_KEY_GROUPS: readonly CodeKeyGroup[] = [
   },
   { prefix: 'admin:import.issue.', keys: USER_IMPORT_ISSUES },
   { prefix: 'common:profile.notify.event.', keys: NOTIFICATION_EVENTS },
+  // Built-in notification templates, read raw by modules/notify/templates.ts.
+  {
+    prefix: 'email:notify.',
+    keys: NOTIFY_EVENTS.flatMap((event) =>
+      NOTIFY_CHANNELS.flatMap((channel) => [
+        `${event}.${channel}.subject`,
+        `${event}.${channel}.body`,
+      ]),
+    ),
+  },
+  { prefix: 'admin:notify.event.', keys: NOTIFY_EVENTS },
+  { prefix: 'admin:notify.recipient.', keys: NOTIFY_RECIPIENTS },
+  { prefix: 'admin:notify.channel.', keys: NOTIFY_CHANNELS },
+  { prefix: 'admin:notify.status.', keys: DELIVERY_STATUSES },
 ];
 
 const SOURCE_FILE = /\.(ts|tsx)$/;

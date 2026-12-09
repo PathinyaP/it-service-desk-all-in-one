@@ -102,6 +102,11 @@ import { AssetRepository } from './modules/assets/repo.ts';
 import { registerAssetRoutes } from './modules/assets/routes.ts';
 import { AssetService } from './modules/assets/service.ts';
 import { KbRepository } from './modules/kb/repo.ts';
+import { NotifyAdmin } from './modules/notify/admin.ts';
+import { NotifyRepository } from './modules/notify/repo.ts';
+import { registerNotifyRoutes } from './modules/notify/routes.ts';
+import { NotifyService } from './modules/notify/service.ts';
+import { Templates } from './modules/notify/templates.ts';
 import { registerKbRoutes } from './modules/kb/routes.ts';
 import { KbService } from './modules/kb/service.ts';
 import { CalendarRepository, CalendarService } from './modules/sla/calendars.ts';
@@ -335,7 +340,8 @@ async function registerModules(
   }
 
   // Before any route: API routes without config.access fail at startup.
-  registerAccessControl(app, new RbacRepository(database), [
+  const rbacRepo = new RbacRepository(database);
+  registerAccessControl(app, rbacRepo, [
     { prefix: API_DOCS_PREFIX, access: apiDocsAccess(config.NODE_ENV === 'production') },
   ]);
   registerIdentityRoutes(app, {
@@ -415,6 +421,32 @@ async function registerModules(
     linkKey: deriveKey(config.APP_SECRET, 'approval-link'),
   });
   registerApprovalRoutes(app, approvals);
+  const notifyRepo = new NotifyRepository(database);
+  const templates = new Templates({ repo: notifyRepo, i18n, email });
+  const orgName = () => settings.get('general.orgName');
+  const notify = new NotifyService({
+    repo: notifyRepo,
+    templates,
+    i18n,
+    permissionsOf: (userId) => rbacRepo.permissionsForUser(userId),
+    approvalToken: (id) => approvals.linkToken(id),
+    orgName,
+    orgLocale: () => settings.get('general.defaultLocale'),
+    appBaseUrl: config.APP_BASE_URL,
+  });
+  notify.subscribe(bus);
+  registerNotifyRoutes(
+    app,
+    notify,
+    new NotifyAdmin({
+      repo: notifyRepo,
+      templates,
+      audit,
+      locales: () => i18n.available(),
+      orgName,
+      appBaseUrl: config.APP_BASE_URL,
+    }),
+  );
   const catalogRepo = new CatalogRepository(database);
   registerCatalogRoutes(app, new CategoryService({ repo: catalogRepo, audit }));
   registerServiceCatalogRoutes(

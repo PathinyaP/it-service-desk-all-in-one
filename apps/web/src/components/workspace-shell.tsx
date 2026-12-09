@@ -3,6 +3,7 @@ import { LogOut, Search } from 'lucide-react';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { CommandPalette, useCommandPaletteShortcut } from '@/components/command-palette';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { NotificationBell } from '@/components/notification-bell';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useBranding } from '@/lib/branding';
@@ -95,6 +96,7 @@ export function WorkspaceShell({
               <kbd className="hidden rounded border px-1 text-xs sm:inline">Ctrl K</kbd>
             </Button>
           ) : null}
+          <NotificationBell />
           <LanguageSwitcher />
           <ThemeToggle />
           <UserMenu />

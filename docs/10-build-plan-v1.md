@@ -104,7 +104,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [12 §4](12-it-budget.md#4-reports--screens) · [12 §5](12-it-budget.md#5-permissions--roles)
 
 ## M10 — Notifications & channels (3–4 days)
-- [ ] Notification rules, templates (event × channel × locale) with preview, in-app centre, user prefs, delivery log.
+- [x] Notification rules, templates (event × channel × locale) with preview, in-app centre, user prefs, delivery log. _(Module `notify`: domain events → rules → recipients (never the actor; internal notes only to `ticket.internal.read`) → profile switches (existing `UserPreference`) → template → in-app row (bell + SSE) or email → `DeliveryLog`. Built-in templates in `locales/<lang>/email.json` `notify.*`, admin rows override per language; preview with sample values. Default rules seeded per docs/04 §6. Admin → Notification rules / templates (`settings.templates.write`), Delivery log (`settings.read`). Email logged SKIPPED until the email channel task. Not built: quiet hours/digest, approval.decided, major incident. No migration.)_
   - Docs: [04 §6](04-workflows.md#6-notifications) · [08 §1](08-channels.md#1-channel-framework) · [08 in-app](08-channels.md#in-app)
 - [ ] Email out: SMTP + Graph. Email in: IMAP + Graph polling, threading, quote stripping, loop protection, unknown-sender rule. Test corpus of `.eml` files (Thai/Japanese charsets). Add the optional email step to the setup wizard (ADR-006).
   - Docs: [08 email out](08-channels.md#email-out) · [08 email in](08-channels.md#email-in) · [04 §5](04-workflows.md#5-email-to-ticket) · [ADR-006](adr/ADR-006-setup-code.md)

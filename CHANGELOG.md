@@ -534,3 +534,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - `/api/v1/budget-reports/*`: budget vs actual vs committed, variance, forecast, renewals, top vendors, cost per asset/system (JSON or CSV); `GET /api/v1/expenses/export`.
 - Agent → Budget reports; "Export CSV" on Expenses. Seed roles Budget admin and Finance viewer.
 - Unit tests for fiscal-year, period and report maths; no migration.
+
+### M10.1 — Notifications framework (2026-12-09)
+- New `notify` module: rules → recipients → profile switches → templates (event × channel × locale) → in-app rows (bell with SSE) and `DeliveryLog`; email logged SKIPPED until the email channel lands.
+- `/api/v1/notifications` (inbox), `/api/v1/notification-rules`, `/api/v1/notification-templates` (+ preview), `/api/v1/notification-deliveries`; Admin → Notification rules, templates, Delivery log.
+- Built-in templates in `locales/en/email.json` (`notify.*`); default rules seeded on an empty table. No migration.

@@ -13801,6 +13801,1162 @@
         }
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "summary": "My in-app notifications",
+        "tags": [
+          "notifications"
+        ],
+        "description": "Newest 50 and the unread count.\n\n**Access:** signed in; acts on your own data.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "unreadOnly",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "event": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "link": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "readAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "event",
+                          "title",
+                          "body",
+                          "link",
+                          "readAt",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "unread": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "unread"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}/read": {
+      "post": {
+        "summary": "Mark one notification read",
+        "tags": [
+          "notifications"
+        ],
+        "description": "**Access:** signed in; acts on your own data.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "204": {
+            "description": "Read"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "summary": "Mark all my notifications read",
+        "tags": [
+          "notifications"
+        ],
+        "description": "**Access:** signed in; acts on your own data.",
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "204": {
+            "description": "Read"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/live": {
+      "get": {
+        "summary": "New in-app notifications (SSE)",
+        "tags": [
+          "notifications"
+        ],
+        "description": "`text/event-stream` of `notification` events with `{ id }`; refetch the list.\n\n**Access:** signed in; acts on your own data.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "200": {
+            "description": "Event stream"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notification-rules": {
+      "get": {
+        "summary": "Notification rules",
+        "tags": [
+          "notifications"
+        ],
+        "description": "**Access:** permission `settings.read`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "event": {
+                        "type": "string",
+                        "enum": [
+                          "ticket.created",
+                          "ticket.assigned",
+                          "ticket.commented",
+                          "ticket.mentioned",
+                          "ticket.pending",
+                          "ticket.resolved",
+                          "approval.requested",
+                          "sla.warning",
+                          "sla.breached"
+                        ]
+                      },
+                      "recipientType": {
+                        "type": "string",
+                        "enum": [
+                          "REQUESTER",
+                          "ASSIGNEE",
+                          "TEAM",
+                          "TEAM_UNASSIGNED",
+                          "TEAM_LEAD",
+                          "WATCHERS",
+                          "MENTIONED",
+                          "APPROVER",
+                          "USER"
+                        ]
+                      },
+                      "recipientRef": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "recipientName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "channel": {
+                        "type": "string",
+                        "enum": [
+                          "IN_APP",
+                          "EMAIL"
+                        ]
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "event",
+                      "recipientType",
+                      "recipientRef",
+                      "recipientName",
+                      "channel",
+                      "isActive",
+                      "sortOrder"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a notification rule",
+        "tags": [
+          "notifications"
+        ],
+        "description": "Who (recipient type, or one user for `USER`) hears about an event, on which channel.\n\n**Access:** permission `settings.templates.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "ticket.created",
+                      "ticket.assigned",
+                      "ticket.commented",
+                      "ticket.mentioned",
+                      "ticket.pending",
+                      "ticket.resolved",
+                      "approval.requested",
+                      "sla.warning",
+                      "sla.breached"
+                    ]
+                  },
+                  "recipientType": {
+                    "type": "string",
+                    "enum": [
+                      "REQUESTER",
+                      "ASSIGNEE",
+                      "TEAM",
+                      "TEAM_UNASSIGNED",
+                      "TEAM_LEAD",
+                      "WATCHERS",
+                      "MENTIONED",
+                      "APPROVER",
+                      "USER"
+                    ]
+                  },
+                  "recipientRef": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "IN_APP",
+                      "EMAIL"
+                    ]
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "name",
+                  "event",
+                  "recipientType",
+                  "channel"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.templates.write",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notification-rules/{id}": {
+      "put": {
+        "summary": "Change a notification rule",
+        "tags": [
+          "notifications"
+        ],
+        "description": "**Access:** permission `settings.templates.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "ticket.created",
+                      "ticket.assigned",
+                      "ticket.commented",
+                      "ticket.mentioned",
+                      "ticket.pending",
+                      "ticket.resolved",
+                      "approval.requested",
+                      "sla.warning",
+                      "sla.breached"
+                    ]
+                  },
+                  "recipientType": {
+                    "type": "string",
+                    "enum": [
+                      "REQUESTER",
+                      "ASSIGNEE",
+                      "TEAM",
+                      "TEAM_UNASSIGNED",
+                      "TEAM_LEAD",
+                      "WATCHERS",
+                      "MENTIONED",
+                      "APPROVER",
+                      "USER"
+                    ]
+                  },
+                  "recipientRef": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "IN_APP",
+                      "EMAIL"
+                    ]
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "name",
+                  "event",
+                  "recipientType",
+                  "channel"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.templates.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a notification rule",
+        "tags": [
+          "notifications"
+        ],
+        "description": "**Access:** permission `settings.templates.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.templates.write",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notification-templates": {
+      "get": {
+        "summary": "Notification templates",
+        "tags": [
+          "notifications"
+        ],
+        "description": "Every event × channel × language with the text in use (saved or built-in).\n\n**Access:** permission `settings.read`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "string",
+                        "enum": [
+                          "ticket.created",
+                          "ticket.assigned",
+                          "ticket.commented",
+                          "ticket.mentioned",
+                          "ticket.pending",
+                          "ticket.resolved",
+                          "approval.requested",
+                          "sla.warning",
+                          "sla.breached"
+                        ]
+                      },
+                      "channel": {
+                        "type": "string",
+                        "enum": [
+                          "IN_APP",
+                          "EMAIL"
+                        ]
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      },
+                      "isCustom": {
+                        "type": "boolean"
+                      },
+                      "updatedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "event",
+                      "channel",
+                      "locale",
+                      "subject",
+                      "body",
+                      "isCustom",
+                      "updatedAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notification-templates/{event}/{channel}/{locale}": {
+      "put": {
+        "summary": "Save a notification template",
+        "tags": [
+          "notifications"
+        ],
+        "description": "Placeholders such as `{{ticket.number}}` (list per event in the web admin); values are escaped. Email bodies are sanitised HTML; in-app bodies are plain text.\n\n**Access:** permission `settings.templates.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  }
+                },
+                "required": [
+                  "subject",
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticket.created",
+                "ticket.assigned",
+                "ticket.commented",
+                "ticket.mentioned",
+                "ticket.pending",
+                "ticket.resolved",
+                "approval.requested",
+                "sla.warning",
+                "sla.breached"
+              ]
+            },
+            "in": "path",
+            "name": "event",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN_APP",
+                "EMAIL"
+              ]
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "locale",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.templates.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Reset a notification template to the built-in text",
+        "tags": [
+          "notifications"
+        ],
+        "description": "**Access:** permission `settings.templates.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticket.created",
+                "ticket.assigned",
+                "ticket.commented",
+                "ticket.mentioned",
+                "ticket.pending",
+                "ticket.resolved",
+                "approval.requested",
+                "sla.warning",
+                "sla.breached"
+              ]
+            },
+            "in": "path",
+            "name": "event",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN_APP",
+                "EMAIL"
+              ]
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "locale",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.templates.write",
+        "responses": {
+          "204": {
+            "description": "Reset"
+          },
+          "404": {
+            "description": "Not customised"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notification-templates/preview": {
+      "post": {
+        "summary": "Preview a notification template with sample values",
+        "tags": [
+          "notifications"
+        ],
+        "description": "Placeholders such as `{{ticket.number}}` (list per event in the web admin); values are escaped. Email bodies are sanitised HTML; in-app bodies are plain text. Email previews return the full HTML message.\n\n**Access:** permission `settings.templates.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "ticket.created",
+                      "ticket.assigned",
+                      "ticket.commented",
+                      "ticket.mentioned",
+                      "ticket.pending",
+                      "ticket.resolved",
+                      "approval.requested",
+                      "sla.warning",
+                      "sla.breached"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "IN_APP",
+                      "EMAIL"
+                    ]
+                  },
+                  "locale": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 16
+                  },
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  }
+                },
+                "required": [
+                  "event",
+                  "channel",
+                  "locale",
+                  "subject",
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.templates.write",
+        "responses": {
+          "200": {
+            "description": "Rendered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "body"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notification-deliveries": {
+      "get": {
+        "summary": "Notification delivery log",
+        "tags": [
+          "notifications"
+        ],
+        "description": "Newest 200 deliveries (in-app and email), filtered by status, channel or event.\n\n**Access:** permission `settings.read`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "SENT",
+                "FAILED",
+                "SKIPPED"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN_APP",
+                "EMAIL"
+              ]
+            },
+            "in": "query",
+            "name": "channel",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ticket.created",
+                "ticket.assigned",
+                "ticket.commented",
+                "ticket.mentioned",
+                "ticket.pending",
+                "ticket.resolved",
+                "approval.requested",
+                "sla.warning",
+                "sla.breached"
+              ]
+            },
+            "in": "query",
+            "name": "event",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "channel": {
+                        "type": "string"
+                      },
+                      "recipient": {
+                        "type": "string"
+                      },
+                      "event": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "QUEUED",
+                          "SENT",
+                          "FAILED",
+                          "SKIPPED"
+                        ]
+                      },
+                      "attempts": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "error": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sentAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "channel",
+                      "recipient",
+                      "event",
+                      "status",
+                      "attempts",
+                      "error",
+                      "sentAt",
+                      "createdAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories": {
       "get": {
         "summary": "List ticket categories",
@@ -33192,6 +34348,10 @@
     {
       "name": "budget",
       "description": "IT budget: cost categories, vendors, plans, lines and transfers"
+    },
+    {
+      "name": "notifications",
+      "description": "Notifications: in-app centre (everyone), rules, templates and delivery log (admin)"
     },
     {
       "name": "settings",

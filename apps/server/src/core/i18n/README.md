@@ -17,7 +17,7 @@ Server-side translation (docs/07-i18n.md) with i18next.
   `packages/shared`.
 - **Email** (`email.ts`): `services.email.render('passwordReset', recipientLocale, vars)` gives
   `{ locale, subject, text, html }` with a shared layout. Every text is HTML-escaped; action links
-  must be `http(s)`. Admin-editable per-event templates come with notifications (M10).
+  must be `http(s)`. `wrap(locale, bodyHtml)` puts a notification body (modules/notify) in the same layout.
 - **Web API** (`routes.ts`, public): `GET /api/v1/i18n/languages` (switcher list + organisation
   default) and `GET /api/v1/i18n/{locale}/{namespace}` (file text merged with `UiMessage`; keys not
   translated are left out, the client falls back to English). Answers may be cached for 60 s.

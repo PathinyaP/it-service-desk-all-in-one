@@ -49,6 +49,8 @@ export const API_TAGS = {
   assets: 'Assets: types with custom fields, assets, history, ticket links, CSV import/export',
   access: 'IT audit: system register, system roles, accounts and access grants',
   budget: 'IT budget: cost categories, vendors, plans, lines and transfers',
+  notifications:
+    'Notifications: in-app centre (everyone), rules, templates and delivery log (admin)',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

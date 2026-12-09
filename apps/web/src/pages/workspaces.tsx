@@ -258,7 +258,10 @@ type AdminPath =
   | '/admin/sla-policies'
   | '/admin/cost-categories'
   | '/admin/vendors'
-  | '/admin/budget-settings';
+  | '/admin/budget-settings'
+  | '/admin/notification-rules'
+  | '/admin/notification-templates'
+  | '/admin/notification-log';
 
 const SD = 'settings.servicedesk.write';
 
@@ -307,8 +310,31 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
       },
     ],
   },
-  { label: () => t('common:admin.section.channels'), links: [] },
-  { label: () => t('common:admin.section.templates'), links: [] },
+  {
+    label: () => t('common:admin.section.channels'),
+    links: [
+      {
+        to: '/admin/notification-log',
+        label: () => t('admin:nav.notificationLog'),
+        permission: 'settings.read',
+      },
+    ],
+  },
+  {
+    label: () => t('common:admin.section.templates'),
+    links: [
+      {
+        to: '/admin/notification-rules',
+        label: () => t('admin:nav.notificationRules'),
+        permission: 'settings.templates.write',
+      },
+      {
+        to: '/admin/notification-templates',
+        label: () => t('admin:nav.notificationTemplates'),
+        permission: 'settings.templates.write',
+      },
+    ],
+  },
   { label: () => t('common:admin.section.knowledge'), links: [] },
   { label: () => t('common:admin.section.assets'), links: [] },
   {

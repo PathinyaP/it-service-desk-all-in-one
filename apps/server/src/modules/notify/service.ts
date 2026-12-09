@@ -1,0 +1,379 @@
+import {
+  NOTIFY_PREFERENCE,
+  notificationPreferenceKey,
+  type InAppList,
+  type NotificationEvent,
+  type NotifyChannel,
+  type NotifyEvent,
+  type NotifyRecipient,
+  type SlaMetric,
+} from '@itdesk/shared';
+import type { EventBus } from '../../core/events/bus.ts';
+import { NotFoundError } from '../../core/errors.ts';
+import { richTextToPlain } from '../../core/html.ts';
+import type { I18nService } from '../../core/i18n/service.ts';
+import '../approvals/events.ts';
+import '../sla/clocks.ts';
+import '../tickets/events.ts';
+import type { NotifyRepository, Recipient, RuleRow, TicketFacts } from './repo.ts';
+import type { Templates, Vars } from './templates.ts';
+
+/** What happened, beyond the ticket: who did it and event-specific facts. */
+export interface DispatchContext {
+  ticketId: string;
+  /** Never notified about their own action; `null` for system events (SLA). */
+  actorId: string | null;
+  comment?: { html: string; fromRequester: boolean; internal: boolean };
+  mentionedIds?: readonly string[];
+  approval?: { id: string; approverId: string };
+  sla?: { metric: SlaMetric; dueAt: Date };
+}
+
+/** Pushed to open bells (server-sent events); the browser refetches the list. */
+export interface LiveMessage {
+  id: string;
+}
+
+const AGENT_PERMISSIONS = [
+  'ticket.read.team',
+  'ticket.read.all',
+  'ticket.update.team',
+  'ticket.update.all',
+];
+const PREF_CHANNEL = { EMAIL: 'email', IN_APP: 'inApp' } as const;
+const SLA_METRIC_KEY = {
+  FIRST_RESPONSE: 'common:sla.metric.firstResponse',
+  NEXT_RESPONSE: 'common:sla.metric.nextResponse',
+  RESOLUTION: 'common:sla.metric.resolution',
+} as const;
+
+/**
+ * Notifications (docs/04-workflows.md §6): a domain event → active rules → recipients (never the
+ * actor; internal notes only to those who may read them) → profile switch → template in the
+ * recipient's language → in-app row or email, each written to the delivery log.
+ *
+ * Runs inside the event handler: a few queries per event and in-app rows are cheap. Emails are
+ * logged SKIPPED until the email channel exists (next M10 task), which will queue them as jobs.
+ */
+export class NotifyService {
+  private readonly repo: NotifyRepository;
+  private readonly templates: Templates;
+  private readonly i18n: I18nService;
+  private readonly permissionsOf: (userId: string) => Promise<readonly string[]>;
+  private readonly approvalToken: (approvalId: string) => Promise<string>;
+  private readonly orgName: () => Promise<string>;
+  private readonly orgLocale: () => Promise<string>;
+  private readonly baseUrl: string;
+  private readonly now: () => Date;
+  private readonly listeners = new Set<{ userId: string; send: (m: LiveMessage) => void }>();
+
+  constructor(options: {
+    repo: NotifyRepository;
+    templates: Templates;
+    i18n: I18nService;
+    permissionsOf: (userId: string) => Promise<readonly string[]>;
+    approvalToken: (approvalId: string) => Promise<string>;
+    orgName: () => Promise<string>;
+    orgLocale: () => Promise<string>;
+    appBaseUrl: string;
+    now?: () => Date;
+  }) {
+    this.repo = options.repo;
+    this.templates = options.templates;
+    this.i18n = options.i18n;
+    this.permissionsOf = options.permissionsOf;
+    this.approvalToken = options.approvalToken;
+    this.orgName = options.orgName;
+    this.orgLocale = options.orgLocale;
+    this.baseUrl = options.appBaseUrl.replace(/\/+$/, '');
+    this.now = options.now ?? (() => new Date());
+  }
+
+  /** Domain events → notification events. */
+  subscribe(bus: EventBus): void {
+    bus.on('ticket.created', async (e) => {
+      const context = { ticketId: e.ticketId, actorId: e.actorId };
+      await this.dispatch('ticket.created', context);
+      if (e.assigneeId) await this.dispatch('ticket.assigned', context);
+    });
+    bus.on('ticket.changed', async (e) => {
+      const context = { ticketId: e.ticketId, actorId: e.actorId };
+      if (e.kinds.includes('ASSIGNED')) await this.dispatch('ticket.assigned', context);
+      if (e.statusCategory?.to === 'PENDING') await this.dispatch('ticket.pending', context);
+      if (e.statusCategory?.to === 'RESOLVED') await this.dispatch('ticket.resolved', context);
+    });
+    bus.on('ticket.commented', async (e) => {
+      const html = (await this.repo.commentBody(e.commentId)) ?? '';
+      const internal = e.visibility === 'INTERNAL';
+      const base = {
+        ticketId: e.ticketId,
+        actorId: e.authorId,
+        comment: { html, fromRequester: e.fromRequester, internal },
+      };
+      if (!internal) await this.dispatch('ticket.commented', base);
+      if (e.mentionedUserIds.length > 0) {
+        await this.dispatch('ticket.mentioned', { ...base, mentionedIds: e.mentionedUserIds });
+      }
+    });
+    bus.on('approval.requested', async (e) => {
+      for (const id of e.approvalIds) {
+        const approval = await this.repo.approval(id);
+        if (!approval) continue;
+        await this.dispatch('approval.requested', {
+          ticketId: e.ticketId,
+          actorId: null,
+          approval: { id, approverId: approval.approverId },
+        });
+      }
+    });
+    for (const stage of ['sla.warning', 'sla.breached'] as const) {
+      bus.on(stage, (e) =>
+        this.dispatch(stage, {
+          ticketId: e.ticketId,
+          actorId: null,
+          sla: { metric: e.metric, dueAt: e.dueAt },
+        }),
+      );
+    }
+  }
+
+  async dispatch(event: NotifyEvent, context: DispatchContext): Promise<void> {
+    const rules = await this.repo.activeRules(event);
+    if (rules.length === 0) return;
+    const ticket = await this.repo.ticket(context.ticketId);
+    if (!ticket) return;
+
+    // user → channels, each pair once however many rules name it
+    const wanted = new Map<string, Set<NotifyChannel>>();
+    for (const rule of rules) {
+      for (const userId of await this.recipients(rule, ticket, context)) {
+        if (userId === context.actorId) continue;
+        const channels = wanted.get(userId) ?? new Set<NotifyChannel>();
+        channels.add(rule.channel as NotifyChannel);
+        wanted.set(userId, channels);
+      }
+    }
+    if (wanted.size === 0) return;
+
+    const users = await this.repo.users([...wanted.keys()]);
+    const prefEvent = preferenceOf(event, context);
+    const prefKeys = prefEvent
+      ? (['email', 'inApp'] as const).map((c) => notificationPreferenceKey(c, prefEvent))
+      : [];
+    const prefs = await this.repo.preferences(
+      users.map((u) => u.id),
+      prefKeys,
+    );
+    const shared = await this.sharedVars(ticket, context);
+
+    for (const user of users) {
+      const permissions = await this.permissionsOf(user.id);
+      // An internal note never reaches someone who may not read internal notes.
+      if (context.comment?.internal && !permissions.includes('ticket.internal.read')) continue;
+      const isAgent = permissions.some((p) => AGENT_PERMISSIONS.includes(p));
+      for (const channel of wanted.get(user.id) ?? []) {
+        const off =
+          prefEvent !== null &&
+          prefs.get(user.id)?.get(notificationPreferenceKey(PREF_CHANNEL[channel], prefEvent)) ===
+            'false';
+        await this.deliver(event, channel, user, ticket, context, shared, isAgent, off);
+      }
+    }
+  }
+
+  private async deliver(
+    event: NotifyEvent,
+    channel: NotifyChannel,
+    user: Recipient,
+    ticket: TicketFacts,
+    context: DispatchContext,
+    shared: Record<string, string>,
+    isAgent: boolean,
+    off: boolean,
+  ): Promise<void> {
+    const recipient = channel === 'EMAIL' ? (user.email ?? `user:${user.id}`) : `user:${user.id}`;
+    const skip = (error: string) =>
+      this.repo.logDelivery({ channel, recipient, event, status: 'SKIPPED', error });
+    if (off) {
+      await skip('Turned off in the profile');
+      return;
+    }
+
+    const locale = this.i18n.resolve([user.locale], await this.orgLocale());
+    const link = await this.linkFor(event, ticket, user, context, isAgent);
+    const vars: Vars = {
+      ...shared,
+      'recipient.name': user.displayName,
+      'ticket.url': `${this.baseUrl}${link.app}`,
+      ...(link.approval ? { 'approval.url': link.approval } : {}),
+      ...(context.sla
+        ? {
+            'sla.metric': this.i18n.t(locale, SLA_METRIC_KEY[context.sla.metric]),
+            'sla.dueAt': formatTime(context.sla.dueAt, locale, user.timeZone),
+          }
+        : {}),
+    };
+    const template = await this.templates.find(event, channel, locale);
+
+    if (channel === 'IN_APP') {
+      const { title, body } = this.templates.renderInApp(template, vars);
+      const id = await this.repo.createInApp({
+        userId: user.id,
+        kind: event,
+        title,
+        body,
+        link: link.app,
+        entity: 'ticket',
+        entityId: ticket.id,
+      });
+      await this.repo.logDelivery({
+        channel,
+        recipient,
+        event,
+        notificationId: id,
+        status: 'SENT',
+        sentAt: this.now(),
+      });
+      this.push(user.id, { id });
+      return;
+    }
+    await skip(user.email ? 'No email channel configured' : 'No email address');
+  }
+
+  private async recipients(
+    rule: RuleRow,
+    ticket: TicketFacts,
+    context: DispatchContext,
+  ): Promise<readonly string[]> {
+    const one = (id: string | null | undefined) => (id ? [id] : []);
+    switch (rule.recipientType as NotifyRecipient) {
+      case 'REQUESTER':
+        return [ticket.requesterId];
+      case 'ASSIGNEE':
+        return one(ticket.assigneeId);
+      case 'TEAM':
+        return ticket.teamId ? this.repo.teamMemberIds(ticket.teamId, false) : [];
+      case 'TEAM_UNASSIGNED':
+        return ticket.teamId && !ticket.assigneeId
+          ? this.repo.teamMemberIds(ticket.teamId, false)
+          : [];
+      case 'TEAM_LEAD':
+        return ticket.teamId ? this.repo.teamMemberIds(ticket.teamId, true) : [];
+      case 'WATCHERS':
+        return this.repo.watcherIds(ticket.id);
+      case 'MENTIONED':
+        return context.mentionedIds ?? [];
+      case 'APPROVER':
+        return one(context.approval?.approverId);
+      case 'USER':
+        return one(rule.recipientRef);
+    }
+  }
+
+  private async sharedVars(
+    ticket: TicketFacts,
+    context: DispatchContext,
+  ): Promise<Record<string, string>> {
+    const [orgName, actor, requester, assignee, team] = await Promise.all([
+      this.orgName(),
+      this.repo.userName(context.actorId),
+      this.repo.userName(ticket.requesterId),
+      this.repo.userName(ticket.assigneeId),
+      this.repo.teamName(ticket.teamId),
+    ]);
+    return {
+      'org.name': orgName,
+      'actor.name': actor ?? orgName,
+      'ticket.number': ticket.number,
+      'ticket.title': ticket.title,
+      'requester.name': requester ?? '',
+      'assignee.name': assignee ?? '',
+      'team.name': team ?? '',
+      'status.name': ticket.statusLabel,
+      ...(context.comment ? { 'comment.text': richTextToPlain(context.comment.html) } : {}),
+    };
+  }
+
+  /** App path for the bell; approvers also get the signed email link (ADR-009). */
+  private async linkFor(
+    event: NotifyEvent,
+    ticket: TicketFacts,
+    user: Recipient,
+    context: DispatchContext,
+    isAgent: boolean,
+  ): Promise<{ app: string; approval?: string }> {
+    if (event === 'approval.requested' && context.approval) {
+      const token = await this.approvalToken(context.approval.id);
+      return {
+        app: `/portal/approvals/${context.approval.id}`,
+        approval: `${this.baseUrl}/portal/approve/${token}`,
+      };
+    }
+    return isAgent && user.id !== ticket.requesterId
+      ? { app: `/agent/tickets?view=all&id=${ticket.id}` }
+      : { app: `/portal/tickets/${ticket.id}` };
+  }
+
+  // --- in-app centre ---
+
+  async list(userId: string, unreadOnly: boolean): Promise<InAppList> {
+    const [rows, unread] = await Promise.all([
+      this.repo.inApp(userId, unreadOnly),
+      this.repo.unreadCount(userId),
+    ]);
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        event: r.kind,
+        title: r.title,
+        body: r.body,
+        link: r.link,
+        readAt: r.readAt?.toISOString() ?? null,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      unread,
+    };
+  }
+
+  async markRead(userId: string, id: string): Promise<void> {
+    if (!(await this.repo.inAppExists(userId, id))) throw new NotFoundError();
+    await this.repo.markRead(userId, id, this.now());
+  }
+
+  async markAllRead(userId: string): Promise<void> {
+    await this.repo.markRead(userId, null, this.now());
+  }
+
+  /** Returns the unsubscribe function. */
+  listen(userId: string, send: (message: LiveMessage) => void): () => void {
+    const listener = { userId, send };
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private push(userId: string, message: LiveMessage): void {
+    for (const listener of this.listeners) if (listener.userId === userId) listener.send(message);
+  }
+}
+
+/** The profile switch of this event; a reply depends on who wrote it. */
+function preferenceOf(event: NotifyEvent, context: DispatchContext): NotificationEvent | null {
+  if (event === 'ticket.commented') {
+    return context.comment?.fromRequester ? 'requesterReplied' : 'agentReplied';
+  }
+  return NOTIFY_PREFERENCE[event];
+}
+
+function formatTime(at: Date, locale: string, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    }).format(at);
+  } catch {
+    return at.toISOString();
+  }
+}

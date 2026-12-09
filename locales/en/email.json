@@ -11,5 +11,103 @@
     "action": "Reset password",
     "expiry": "The link works for {{minutes}} minutes and only once.",
     "ignore": "If you did not ask for this, you can ignore this email. Your password stays the same."
+  },
+  "notify": {
+    "ticket": {
+      "created": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] We received your request: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>Ticket {{ticket.number}} \"{{ticket.title}}\" was created. We will get back to you soon.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "New ticket {{ticket.number}} {{ticket.title}}",
+          "body": "Created by {{actor.name}} for {{requester.name}}."
+        }
+      },
+      "assigned": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] Assigned to you: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>{{actor.name}} assigned ticket {{ticket.number}} \"{{ticket.title}}\" to you.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "Assigned to you: {{ticket.number}} {{ticket.title}}",
+          "body": "Assigned by {{actor.name}}."
+        }
+      },
+      "commented": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] New reply: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>{{actor.name}} wrote on ticket {{ticket.number}}:</p><p>{{comment.text}}</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "New reply on {{ticket.number}} {{ticket.title}}",
+          "body": "{{actor.name}}: {{comment.text}}"
+        }
+      },
+      "mentioned": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] You were mentioned: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>{{actor.name}} mentioned you on ticket {{ticket.number}}:</p><p>{{comment.text}}</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "{{actor.name}} mentioned you on {{ticket.number}}",
+          "body": "{{comment.text}}"
+        }
+      },
+      "pending": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] We need your reply: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>Ticket {{ticket.number}} \"{{ticket.title}}\" is waiting for you ({{status.name}}). Please reply so we can continue.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "Waiting for you: {{ticket.number}} {{ticket.title}}",
+          "body": "Status: {{status.name}}."
+        }
+      },
+      "resolved": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] Resolved: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>Ticket {{ticket.number}} \"{{ticket.title}}\" was resolved. If the problem is still there, reply on the ticket.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "Resolved: {{ticket.number}} {{ticket.title}}",
+          "body": "Status: {{status.name}}."
+        }
+      }
+    },
+    "approval": {
+      "requested": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] Approval needed: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>Your approval is requested for {{ticket.number}} \"{{ticket.title}}\" (requested by {{requester.name}}).</p><p><a href=\"{{approval.url}}\">Approve or reject</a></p>"
+        },
+        "IN_APP": {
+          "subject": "Approval needed: {{ticket.number}} {{ticket.title}}",
+          "body": "Requested by {{requester.name}}."
+        }
+      }
+    },
+    "sla": {
+      "warning": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] SLA target close: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>The {{sla.metric}} target of ticket {{ticket.number}} is due at {{sla.dueAt}}.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "SLA close: {{ticket.number}} {{ticket.title}}",
+          "body": "{{sla.metric}} due at {{sla.dueAt}}."
+        }
+      },
+      "breached": {
+        "EMAIL": {
+          "subject": "[{{ticket.number}}] SLA breached: {{ticket.title}}",
+          "body": "<p>Hello {{recipient.name}},</p><p>The {{sla.metric}} target of ticket {{ticket.number}} was due at {{sla.dueAt}} and has passed.</p><p><a href=\"{{ticket.url}}\">Open the ticket</a></p>"
+        },
+        "IN_APP": {
+          "subject": "SLA breached: {{ticket.number}} {{ticket.title}}",
+          "body": "{{sla.metric}} was due at {{sla.dueAt}}."
+        }
+      }
+    }
   }
 }

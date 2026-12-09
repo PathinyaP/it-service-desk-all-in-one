@@ -1,0 +1,28 @@
+# modules/notify
+
+Notifications (docs/04-workflows.md §6, FR-NTF-1/2/5, FR-ADM-7).
+
+- **Flow** (`service.ts`): a domain event (`ticket.created`, `ticket.changed`, `ticket.commented`,
+  `approval.requested`, `sla.warning|breached`) becomes a notification event (`NOTIFY_EVENTS` in
+  `packages/shared`) → its active `NotificationRule`s → recipients → the user's profile switch
+  (`UserPreference` `notify.<email|inApp>.<event>`) → template in the user's language → in-app row
+  or email → one `DeliveryLog` row per recipient and channel.
+- **Recipients**: requester, assignee, team (all, or only while unassigned), team leads, watchers,
+  @mentioned, approver, one named user. Never the actor. A user named by two rules gets one message
+  per channel. Internal notes only reach people with `ticket.internal.read`.
+- **Events**: `ticket.assigned` (assignment, or created with an assignee), `ticket.pending` /
+  `ticket.resolved` (status category moved there), `ticket.commented` (public replies; the profile
+  switch is `requesterReplied` or `agentReplied` by who wrote it), `ticket.mentioned` (any comment).
+- **Templates** (`templates.ts`): admin row for event × channel × locale, else the built-in text in
+  `locales/<lang>/email.json` under `notify.<event>.<channel>`, else English. `{{placeholders}}`
+  (`NOTIFY_VARIABLES`); values are HTML-escaped in email bodies, which are sanitised on save and
+  again after filling; subjects are one line. Email uses the shared layout (`EmailRenderer.wrap`).
+- **Delivery**: in-app rows are written in the event handler and pushed to open bells over SSE
+  (`GET /api/v1/notifications/live`). Email is logged `SKIPPED` ("No email channel configured")
+  until the email channel task, which will queue sends as jobs.
+- **Default rules** are seeded on an empty table (`packages/db/src/seed.ts`), per the docs table.
+- **API**: `/api/v1/notifications` (own inbox), `/api/v1/notification-rules`,
+  `/api/v1/notification-templates` (+ `/preview`), `/api/v1/notification-deliveries`. Read with
+  `settings.read`, change with `settings.templates.write`; changes are audited (`notify.*`).
+- Not built: quiet hours and daily digest (S), Teams channel, CSAT link in `ticket.resolved`,
+  delivery log retention (M12 retention job).

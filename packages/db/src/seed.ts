@@ -34,6 +34,7 @@ export interface SeedResult {
   kbCategories: number;
   kbArticles: number;
   assetTypes: number;
+  notificationRules: number;
   permissions: number;
   roles: number;
   rolePermissions: number;
@@ -103,6 +104,26 @@ const DEFAULT_SLA_TARGETS: readonly (readonly [Priority, string, number])[] = [
   ['P4', 'RESOLUTION', 5 * 9 * 60],
 ];
 
+/** [event, recipient type, channel] (packages/shared NOTIFY_EVENTS / NOTIFY_RECIPIENTS). */
+const DEFAULT_NOTIFICATION_RULES: readonly (readonly [string, string, string])[] = [
+  ...(['EMAIL', 'IN_APP'] as const).flatMap((channel) => [
+    ['ticket.created', 'REQUESTER', channel] as const,
+    ['ticket.created', 'TEAM_UNASSIGNED', channel] as const,
+    ['ticket.assigned', 'ASSIGNEE', channel] as const,
+    ['ticket.commented', 'REQUESTER', channel] as const,
+    ['ticket.commented', 'ASSIGNEE', channel] as const,
+    ['ticket.commented', 'WATCHERS', channel] as const,
+    ['sla.warning', 'ASSIGNEE', channel] as const,
+    ['sla.warning', 'TEAM_LEAD', channel] as const,
+    ['sla.breached', 'ASSIGNEE', channel] as const,
+    ['sla.breached', 'TEAM_LEAD', channel] as const,
+  ]),
+  ['ticket.mentioned', 'MENTIONED', 'IN_APP'],
+  ['ticket.pending', 'REQUESTER', 'EMAIL'],
+  ['ticket.resolved', 'REQUESTER', 'EMAIL'],
+  ['approval.requested', 'APPROVER', 'EMAIL'],
+];
+
 export async function seedDefaults(database: Database): Promise<SeedResult> {
   const db = database.client;
   const result: SeedResult = {
@@ -118,6 +139,7 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
     kbCategories: 0,
     kbArticles: 0,
     assetTypes: 0,
+    notificationRules: 0,
     permissions: 0,
     roles: 0,
     rolePermissions: 0,
@@ -218,6 +240,23 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
   [result.services, result.catalogItems] = await seedCatalog(database);
   [result.kbCategories, result.kbArticles] = await seedKnowledgeBase(database);
   result.assetTypes = await seedAssetTypes(database);
+
+  // Default recipients and channels of docs/04-workflows.md §6, only on an empty table.
+  if ((await db.notificationRule.count()) === 0) {
+    for (const [index, [event, recipientType, channel]] of DEFAULT_NOTIFICATION_RULES.entries()) {
+      await db.notificationRule.create({
+        data: {
+          id: newId(),
+          name: `${event} → ${recipientType.toLowerCase()} (${channel.toLowerCase()})`,
+          event,
+          recipientType,
+          channel,
+          sortOrder: (index + 1) * 10,
+        },
+      });
+      result.notificationRules += 1;
+    }
+  }
   await seedRbac(database, result);
   return result;
 }

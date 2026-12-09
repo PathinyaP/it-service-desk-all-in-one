@@ -20,6 +20,11 @@ import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
 import { ApprovalChainsPage } from '@/pages/admin/approvals';
+import {
+  DeliveryLogPage,
+  NotificationRulesPage,
+  NotificationTemplatesPage,
+} from '@/pages/admin/notifications';
 import { BudgetSettingsPage, CostCategoriesPage, VendorsPage } from '@/pages/admin/budget';
 import { CatalogItemPage, CatalogPage } from '@/pages/admin/catalog';
 import { RolePage, RolesPage } from '@/pages/admin/roles';
@@ -559,6 +564,9 @@ const routeTree = rootRoute.addChildren([
       adminPage('/cost-categories', 'budget.manage', CostCategoriesPage),
       adminPage('/vendors', 'expense.manage', VendorsPage),
       adminPage('/budget-settings', 'budget.manage', BudgetSettingsPage),
+      adminPage('/notification-rules', 'settings.templates.write', NotificationRulesPage),
+      adminPage('/notification-templates', 'settings.templates.write', NotificationTemplatesPage),
+      adminPage('/notification-log', 'settings.read', DeliveryLogPage),
     ]),
   ]),
 ]);

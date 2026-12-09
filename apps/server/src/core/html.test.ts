@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeRichText } from './html.ts';
+import { richTextToPlain, sanitizeRichText } from './html.ts';
 
 describe('sanitizeRichText', () => {
   it('keeps editor formatting', () => {
@@ -26,5 +26,12 @@ describe('sanitizeRichText', () => {
   it('allows only relative image sources', () => {
     expect(sanitizeRichText('<img src="/api/v1/files/a1">')).toBe('<img src="/api/v1/files/a1" />');
     expect(sanitizeRichText('<img src="https://tracker.example/p.gif">')).toBe('<img />');
+  });
+});
+
+describe('richTextToPlain', () => {
+  it('drops tags, keeps text and shortens', () => {
+    expect(richTextToPlain('<p>A &amp; B</p><p>x<script>y()</script></p>')).toBe('A & B x');
+    expect(richTextToPlain('<p>abcdef</p>', 4)).toBe('abc…');
   });
 });

@@ -14,7 +14,10 @@
     "approvalChains": "Approval chains",
     "costCategories": "Cost categories",
     "vendors": "Vendors",
-    "budgetSettings": "Budget settings"
+    "budgetSettings": "Budget settings",
+    "notificationRules": "Notification rules",
+    "notificationTemplates": "Notification templates",
+    "notificationLog": "Delivery log"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -633,6 +636,86 @@
       "fallbackApproverHint": "Approves the extra budget step of over-budget requests whose line has no active owner. When empty, the approvals fallback approver does.",
       "renewalTickets": "Raise a ticket for the owner when a renewal notice is due",
       "recurringDrafts": "Create draft expenses for each charge of active recurring costs"
+    }
+  },
+  "notify": {
+    "event": {
+      "ticket": {
+        "created": "New ticket",
+        "assigned": "Ticket assigned",
+        "commented": "Public reply",
+        "mentioned": "@mention in a comment",
+        "pending": "Waiting for the requester",
+        "resolved": "Ticket resolved"
+      },
+      "approval": {
+        "requested": "Approval requested"
+      },
+      "sla": {
+        "warning": "SLA target close",
+        "breached": "SLA target missed"
+      }
+    },
+    "recipient": {
+      "REQUESTER": "Requester",
+      "ASSIGNEE": "Assignee",
+      "TEAM": "Team members",
+      "TEAM_UNASSIGNED": "Team members while unassigned",
+      "TEAM_LEAD": "Team leads",
+      "WATCHERS": "Watchers",
+      "MENTIONED": "People @mentioned",
+      "APPROVER": "Approver",
+      "USER": "One user"
+    },
+    "channel": {
+      "IN_APP": "In the app",
+      "EMAIL": "Email"
+    },
+    "status": {
+      "QUEUED": "Queued",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "SKIPPED": "Skipped"
+    },
+    "rules": {
+      "title": "Notification rules",
+      "new": "New rule",
+      "edit": "Edit rule",
+      "intro": "Who hears about what, and how. Nobody is told about their own action, internal notes only reach people who may read them, and each person can switch events off in their profile.",
+      "empty": "No rules yet: nobody is notified.",
+      "event": "Event",
+      "recipient": "Recipient",
+      "user": "User",
+      "channel": "Channel",
+      "name": "Name",
+      "active": "Active",
+      "inactive": "Off",
+      "deleteConfirm": "Delete the rule \"{{name}}\"?"
+    },
+    "templates": {
+      "title": "Notification templates",
+      "intro": "The text of each event per channel and language. Until you save one, the built-in text is used.",
+      "language": "Language",
+      "custom": "Customised",
+      "builtIn": "Built-in text",
+      "subject": "Subject",
+      "bodyHtml": "Message (HTML)",
+      "bodyText": "Message (plain text)",
+      "variables": "Placeholders: {{list}}",
+      "preview": "Preview",
+      "reset": "Back to built-in text",
+      "saved": "Template saved.",
+      "inAppTitle": "Title"
+    },
+    "log": {
+      "title": "Delivery log",
+      "intro": "The newest 200 notifications sent, skipped or failed. Email shows as skipped until an email channel is set up.",
+      "status": "Status",
+      "all": "All",
+      "empty": "Nothing delivered yet.",
+      "when": "When",
+      "recipient": "Recipient",
+      "error": "Reason"
     }
   }
 }

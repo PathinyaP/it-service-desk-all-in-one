@@ -1233,5 +1233,13 @@
       "recurringPerYear": "Recurring per year",
       "system": "System"
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread": "Notifications, {{count}} unread",
+    "markAllRead": "Mark all read",
+    "empty": "No notifications yet.",
+    "unread": "Unread:"
   }
 }

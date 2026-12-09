@@ -50,3 +50,24 @@ const OPTIONS: sanitizeHtml.IOptions = {
 export function sanitizeRichText(html: string): string {
   return sanitizeHtml(html, OPTIONS).trim();
 }
+
+const ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+};
+
+/** Plain text of rich text (notification excerpts): tags dropped, blocks as spaces, shortened. */
+export function richTextToPlain(html: string, maxChars = 500): string {
+  const text = sanitizeHtml(html.replace(/<\/(p|li|h[1-4]|blockquote|pre)>|<br\s*\/?>/gi, ' '), {
+    allowedTags: [],
+    allowedAttributes: {},
+  })
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+}
