@@ -4,6 +4,7 @@ import type { Department, Location, Team, TeamDetail } from '@itdesk/shared';
 export interface DepartmentData {
   name: string;
   code: string | null;
+  costCentreCode: string | null;
   parentId: string | null;
   managerId: string | null;
 }
@@ -36,6 +37,7 @@ export class OrgRepository extends BaseRepository {
         id: true,
         name: true,
         code: true,
+        costCentreCode: true,
         parentId: true,
         managerId: true,
         _count: { select: { users: { where: activeUser } } },
@@ -52,7 +54,14 @@ export class OrgRepository extends BaseRepository {
   findDepartment(id: string): Promise<(DepartmentData & { id: string }) | null> {
     return this.db.department.findFirst({
       where: { id, ...notDeleted },
-      select: { id: true, name: true, code: true, parentId: true, managerId: true },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        costCentreCode: true,
+        parentId: true,
+        managerId: true,
+      },
     });
   }
 

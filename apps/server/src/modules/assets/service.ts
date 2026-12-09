@@ -111,6 +111,7 @@ export class AssetService {
       ...summary(row),
       purchaseDate: row.purchaseDate,
       vendor: row.vendor,
+      vendorId: row.vendorId,
       cost: row.cost,
       currency: row.currency,
       notes: row.notes,
@@ -304,6 +305,9 @@ export class AssetService {
     if (input.locationId && !(await this.repo.locationExists(input.locationId))) {
       throw new UnknownReferenceError('locationId');
     }
+    if (input.vendorId && !(await this.repo.vendorExists(input.vendorId))) {
+      throw new UnknownReferenceError('vendorId');
+    }
     const custom = checkCustomFields(type.fields, input.customFields);
     const first = custom.issues[0];
     if (first) {
@@ -325,6 +329,7 @@ export class AssetService {
       purchaseDate: input.purchaseDate,
       warrantyEnd: input.warrantyEnd,
       vendor: input.vendor,
+      vendorId: input.vendorId,
       cost: input.cost === null ? null : Number(input.cost).toFixed(2),
       currency: input.currency,
       notes: input.notes,
@@ -334,15 +339,17 @@ export class AssetService {
 
   /** Display names of the users, types and locations the rows point at (for history events). */
   private async names(rows: readonly AssetData[]): Promise<Map<string, string>> {
-    const [users, types, locations] = await Promise.all([
+    const [users, types, locations, vendors] = await Promise.all([
       this.repo.userNames(rows.map((r) => r.assignedToId)),
       this.repo.listTypes(),
       this.repo.locations(),
+      this.repo.vendors(),
     ]);
     return new Map([
       ...users,
       ...types.map((t) => [t.id, t.name] as const),
       ...locations.map((l) => [l.id, l.name] as const),
+      ...vendors.map((v) => [v.id, v.name] as const),
     ]);
   }
 
@@ -356,12 +363,16 @@ export class AssetService {
         ? []
         : records.map((r) => (r.values[header] ?? '').trim()).filter((v) => v !== '');
     };
-    const [assets, types, users, locations] = await Promise.all([
+    const [assets, types, users, locations, vendors] = await Promise.all([
       this.repo.byTags(cells('assetTag')),
       this.repo.listTypes(),
       this.repo.usersByEmails(cells('assignedTo').map((e) => e.toLowerCase())),
       this.repo.locations(),
+      this.repo.vendors(),
     ]);
+    const vendorMap = new Map<string, string>();
+    for (const v of vendors) vendorMap.set(v.name.toLowerCase(), v.id);
+    for (const v of vendors) if (v.taxId) vendorMap.set(v.taxId.toLowerCase(), v.id);
     const typeMap = new Map<string, TypeRow>();
     const locationMap = new Map<string, string>();
     // Names first, so a key or code that equals another row's name wins.
@@ -374,6 +385,7 @@ export class AssetService {
       types: typeMap,
       users,
       locations: locationMap,
+      vendors: vendorMap,
     };
   }
 

@@ -97,6 +97,7 @@ export function assetInputOf(asset: AssetDetail): AssetInput {
     purchaseDate: asset.purchaseDate,
     warrantyEnd: asset.warrantyEnd,
     vendor: asset.vendor,
+    vendorId: asset.vendorId,
     cost: asset.cost,
     currency: asset.currency ?? 'THB',
     notes: asset.notes,

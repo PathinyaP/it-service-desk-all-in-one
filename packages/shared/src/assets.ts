@@ -100,6 +100,8 @@ export const assetInputSchema = z.object({
   purchaseDate: optDate,
   warrantyEnd: optDate,
   vendor: optText(200),
+  /** Budget vendor (docs/12-it-budget.md §2); the `vendor` text stays. */
+  vendorId: optId,
   cost: z
     .string()
     .trim()
@@ -164,6 +166,7 @@ export const assetTicketSchema = z.object({
 export const assetDetailSchema = assetSummarySchema.extend({
   purchaseDate: isoDateSchema.nullable(),
   vendor: z.string().nullable(),
+  vendorId: z.string().nullable(),
   cost: z.string().nullable(),
   currency: z.string().nullable(),
   notes: z.string().nullable(),

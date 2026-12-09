@@ -65,3 +65,6 @@ export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
 export type Impact = (typeof IMPACT)[number];
 export type Urgency = (typeof URGENCY)[number];
 export type Priority = (typeof PRIORITY)[number];
+
+// IT budget & expense control (docs/12-it-budget.md §2)
+export const COST_SPEND_TYPES = ['CAPEX', 'OPEX'] as const;

@@ -207,7 +207,10 @@ type AdminPath =
   | '/admin/catalog'
   | '/admin/approval-chains'
   | '/admin/business-hours'
-  | '/admin/sla-policies';
+  | '/admin/sla-policies'
+  | '/admin/cost-categories'
+  | '/admin/vendors'
+  | '/admin/budget-settings';
 
 const SD = 'settings.servicedesk.write';
 
@@ -260,6 +263,22 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
   { label: () => t('common:admin.section.templates'), links: [] },
   { label: () => t('common:admin.section.knowledge'), links: [] },
   { label: () => t('common:admin.section.assets'), links: [] },
+  {
+    label: () => t('common:admin.section.budget'),
+    links: [
+      {
+        to: '/admin/cost-categories',
+        label: () => t('admin:nav.costCategories'),
+        permission: 'budget.manage',
+      },
+      { to: '/admin/vendors', label: () => t('admin:nav.vendors'), permission: 'expense.manage' },
+      {
+        to: '/admin/budget-settings',
+        label: () => t('admin:nav.budgetSettings'),
+        permission: 'budget.manage',
+      },
+    ],
+  },
   { label: () => t('common:admin.section.security'), links: [] },
   { label: () => t('common:admin.section.languages'), links: [] },
   { label: () => t('common:admin.section.data'), links: [] },

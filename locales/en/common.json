@@ -57,7 +57,8 @@
       "security": "Security",
       "languages": "Languages",
       "data": "Data & backup",
-      "system": "System"
+      "system": "System",
+      "budget": "Budget"
     }
   },
   "palette": {
@@ -608,7 +609,8 @@
       "warrantyEnd": "Warranty ends",
       "cost": "Cost",
       "currency": "Currency",
-      "notes": "Notes"
+      "notes": "Notes",
+      "vendorId": "Vendor (register)"
     },
     "import": {
       "title": "Import CSV",
@@ -647,7 +649,8 @@
         "field_required": "This field is required for the type.",
         "too_long": "Too long."
       }
-    }
+    },
+    "noVendor": "No vendor"
   },
   "access": {
     "title": "Systems",

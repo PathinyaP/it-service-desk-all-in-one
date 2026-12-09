@@ -31,6 +31,12 @@ export function defineSetting<S extends z.ZodType>(
 
 const shortText = (max = 200) => z.string().trim().max(max);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a #RRGGBB colour');
+/** A tax rate in percent, at most 2 decimals. */
+const rate = z
+  .number()
+  .min(0)
+  .max(100)
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, 'At most 2 decimals');
 const ticketPrefix = z.string().regex(/^[A-Z][A-Z0-9]{0,9}$/, 'Use 1-10 capital letters or digits');
 
 /**
@@ -96,6 +102,15 @@ export const SETTINGS = {
    */
   'access.leaverCheck': defineSetting(z.enum(['BLOCK', 'WARN']), 'BLOCK'),
 
+  /** First month of the fiscal year (4 = April–March); the FY is named by its end year. */
+  'budget.fiscalYearStartMonth': defineSetting(z.number().int().min(1).max(12), 4),
+  /** Currency of all budgets and reports (ISO 4217). */
+  'budget.baseCurrency': defineSetting(z.string().regex(/^[A-Z]{3}$/), 'THB'),
+  /** VAT rates (%) offered on expenses; the first is the default. Entered amounts, not filing. */
+  'budget.vatRates': defineSetting(z.array(rate).min(1).max(10), [7, 0]),
+  /** Withholding tax rates (%) offered on expenses. */
+  'budget.whtRates': defineSetting(z.array(rate).min(1).max(10), [0, 1, 2, 3, 5]),
+
   'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
     z
@@ -160,6 +175,7 @@ const AREA_WRITE_PERMISSION: Readonly<Record<string, Permission>> = {
   sla: 'settings.sla.write',
   approvals: 'settings.servicedesk.write',
   access: 'settings.servicedesk.write',
+  budget: 'budget.manage',
 };
 
 export function settingWritePermission(key: string): Permission {

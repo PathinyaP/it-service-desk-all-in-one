@@ -48,6 +48,7 @@ export const API_TAGS = {
   kb: 'Knowledge base: articles, translations, versions (writers) and reading (everyone)',
   assets: 'Assets: types with custom fields, assets, history, ticket links, CSV import/export',
   access: 'IT audit: system register, system roles, accounts and access grants',
+  budget: 'IT budget: cost categories and vendors',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

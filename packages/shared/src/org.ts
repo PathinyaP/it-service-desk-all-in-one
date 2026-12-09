@@ -42,6 +42,7 @@ export const departmentSchema = z.object({
   id: z.string(),
   name: z.string(),
   code: z.string().nullable(),
+  costCentreCode: z.string().nullable(),
   parentId: z.string().nullable(),
   managerId: z.string().nullable(),
   managerName: z.string().nullable(),
@@ -52,6 +53,8 @@ export type Department = z.infer<typeof departmentSchema>;
 export const departmentInputSchema = z.object({
   name,
   code: optionalText(50).default(null),
+  /** Budget cost centre (docs/12-it-budget.md §1). */
+  costCentreCode: optionalText(50).default(null),
   parentId: optionalId.default(null),
   managerId: optionalId.default(null),
 });

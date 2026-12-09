@@ -50,6 +50,7 @@ model Department {
   id        String    @id
   name      String
   code      String?
+  costCentreCode String? // budget cost centre (docs/12 §1)
   parentId  String?
   managerId String?
   createdAt DateTime  @default(now())

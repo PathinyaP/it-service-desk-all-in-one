@@ -22,6 +22,8 @@ export interface ImportContext {
   users: ReadonlyMap<string, string>;
   /** Location ids by lower-case code and by lower-case name. */
   locations: ReadonlyMap<string, string>;
+  /** Vendor ids by lower-case name and by tax ID. */
+  vendors: ReadonlyMap<string, string>;
 }
 
 export interface PlannedRow extends AssetImportRow {
@@ -93,6 +95,7 @@ export function planImport(
           purchaseDate: existing.purchaseDate,
           warrantyEnd: existing.warrantyEnd,
           vendor: existing.vendor,
+          vendorId: existing.vendorId,
           cost: existing.cost,
           currency: existing.currency,
           notes: existing.notes,
@@ -111,6 +114,7 @@ export function planImport(
           purchaseDate: null,
           warrantyEnd: null,
           vendor: null,
+          vendorId: null,
           cost: null,
           currency: 'THB',
           notes: null,
@@ -143,6 +147,9 @@ export function planImport(
       if (value.length > max) issue('too_long', column);
       else data[column] = value === '' ? null : value;
     }
+    // The vendor text stays as given; a known vendor (name or tax ID) is linked too.
+    const vendor = cell('vendor');
+    if (vendor !== undefined) data.vendorId = ctx.vendors.get(vendor.toLowerCase()) ?? null;
 
     const assignedTo = cell('assignedTo');
     if (assignedTo !== undefined) {

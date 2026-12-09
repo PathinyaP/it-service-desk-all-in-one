@@ -1235,7 +1235,7 @@
         "tags": [
           "settings"
         ],
-        "description": "Secrets are never returned: `value` is null and `isSet` says whether one is stored.\n\n**Access:** any of the permissions `settings.read`, `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`.",
+        "description": "Secrets are never returned: `value` is null and `isSet` says whether one is stored.\n\n**Access:** any of the permissions `settings.read`, `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`.",
         "security": [
           {
             "session": []
@@ -1247,7 +1247,8 @@
             "settings.write",
             "settings.security.write",
             "settings.servicedesk.write",
-            "settings.sla.write"
+            "settings.sla.write",
+            "budget.manage"
           ]
         },
         "responses": {
@@ -1325,7 +1326,7 @@
         "tags": [
           "settings"
         ],
-        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`. The value is checked against the key's schema (400 `invalid_setting`).\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`.",
+        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`. The value is checked against the key's schema (400 `invalid_setting`).\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1365,7 +1366,8 @@
             "settings.write",
             "settings.security.write",
             "settings.servicedesk.write",
-            "settings.sla.write"
+            "settings.sla.write",
+            "budget.manage"
           ]
         },
         "responses": {
@@ -1389,7 +1391,7 @@
         "tags": [
           "settings"
         ],
-        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`.\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`.",
+        "description": "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`.\n\n**Access:** any of the permissions `settings.write`, `settings.security.write`, `settings.servicedesk.write`, `settings.sla.write`, `budget.manage`.",
         "parameters": [
           {
             "schema": {
@@ -1413,7 +1415,8 @@
             "settings.write",
             "settings.security.write",
             "settings.servicedesk.write",
-            "settings.sla.write"
+            "settings.sla.write",
+            "budget.manage"
           ]
         },
         "responses": {
@@ -1926,6 +1929,12 @@
                           "null"
                         ]
                       },
+                      "costCentreCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "parentId": {
                         "type": [
                           "string",
@@ -1954,6 +1963,7 @@
                       "id",
                       "name",
                       "code",
+                      "costCentreCode",
                       "parentId",
                       "managerId",
                       "managerName",
@@ -1996,6 +2006,17 @@
                     "maxLength": 200
                   },
                   "code": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "costCentreCode": {
                     "anyOf": [
                       {
                         "type": "string",
@@ -2096,6 +2117,17 @@
                     "maxLength": 200
                   },
                   "code": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "costCentreCode": {
                     "anyOf": [
                       {
                         "type": "string",
@@ -18587,6 +18619,29 @@
                       }
                     ]
                   },
+                  "vendorId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "cost": {
                     "default": null,
                     "anyOf": [
@@ -19124,6 +19179,12 @@
                         "null"
                       ]
                     },
+                    "vendorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "cost": {
                       "type": [
                         "string",
@@ -19286,6 +19347,7 @@
                     "updatedAt",
                     "purchaseDate",
                     "vendor",
+                    "vendorId",
                     "cost",
                     "currency",
                     "notes",
@@ -19484,6 +19546,29 @@
                       {
                         "type": "string",
                         "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vendorId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
                       },
                       {
                         "type": "null"
@@ -25489,6 +25574,830 @@
         }
       }
     },
+    "/api/v1/cost-categories": {
+      "get": {
+        "summary": "List cost categories",
+        "tags": [
+          "budget"
+        ],
+        "description": "Ordered by `sortOrder`, then name. Inactive ones are included.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `expense.read`, `expense.manage`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "expense.read",
+            "expense.manage"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Cost categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "spendType": {
+                        "type": "string",
+                        "enum": [
+                          "CAPEX",
+                          "OPEX"
+                        ]
+                      },
+                      "glCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "parentId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "code",
+                      "spendType",
+                      "glCode",
+                      "parentId",
+                      "sortOrder",
+                      "isActive"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a cost category",
+        "tags": [
+          "budget"
+        ],
+        "description": "`code` is unique (409 `name_taken`). `parentId` must be a top category (one level).\n\n**Access:** permission `budget.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9][A-Z0-9_-]{0,29}$"
+                  },
+                  "spendType": {
+                    "type": "string",
+                    "enum": [
+                      "CAPEX",
+                      "OPEX"
+                    ]
+                  },
+                  "glCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "parentId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "code",
+                  "spendType"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "budget.manage",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cost-categories/{id}": {
+      "put": {
+        "summary": "Change a cost category",
+        "tags": [
+          "budget"
+        ],
+        "description": "**Access:** permission `budget.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9][A-Z0-9_-]{0,29}$"
+                  },
+                  "spendType": {
+                    "type": "string",
+                    "enum": [
+                      "CAPEX",
+                      "OPEX"
+                    ]
+                  },
+                  "glCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "parentId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "code",
+                  "spendType"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "budget.manage",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a cost category",
+        "tags": [
+          "budget"
+        ],
+        "description": "409 `in_use` while it has sub-categories.\n\n**Access:** permission `budget.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "budget.manage",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendors": {
+      "get": {
+        "summary": "List vendors",
+        "tags": [
+          "budget"
+        ],
+        "description": "Inactive ones are included.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `expense.read`, `expense.manage`, `asset.write`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "budget.read",
+            "budget.manage",
+            "expense.read",
+            "expense.manage",
+            "asset.write"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Vendors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "taxId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "branch": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "contactName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "contactEmail": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "contactPhone": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "notes": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "taxId",
+                      "branch",
+                      "contactName",
+                      "contactEmail",
+                      "contactPhone",
+                      "address",
+                      "notes",
+                      "isActive"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a vendor",
+        "tags": [
+          "budget"
+        ],
+        "description": "Name must be unique (409 `name_taken`).\n\n**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "taxId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "branch": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactEmail": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 320
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactPhone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendors/{id}": {
+      "put": {
+        "summary": "Change a vendor",
+        "tags": [
+          "budget"
+        ],
+        "description": "**Access:** permission `expense.manage`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "taxId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "branch": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactEmail": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 320
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contactPhone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a vendor",
+        "tags": [
+          "budget"
+        ],
+        "description": "409 `in_use` while assets point at it; set it inactive instead.\n\n**Access:** permission `expense.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "expense.manage",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Liveness",
@@ -25721,6 +26630,10 @@
     {
       "name": "access",
       "description": "IT audit: system register, system roles, accounts and access grants"
+    },
+    {
+      "name": "budget",
+      "description": "IT budget: cost categories and vendors"
     },
     {
       "name": "settings",

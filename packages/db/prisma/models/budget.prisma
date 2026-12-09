@@ -1,0 +1,38 @@
+// Module: budget — IT budget & expense control (docs/12-it-budget.md §2).
+
+model CostCategory {
+  id        String    @id
+  name      String
+  code      String    @unique
+  spendType String // COST_SPEND_TYPES: CAPEX, OPEX
+  glCode    String? // GL account code, text only (no posting in V1)
+  parentId  String? // one level only
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id])
+  children CostCategory[] @relation("CostCategoryTree")
+
+  @@index([parentId])
+}
+
+model Vendor {
+  id           String    @id
+  name         String
+  taxId        String? // 13-digit Thai tax ID or free text
+  branch       String? // e.g. "00000" head office
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
+  address      String? // @long
+  notes        String? // @long
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([taxId])
+}

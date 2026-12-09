@@ -60,6 +60,9 @@ import {
   writeSetupCodeFile,
 } from './modules/identity/setup-code.ts';
 import { registerIdentityRoutes } from './modules/identity/routes.ts';
+import { BudgetRepository } from './modules/budget/repo.ts';
+import { registerBudgetRoutes } from './modules/budget/routes.ts';
+import { BudgetService } from './modules/budget/service.ts';
 import { OrgRepository } from './modules/org/repo.ts';
 import { registerOrgRoutes } from './modules/org/routes.ts';
 import { OrgService } from './modules/org/service.ts';
@@ -431,6 +434,7 @@ async function registerModules(
     new AccessReports(accessRepo),
     new AccessReviewService({ repo: new AccessReviewRepository(database), audit, tickets }),
   );
+  registerBudgetRoutes(app, new BudgetService({ repo: new BudgetRepository(database), audit }));
   await registerApiDocsUi(app);
   return { bus, settings, auth, audit, files, email, jobs, scheduler, tickets, sla };
 }

@@ -168,6 +168,7 @@ export function DepartmentsPage(): React.JSX.Element {
             <tr>
               <th className={th}>{t('admin:departments.name')}</th>
               <th className={th}>{t('admin:departments.code')}</th>
+              <th className={th}>{t('admin:departments.costCentre')}</th>
               <th className={th}>{t('admin:departments.parent')}</th>
               <th className={th}>{t('admin:departments.manager')}</th>
               <th className={th}>{t('admin:departments.users')}</th>
@@ -179,6 +180,7 @@ export function DepartmentsPage(): React.JSX.Element {
               <tr key={row.id}>
                 <td className={`${td} font-medium`}>{row.name}</td>
                 <td className={td}>{row.code}</td>
+                <td className={td}>{row.costCentreCode}</td>
                 <td className={td}>{row.parentId ? nameOf.get(row.parentId) : null}</td>
                 <td className={td}>{row.managerName}</td>
                 <td className={td}>{row.userCount}</td>
@@ -244,6 +246,7 @@ function DepartmentDialog({
 }) {
   const [name, setName] = useState(row?.name ?? '');
   const [code, setCode] = useState(row?.code ?? '');
+  const [costCentreCode, setCostCentreCode] = useState(row?.costCentreCode ?? '');
   const [parentId, setParentId] = useState(row?.parentId ?? '');
   const [manager, setManager] = useState<PickedUser | null>(
     row?.managerId && row.managerName ? { id: row.managerId, displayName: row.managerName } : null,
@@ -257,7 +260,7 @@ function DepartmentDialog({
       pending={pending}
       error={error}
       onConfirm={() => {
-        onSave({ name, code, parentId, managerId: manager?.id ?? '' });
+        onSave({ name, code, costCentreCode, parentId, managerId: manager?.id ?? '' });
       }}
     >
       <Field
@@ -276,6 +279,14 @@ function DepartmentDialog({
         value={code}
         onChange={(e) => {
           setCode(e.target.value);
+        }}
+      />
+      <Field
+        label={t('admin:departments.costCentre')}
+        maxLength={50}
+        value={costCentreCode}
+        onChange={(e) => {
+          setCostCentreCode(e.target.value);
         }}
       />
       <SelectField

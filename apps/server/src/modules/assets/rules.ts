@@ -50,7 +50,7 @@ export function checkCustomFields(
 }
 
 /** Fields that hold ids; the history shows the name the caller looks up. */
-const ID_FIELDS = new Set<keyof AssetData>(['typeId', 'locationId']);
+const ID_FIELDS = new Set<keyof AssetData>(['typeId', 'locationId', 'vendorId']);
 
 /**
  * History events for a create (`before` null) or an update. Assignment and status get their own

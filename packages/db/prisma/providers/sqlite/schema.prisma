@@ -173,6 +173,46 @@ model AccessException {
   @@index([systemId])
 }
 
+// ---- budget.prisma ----
+// Module: budget — IT budget & expense control (docs/12-it-budget.md §2).
+
+model CostCategory {
+  id        String    @id
+  name      String
+  code      String    @unique
+  spendType String // COST_SPEND_TYPES: CAPEX, OPEX
+  glCode    String? // GL account code, text only (no posting in V1)
+  parentId  String? // one level only
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children CostCategory[] @relation("CostCategoryTree")
+
+  @@index([parentId])
+}
+
+model Vendor {
+  id           String    @id
+  name         String
+  taxId        String? // 13-digit Thai tax ID or free text
+  branch       String? // e.g. "00000" head office
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
+  address      String? // @long
+  notes        String? // @long
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([taxId])
+}
+
 // ---- catalog-approvals.prisma ----
 // Modules: catalog (categories, services, catalogue items) and approvals.
 // Names in other languages live in Translation / CatalogItemTranslation.
@@ -734,6 +774,7 @@ model Department {
   id        String    @id
   name      String
   code      String?
+  costCentreCode String? // budget cost centre (docs/12 §1)
   parentId  String?
   managerId String?
   createdAt DateTime  @default(now())
@@ -1006,6 +1047,7 @@ model Asset {
   purchaseDate DateTime?
   warrantyEnd  DateTime?
   vendor       String?
+  vendorId     String? // budget Vendor; the text above stays (docs/12 §2)
   cost         Decimal?
   currency     String?   @default("THB")
   customFields String? // @long — JSON text
@@ -1022,6 +1064,7 @@ model Asset {
   @@index([serialNumber])
   @@index([assignedToId])
   @@index([typeId])
+  @@index([vendorId])
 }
 
 model AssetEvent {

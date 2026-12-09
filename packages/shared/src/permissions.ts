@@ -80,6 +80,19 @@ export const PERMISSIONS = {
     description: 'Decide access review items assigned to you',
   },
   'audit.reports.read': { module: 'access', description: 'Audit reports and evidence exports' },
+
+  // IT budget & expense control (docs/12-it-budget.md §5)
+  'budget.read': { module: 'budget', description: 'View budget plans, lines and budget reports' },
+  'budget.manage': {
+    module: 'budget',
+    description: 'Edit draft plans and lines, request transfers, cost categories, budget settings',
+  },
+  'budget.approve': { module: 'budget', description: 'Approve plans and transfers, lock a year' },
+  'expense.read': { module: 'budget', description: 'View expenses and recurring costs' },
+  'expense.manage': {
+    module: 'budget',
+    description: 'Create, change and void expenses, imports, recurring costs, vendors',
+  },
 } as const satisfies Record<string, { module: string; description: string }>;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -224,6 +237,8 @@ export const DEFAULT_ROLES = {
       'audit.system.read',
       'audit.access.read',
       'audit.reports.read',
+      'budget.read',
+      'expense.read',
     ],
   },
 } as const satisfies Record<string, RoleDefinition>;

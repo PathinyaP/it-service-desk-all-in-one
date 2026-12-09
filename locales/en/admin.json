@@ -11,7 +11,10 @@
     "calendars": "Business hours",
     "slaPolicies": "SLA policies",
     "catalog": "Service catalogue",
-    "approvalChains": "Approval chains"
+    "approvalChains": "Approval chains",
+    "costCategories": "Cost categories",
+    "vendors": "Vendors",
+    "budgetSettings": "Budget settings"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -179,7 +182,8 @@
     "identity": "Sign-in & API",
     "data": "Data",
     "audit": "Audit log",
-    "access": "IT audit & access"
+    "access": "IT audit & access",
+    "budget": "IT budget"
   },
   "permission": {
     "ticket": {
@@ -291,6 +295,15 @@
       "reports": {
         "read": "Audit reports and evidence exports"
       }
+    },
+    "budget": {
+      "read": "View budget plans, lines and budget reports",
+      "manage": "Edit draft plans and lines, request transfers, cost categories, budget settings",
+      "approve": "Approve plans and transfers, lock a year"
+    },
+    "expense": {
+      "read": "View expenses and recurring costs",
+      "manage": "Create, change and void expenses, imports, recurring costs, vendors"
     }
   },
   "departments": {
@@ -303,7 +316,8 @@
     "manager": "Manager",
     "users": "Users",
     "empty": "No departments yet.",
-    "deleteConfirm": "Delete the department {{name}}?"
+    "deleteConfirm": "Delete the department {{name}}?",
+    "costCentre": "Cost centre"
   },
   "locations": {
     "title": "Locations",
@@ -553,5 +567,50 @@
     "fallback": "Fallback approver",
     "fallbackHint": "Asked instead of the manager when the requester has none. When empty, such requests wait for the desk.",
     "linkExpiry": "Email link valid for (days)"
+  },
+  "budget": {
+    "inactive": "Inactive",
+    "spendType": {
+      "CAPEX": "CAPEX",
+      "OPEX": "OPEX"
+    },
+    "categories": {
+      "title": "Cost categories",
+      "new": "New cost category",
+      "edit": "Edit cost category",
+      "code": "Code",
+      "name": "Name",
+      "spendType": "Spend type",
+      "glCode": "GL account",
+      "glCodeHint": "Text only, for your accounting system. IT Desk does not post to a ledger.",
+      "parent": "Belongs to",
+      "empty": "No cost categories yet.",
+      "deleteConfirm": "Delete the cost category {{name}}?"
+    },
+    "vendors": {
+      "title": "Vendors",
+      "new": "New vendor",
+      "edit": "Edit vendor",
+      "name": "Name",
+      "taxId": "Tax ID",
+      "branch": "Branch",
+      "contactName": "Contact",
+      "contactEmail": "Email",
+      "contactPhone": "Phone",
+      "address": "Address",
+      "notes": "Notes",
+      "empty": "No vendors yet.",
+      "deleteConfirm": "Delete the vendor {{name}}?"
+    },
+    "settings": {
+      "title": "Budget settings",
+      "startMonth": "Fiscal year starts in",
+      "startMonthHint": "A fiscal year is named by the year it ends in.",
+      "currency": "Base currency",
+      "vatRates": "VAT rates (%)",
+      "vatRatesHint": "Separated by commas. The first one is the default.",
+      "whtRates": "Withholding tax rates (%)",
+      "whtRatesHint": "Separated by commas."
+    }
   }
 }

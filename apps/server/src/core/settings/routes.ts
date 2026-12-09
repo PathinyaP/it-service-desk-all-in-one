@@ -20,10 +20,11 @@ const WRITE = {
     'settings.security.write',
     'settings.servicedesk.write',
     'settings.sla.write',
+    'budget.manage',
   ],
 } as const;
 const AREA_NOTE =
-  "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`.";
+  "The key's area decides the permission: `general.*`/`branding.*` need `settings.write`, `security.*`/`uploads.*` need `settings.security.write`, `tickets.*` needs `settings.servicedesk.write`, `sla.*` needs `settings.sla.write`, `budget.*` needs `budget.manage`.";
 
 /** Admin API for the settings registry. Secrets are write-only (masked in the list). */
 export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsService): void {

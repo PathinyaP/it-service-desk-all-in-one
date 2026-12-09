@@ -34,6 +34,7 @@ import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { locationsQuery } from '@/lib/admin';
+import { vendorsQuery } from '@/lib/budget';
 import {
   assetInputOf,
   assetQuery,
@@ -238,6 +239,7 @@ function AssetForm({ asset }: { asset: AssetDetail | null }) {
   const canWrite = useCanWrite();
   const types = useQuery(assetTypesQuery);
   const locations = useQuery(locationsQuery);
+  const vendors = useQuery({ ...vendorsQuery, enabled: canWrite });
   const [form, setForm] = useState<AssetInput>(asset ? assetInputOf(asset) : EMPTY);
   const [user, setUser] = useState<PickedUser | null>(asset?.assignedTo ?? null);
   const [saved, setSaved] = useState(false);
@@ -371,6 +373,24 @@ function AssetForm({ asset }: { asset: AssetDetail | null }) {
               }}
             />
           ))}
+          <SelectField
+            label={t('common:asset.field.vendorId')}
+            value={text('vendorId')}
+            options={[
+              ['', t('common:asset.noVendor')],
+              ...(vendors.data ?? [])
+                .filter((v) => v.isActive || v.id === form.vendorId)
+                .map((v) => [v.id, v.name] as const),
+            ]}
+            onChange={(e) => {
+              const picked = vendors.data?.find((v) => v.id === e.target.value);
+              // The vendor text follows the pick when it was empty.
+              set({
+                vendorId: e.target.value,
+                ...(picked && !text('vendor') ? { vendor: picked.name } : {}),
+              });
+            }}
+          />
           <Field
             label={t('common:asset.field.purchaseDate')}
             type="date"

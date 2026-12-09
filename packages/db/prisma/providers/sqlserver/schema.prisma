@@ -173,6 +173,46 @@ model AccessException {
   @@index([systemId])
 }
 
+// ---- budget.prisma ----
+// Module: budget — IT budget & expense control (docs/12-it-budget.md §2).
+
+model CostCategory {
+  id        String    @id @db.NVarChar(450)
+  name      String @db.NVarChar(450)
+  code      String    @unique @db.NVarChar(450)
+  spendType String @db.NVarChar(450) // COST_SPEND_TYPES: CAPEX, OPEX
+  glCode    String? @db.NVarChar(450) // GL account code, text only (no posting in V1)
+  parentId  String? @db.NVarChar(450) // one level only
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  parent   CostCategory?  @relation("CostCategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children CostCategory[] @relation("CostCategoryTree")
+
+  @@index([parentId])
+}
+
+model Vendor {
+  id           String    @id @db.NVarChar(450)
+  name         String @db.NVarChar(450)
+  taxId        String? @db.NVarChar(450) // 13-digit Thai tax ID or free text
+  branch       String? @db.NVarChar(450) // e.g. "00000" head office
+  contactName  String? @db.NVarChar(450)
+  contactEmail String? @db.NVarChar(450)
+  contactPhone String? @db.NVarChar(450)
+  address      String? @db.NVarChar(Max) // @long
+  notes        String? @db.NVarChar(Max) // @long
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([taxId])
+}
+
 // ---- catalog-approvals.prisma ----
 // Modules: catalog (categories, services, catalogue items) and approvals.
 // Names in other languages live in Translation / CatalogItemTranslation.
@@ -734,6 +774,7 @@ model Department {
   id        String    @id @db.NVarChar(450)
   name      String @db.NVarChar(450)
   code      String? @db.NVarChar(450)
+  costCentreCode String? @db.NVarChar(450) // budget cost centre (docs/12 §1)
   parentId  String? @db.NVarChar(450)
   managerId String? @db.NVarChar(450)
   createdAt DateTime  @default(now())
@@ -1006,6 +1047,7 @@ model Asset {
   purchaseDate DateTime?
   warrantyEnd  DateTime?
   vendor       String? @db.NVarChar(450)
+  vendorId     String? @db.NVarChar(450) // budget Vendor; the text above stays (docs/12 §2)
   cost         Decimal?
   currency     String?   @default("THB") @db.NVarChar(450)
   customFields String? @db.NVarChar(Max) // @long — JSON text
@@ -1022,6 +1064,7 @@ model Asset {
   @@index([serialNumber])
   @@index([assignedToId])
   @@index([typeId])
+  @@index([vendorId])
 }
 
 model AssetEvent {

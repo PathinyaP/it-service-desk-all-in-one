@@ -215,6 +215,7 @@ model Asset {
   purchaseDate DateTime?
   warrantyEnd  DateTime?
   vendor       String?
+  vendorId     String? // budget Vendor; the text above stays (docs/12 §2)
   cost         Decimal?
   currency     String?   @default("THB")
   customFields String? // @long — JSON text
@@ -231,6 +232,7 @@ model Asset {
   @@index([serialNumber])
   @@index([assignedToId])
   @@index([typeId])
+  @@index([vendorId])
 }
 
 model AssetEvent {

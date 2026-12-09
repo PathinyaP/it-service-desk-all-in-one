@@ -503,3 +503,8 @@ PostgreSQL CI legs (no DB code yet in M0 — they only prove the matrix runs), P
 ### M9b.6 — Access review campaigns (2026-12-08)
 - `/api/v1/access-reviews`: draft, start (snapshot of active grants in scope, reviewer by system owner / user's manager / named, fallback reviewer when the rule finds nobody), cancel, close (all decided, follow-up tickets done), XLSX evidence pack. Agent → Access reviews; printable campaign page for PDF.
 - Reviewers: Portal → My access reviews (`/api/v1/my-access-reviews`, `/api/v1/access-review-decisions`); remove/change raise a ticket for the system's technical team. End user role gets `audit.review.decide`. New error codes `review_*`. No schema migration (tables existed).
+
+### M9c.1 — Budget settings, cost categories, vendors (2026-12-09)
+- `/api/v1/cost-categories` (`budget.manage`; unique code, one level, CAPEX/OPEX, GL code text) and `/api/v1/vendors` (`expense.manage`); Admin → Budget pages for both plus budget settings (`budget.fiscalYearStartMonth`, `budget.baseCurrency`, `budget.vatRates`, `budget.whtRates`).
+- New permissions `budget.read|manage|approve`, `expense.read|manage` (Auditor gets the reads). `Department.costCentreCode`; `Asset.vendorId` with a picker and import matching by vendor name or tax ID.
+- Migration `budget_categories_vendors` (new tables `CostCategory`, `Vendor`; nullable columns on `Department`, `Asset`).

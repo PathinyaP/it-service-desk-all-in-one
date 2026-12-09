@@ -19,6 +19,8 @@ const ADMIN_PERMISSIONS: readonly Permission[] = [
   'user.manage',
   'role.manage',
   'org.manage',
+  'budget.manage',
+  'expense.manage',
 ];
 
 export function canUseWorkspace(workspace: Workspace, permissions: readonly string[]): boolean {

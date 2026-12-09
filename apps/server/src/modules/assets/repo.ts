@@ -21,6 +21,7 @@ export interface AssetData {
   purchaseDate: string | null;
   warrantyEnd: string | null;
   vendor: string | null;
+  vendorId: string | null;
   cost: string | null;
   currency: string;
   notes: string | null;
@@ -85,6 +86,7 @@ const assetSelect = {
   purchaseDate: true,
   warrantyEnd: true,
   vendor: true,
+  vendorId: true,
   cost: true,
   currency: true,
   notes: true,
@@ -333,6 +335,18 @@ export class AssetRepository extends BaseRepository {
     return new Map(rows.flatMap((r) => (r.email ? [[r.id, r.email] as const] : [])));
   }
 
+  async vendorExists(id: string): Promise<boolean> {
+    return (await this.db.vendor.count({ where: { id, ...notDeleted } })) > 0;
+  }
+
+  /** Budget vendors (module `budget`), for names in the history and import matching. */
+  async vendors(): Promise<{ id: string; name: string; taxId: string | null }[]> {
+    return this.db.vendor.findMany({
+      where: notDeleted,
+      select: { id: true, name: true, taxId: true },
+    });
+  }
+
   async locations(): Promise<{ id: string; name: string; code: string | null }[]> {
     return this.db.location.findMany({
       where: notDeleted,
@@ -417,6 +431,7 @@ export class AssetRepository extends BaseRepository {
       purchaseDate: Date | null;
       warrantyEnd: Date | null;
       vendor: string | null;
+      vendorId: string | null;
       cost: { toFixed: (digits: number) => string } | null;
       currency: string | null;
       notes: string | null;

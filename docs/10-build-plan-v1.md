@@ -90,7 +90,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [11 §3.2](11-it-audit.md#32-periodic-access-review-recertification) · [11 §6](11-it-audit.md#6-scope-by-version)
 
 ## M9c — IT budget & expense control (4–5 days) — [12-it-budget](12-it-budget.md), ADR-007
-- [ ] Settings (FY start month, base currency, VAT/WHT lists), cost categories, vendors, `Department.costCentreCode`, `Asset.vendorId`.
+- [x] Settings (FY start month, base currency, VAT/WHT lists), cost categories, vendors, `Department.costCentreCode`, `Asset.vendorId`. _(Admin → Budget: cost categories (`budget.manage`; code unique, one level, CAPEX/OPEX, GL code as text), vendors (`expense.manage`; asset editors can read them for the picker), budget settings (`budget.*` settings written with `budget.manage`; VAT/WHT rates as % lists, first VAT rate = default). The five budget permissions are added now (Admin gets all, Auditor gets the two reads); the Budget admin / Finance viewer roles come with the reports task. Asset form has a vendor picker; asset CSV import links a vendor whose name or tax ID equals the `vendor` cell. Not built: category translations, FY label format setting (added when FY labels are shown), seeded default categories. Migration `budget_categories_vendors`.)_
   - Docs: [12 §1](12-it-budget.md#1-concepts) · [12 §2](12-it-budget.md#2-data-model-additions)
 - [ ] Budget plans, lines, monthly periods, versions, approve/lock, transfers, copy from last FY, CSV/XLSX import.
   - Docs: [12 §3.1](12-it-budget.md#31-budget-planning) · [12 §2](12-it-budget.md#2-data-model-additions)

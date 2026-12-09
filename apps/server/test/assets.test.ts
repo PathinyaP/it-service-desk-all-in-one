@@ -109,6 +109,7 @@ describe('rules', () => {
       purchaseDate: null,
       warrantyEnd: null,
       vendor: null,
+      vendorId: null,
       cost: null,
       currency: 'THB',
       notes: null,
