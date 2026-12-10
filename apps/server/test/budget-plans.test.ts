@@ -14,8 +14,8 @@ import { Actors, as, type Actor } from './actors.ts';
 import { testConfig } from './helpers.ts';
 
 const run = newId().slice(-8);
-// A year of its own, so reruns on one database do not meet earlier plans.
-const fy = 2000 + (Number.parseInt(run, 16) % 90);
+// 2062-2099: not the years of the other budget tests (same database), random for reruns.
+const fy = 2062 + (Number.parseInt(run, 16) % 38);
 const created = z.object({ id: z.string() });
 let database: Database;
 let app: FastifyInstance;

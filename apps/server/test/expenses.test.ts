@@ -16,8 +16,8 @@ import { Actors, as, multipart, type Actor } from './actors.ts';
 import { testConfig } from './helpers.ts';
 
 const run = newId().slice(-8);
-// A year of its own (FY starts in April by default), so reruns do not meet earlier data.
-const fy = 2000 + (Number.parseInt(run, 16) % 90);
+// 2000-2024 (FY starts in April by default): not the years of the other budget tests, random for reruns.
+const fy = 2000 + (Number.parseInt(run, 16) % 25);
 const april = `${String(fy - 1)}-04-15`;
 const created = z.object({ id: z.string() });
 let database: Database;
