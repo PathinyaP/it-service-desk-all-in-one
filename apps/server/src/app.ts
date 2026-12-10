@@ -5,7 +5,13 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import sensible from '@fastify/sensible';
 import { pingDatabase, type Database } from '@itdesk/db';
-import { parseAcceptLanguage, SOURCE_LOCALE } from '@itdesk/shared';
+import {
+  budgetReportQuerySchema,
+  parseAcceptLanguage,
+  SOURCE_LOCALE,
+  toCents,
+  usedPercent,
+} from '@itdesk/shared';
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyInstance,
@@ -115,6 +121,9 @@ import { realTransports, type TransportFactory } from './modules/mail/transport.
 import { AutomationAdmin } from './modules/automation/admin.ts';
 import { AutomationRepository } from './modules/automation/repo.ts';
 import { registerAutomationRoutes } from './modules/automation/routes.ts';
+import { ReportRepository } from './modules/reports/repo.ts';
+import { registerReportRoutes } from './modules/reports/routes.ts';
+import { ReportService } from './modules/reports/service.ts';
 import { AutomationEngine } from './modules/automation/service.ts';
 import { NotifyAdmin } from './modules/notify/admin.ts';
 import { NotifyRepository } from './modules/notify/repo.ts';
@@ -646,15 +655,31 @@ async function registerModules(
   });
   registerRecurringJobs(jobs, scheduler, recurring);
   registerRecurringRoutes(app, recurring);
-  registerBudgetReportRoutes(
+  const budgetReports = new BudgetReports({
+    repo: new BudgetReportRepository(database),
+    plans: budgetPlans,
+    expenses: expenseRepo,
+    recurring: recurringRepo,
+    ledger,
+    settings,
+  });
+  registerBudgetReportRoutes(app, budgetReports);
+  registerReportRoutes(
     app,
-    new BudgetReports({
-      repo: new BudgetReportRepository(database),
-      plans: budgetPlans,
-      expenses: expenseRepo,
-      recurring: recurringRepo,
-      ledger,
-      settings,
+    new ReportService({
+      repo: new ReportRepository(database),
+      timeZone: () => settings.get('general.timeZone'),
+      budgetUsed: async () => {
+        const report = await budgetReports.build(
+          'budget-vs-actual',
+          budgetReportQuerySchema.parse({}),
+        );
+        const sum = (column: string) => toCents(String(report.totals?.[column] ?? '0'));
+        return {
+          fiscalYear: report.fiscalYear ?? 0,
+          usedPercent: usedPercent(sum('actual') + sum('committed'), sum('budget')),
+        };
+      },
     }),
   );
   await registerApiDocsUi(app);

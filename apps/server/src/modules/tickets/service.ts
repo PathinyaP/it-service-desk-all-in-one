@@ -48,6 +48,8 @@ import type { EventData, SlaFacts, TicketChanges, TicketRepository, TicketRow } 
 
 type CreateInput = z.infer<typeof ticketCreateSchema>;
 type UpdateInput = z.infer<typeof ticketUpdateSchema>;
+/** Most rows in one ticket export. */
+const EXPORT_MAX_TICKETS = 10_000;
 /** Automation actions that change the ticket (notify is sent by module notify). */
 export type AutomationTicketAction = Exclude<AutomationAction, { type: 'notify' }>;
 
@@ -216,10 +218,56 @@ export class TicketService {
     query: z.infer<typeof ticketListQuerySchema>,
     principal: Principal,
   ): Promise<TicketPage> {
+    const { page, pageSize } = query;
+    const result = await this.listRows(query, (page - 1) * pageSize, pageSize, principal);
+    const clocks = await this.sla?.clocksFor(result.items.map((t) => t.id));
+    const items = result.items.map((t) => ({ ...t, sla: clocks?.get(t.id) ?? [] }));
+    return { ...result, items, page, pageSize };
+  }
+
+  /** The list with the same filters as header + rows (CSV/XLSX export), newest first. */
+  async exportRows(
+    query: Omit<z.infer<typeof ticketListQuerySchema>, 'page' | 'pageSize'>,
+    principal: Principal,
+  ): Promise<string[][]> {
+    const { items } = await this.listRows(query, 0, EXPORT_MAX_TICKETS, principal);
+    return [
+      [
+        'number',
+        'type',
+        'title',
+        'status',
+        'priority',
+        'team',
+        'assignee',
+        'requester',
+        'createdAt',
+        'updatedAt',
+      ],
+      ...items.map((t) => [
+        t.number,
+        t.type,
+        t.title,
+        t.status.label,
+        t.priority,
+        t.teamName ?? '',
+        t.assignee?.displayName ?? '',
+        t.requester.displayName,
+        t.createdAt,
+        t.updatedAt,
+      ]),
+    ];
+  }
+
+  private listRows(
+    query: Omit<z.infer<typeof ticketListQuerySchema>, 'page' | 'pageSize'>,
+    skip: number,
+    take: number,
+    principal: Principal,
+  ) {
     const scope = principal.scope('ticket.read');
     if (scope === null) throw new ForbiddenError();
-    const { page, pageSize } = query;
-    const result = await this.repo.list(
+    return this.repo.list(
       {
         search: query.search,
         statusCategories: query.statusCategory,
@@ -228,8 +276,8 @@ export class TicketService {
         teamId: query.teamId,
         assigneeId: query.assigneeId === 'none' ? null : query.assigneeId,
         requesterId: query.requesterId,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip,
+        take,
       },
       scope === 'all'
         ? { kind: 'all' }
@@ -239,9 +287,6 @@ export class TicketService {
             teamIds: scope === 'team' ? principal.teamIds : [],
           },
     );
-    const clocks = await this.sla?.clocksFor(result.items.map((t) => t.id));
-    const items = result.items.map((t) => ({ ...t, sla: clocks?.get(t.id) ?? [] }));
-    return { ...result, items, page, pageSize };
   }
 
   async get(id: string, principal: Principal): Promise<TicketDetail> {

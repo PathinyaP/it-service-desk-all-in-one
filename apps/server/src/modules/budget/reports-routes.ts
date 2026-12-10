@@ -7,6 +7,7 @@ import {
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
+import { sendTable } from '../../core/table-export.ts';
 import { parseInput } from '../../core/validation.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
 import type { BudgetReports } from './reports.ts';
@@ -58,7 +59,7 @@ export function registerBudgetReportRoutes(app: FastifyInstance, reports: Budget
           access: EXPENSE_READABLE_REPORTS.includes(name) ? SPEND : BUDGET,
           docs: doc({
             summary,
-            description: `${description} Base currency. With \`format=csv\` the same rows come as a CSV file.`,
+            description: `${description} Base currency. With \`format=csv\` or \`xlsx\` the same rows come as a file.`,
             query: budgetReportQuerySchema,
             responses: { 200: { description: 'Report', schema: budgetReportSchema } },
           }),
@@ -68,10 +69,7 @@ export function registerBudgetReportRoutes(app: FastifyInstance, reports: Budget
         const query = parseInput(budgetReportQuerySchema, request.query);
         const report = await reports.build(name, query);
         if (query.format === 'json') return report;
-        return reply
-          .header('content-type', 'text/csv; charset=utf-8')
-          .header('content-disposition', `attachment; filename="budget-${name}.csv"`)
-          .send(reports.csv(report));
+        return sendTable(reply, `budget-${name}`, reports.toTable(report), query.format);
       },
     );
   }

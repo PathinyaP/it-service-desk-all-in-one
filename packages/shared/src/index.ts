@@ -30,3 +30,4 @@ export * from './notifications.ts';
 export * from './mail.ts';
 export * from './teams.ts';
 export * from './automation.ts';
+export * from './reports.ts';

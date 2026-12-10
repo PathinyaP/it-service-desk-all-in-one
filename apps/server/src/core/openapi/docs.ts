@@ -54,6 +54,7 @@ export const API_TAGS = {
   mail: 'Email channels (SMTP, IMAP, Microsoft Graph) and received mail (inbound queue)',
   teams: 'Microsoft Teams webhooks (Workflows) that notification rules post cards to',
   automation: 'Automation rules (trigger, conditions, actions) and their run log (admin)',
+  reports: 'Dashboard and agent/team performance',
   settings: 'Settings registry (admin)',
   i18n: 'Languages and UI text for the web app (no session)',
   audit: 'Audit log (read only)',

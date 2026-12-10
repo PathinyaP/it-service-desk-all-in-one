@@ -14,15 +14,19 @@ import {
   expenseUpdateSchema,
   expenseVoidSchema,
   idParamsSchema,
+  exportFormatSchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
+import { sendTable } from '../../core/table-export.ts';
 import { parseInput } from '../../core/validation.ts';
 import { auditActor } from '../identity/routes.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
 import type { CommitmentService } from './commitments.ts';
 import type { ExpenseService } from './expenses.ts';
+
+const expenseExportQuery = expenseListQuerySchema.extend({ format: exportFormatSchema });
 
 const READ: RouteAccess = { anyOf: ['expense.read', 'expense.manage'] };
 const MANAGE: RouteAccess = 'expense.manage';
@@ -119,19 +123,16 @@ export function registerExpenseRoutes(
       config: {
         access: READ,
         docs: doc({
-          summary: 'Export expenses (CSV)',
-          description: 'The expense list with the same filters, as a CSV file.',
-          query: expenseListQuerySchema,
-          responses: { 200: { description: 'CSV file' } },
+          summary: 'Export expenses (CSV or XLSX)',
+          description: 'The expense list with the same filters, as a CSV or XLSX file.',
+          query: expenseExportQuery,
+          responses: { 200: { description: 'CSV or XLSX file' } },
         }),
       },
     },
     async (request, reply) => {
-      const csv = await expenses.exportCsv(parseInput(expenseListQuerySchema, request.query));
-      return reply
-        .header('content-type', 'text/csv; charset=utf-8')
-        .header('content-disposition', 'attachment; filename="expenses.csv"')
-        .send(csv);
+      const { format, ...query } = parseInput(expenseExportQuery, request.query);
+      return sendTable(reply, 'expenses', await expenses.exportRows(query), format);
     },
   );
   app.post(

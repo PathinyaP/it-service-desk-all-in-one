@@ -9498,6 +9498,130 @@
         }
       }
     },
+    "/api/v1/tickets/export": {
+      "get": {
+        "summary": "Export tickets (CSV or XLSX)",
+        "tags": [
+          "tickets"
+        ],
+        "description": "The ticket list with the same filters (no paging), newest first, at most 10 000 rows; only tickets you may see.\n\n**Access:** permission `report.export`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "search",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "in": "query",
+            "name": "statusCategory",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INCIDENT",
+                "SERVICE_REQUEST",
+                "PROBLEM",
+                "CHANGE"
+              ]
+            },
+            "in": "query",
+            "name": "type",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "in": "query",
+            "name": "priority",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "teamId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "assigneeId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "requesterId",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "csv",
+              "type": "string",
+              "enum": [
+                "csv",
+                "xlsx"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "report.export",
+        "responses": {
+          "200": {
+            "description": "CSV or XLSX file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets/{id}": {
       "get": {
         "summary": "Get a ticket",
@@ -23310,7 +23434,7 @@
     },
     "/api/v1/assets/export": {
       "get": {
-        "summary": "Export assets as CSV",
+        "summary": "Export assets (CSV or XLSX)",
         "tags": [
           "assets"
         ],
@@ -23379,6 +23503,19 @@
             "in": "query",
             "name": "warrantyBefore",
             "required": false
+          },
+          {
+            "schema": {
+              "default": "csv",
+              "type": "string",
+              "enum": [
+                "csv",
+                "xlsx"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
           }
         ],
         "security": [
@@ -23389,7 +23526,7 @@
         "x-access": "asset.read.all",
         "responses": {
           "200": {
-            "description": "CSV file",
+            "description": "CSV or XLSX file",
             "content": {
               "application/octet-stream": {
                 "schema": {
@@ -33633,11 +33770,11 @@
     },
     "/api/v1/expenses/export": {
       "get": {
-        "summary": "Export expenses (CSV)",
+        "summary": "Export expenses (CSV or XLSX)",
         "tags": [
           "budget"
         ],
-        "description": "The expense list with the same filters, as a CSV file.\n\n**Access:** any of the permissions `expense.read`, `expense.manage`.",
+        "description": "The expense list with the same filters, as a CSV or XLSX file.\n\n**Access:** any of the permissions `expense.read`, `expense.manage`.",
         "parameters": [
           {
             "schema": {
@@ -33750,6 +33887,19 @@
             "in": "query",
             "name": "q",
             "required": false
+          },
+          {
+            "schema": {
+              "default": "csv",
+              "type": "string",
+              "enum": [
+                "csv",
+                "xlsx"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
           }
         ],
         "security": [
@@ -33765,7 +33915,7 @@
         },
         "responses": {
           "200": {
-            "description": "CSV file"
+            "description": "CSV or XLSX file"
           },
           "default": {
             "description": "Error (RFC 9457 problem+json)",
@@ -35689,7 +35839,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Active plan (with approved transfers) against RECORDED expenses of the year and open commitments; `groupBy` line, category, costCentre or month (month has no committed column); `spendType` keeps CAPEX or OPEX. Expenses without a line of the plan show as rows without `line`. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "description": "Active plan (with approved transfers) against RECORDED expenses of the year and open commitments; `groupBy` line, category, costCentre or month (month has no committed column); `spendType` keeps CAPEX or OPEX. Expenses without a line of the plan show as rows without `line`. Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
         "parameters": [
           {
             "schema": {
@@ -35745,7 +35895,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -35875,7 +36026,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Each line of the active plan against the original (lowest approved) version, matched by category, cost centre and text, and the phased budget of the periods started so far against actuals. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "description": "Each line of the active plan against the original (lowest approved) version, matched by category, cost centre and text, and the phased budget of the periods started so far against actuals. Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
         "parameters": [
           {
             "schema": {
@@ -35931,7 +36082,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -36061,7 +36213,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Per category and cost centre: actual + committed + charges of running recurring costs from tomorrow to the year end, against budget. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "description": "Per category and cost centre: actual + committed + charges of running recurring costs from tomorrow to the year end, against budget. Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
         "parameters": [
           {
             "schema": {
@@ -36117,7 +36269,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -36247,7 +36400,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Recurring costs renewing within `days` (30/60/90) from today, with owner and amount. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
+        "description": "Recurring costs renewing within `days` (30/60/90) from today, with owner and amount. Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
         "parameters": [
           {
             "schema": {
@@ -36303,7 +36456,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -36435,7 +36589,7 @@
         "tags": [
           "budget"
         ],
-        "description": "RECORDED spend per vendor in the fiscal year and the last 12 months (top 50). Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
+        "description": "RECORDED spend per vendor in the fiscal year and the last 12 months (top 50). Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
         "parameters": [
           {
             "schema": {
@@ -36491,7 +36645,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -36623,7 +36778,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Purchase cost, RECORDED expenses linked to the asset, and the yearly charges of running recurring costs. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
+        "description": "Purchase cost, RECORDED expenses linked to the asset, and the yearly charges of running recurring costs. Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`, `expense.read`, `expense.manage`.",
         "parameters": [
           {
             "schema": {
@@ -36679,7 +36834,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -36811,7 +36967,7 @@
         "tags": [
           "budget"
         ],
-        "description": "Budget of lines linked to the system, RECORDED expenses on those lines, and yearly charges of running recurring costs. Base currency. With `format=csv` the same rows come as a CSV file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
+        "description": "Budget of lines linked to the system, RECORDED expenses on those lines, and yearly charges of running recurring costs. Base currency. With `format=csv` or `xlsx` the same rows come as a file.\n\n**Access:** any of the permissions `budget.read`, `budget.manage`, `budget.approve`.",
         "parameters": [
           {
             "schema": {
@@ -36867,7 +37023,8 @@
               "type": "string",
               "enum": [
                 "json",
-                "csv"
+                "csv",
+                "xlsx"
               ]
             },
             "in": "query",
@@ -36974,6 +37131,477 @@
                     "totals"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "summary": "Dashboard",
+        "tags": [
+          "reports"
+        ],
+        "description": "Open tickets by status, priority, team and age; created vs resolved per day; SLA met %; CSAT average; top categories, over the last `days` (7, 30, 90). `report.read.all` covers the whole desk, `report.read.team` your teams; `teamId` narrows to one team. `budget` (IT budget used %) only with a budget permission.\n\n**Access:** any of the permissions `report.read.team`, `report.read.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            },
+            "in": "query",
+            "name": "teamId",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "report.read.team",
+            "report.read.all"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Dashboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "open": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "byStatus": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "byPriority": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "P4",
+                                  "P3",
+                                  "P2",
+                                  "P1"
+                                ]
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "byTeam": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "byAge": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "1d",
+                                  "3d",
+                                  "7d",
+                                  "30d",
+                                  "older"
+                                ]
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "byStatus",
+                        "byPriority",
+                        "byTeam",
+                        "byAge"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "createdVsResolved": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "date": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "resolved": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "created",
+                          "resolved"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sla": {
+                      "type": "object",
+                      "properties": {
+                        "met": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "met",
+                        "total",
+                        "percent"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "csat": {
+                      "type": "object",
+                      "properties": {
+                        "responses": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "average": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "responses",
+                        "average"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "topCategories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "budget": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "fiscalYear": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "usedPercent": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fiscalYear",
+                            "usedPercent"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "open",
+                    "createdVsResolved",
+                    "sla",
+                    "csat",
+                    "topCategories",
+                    "budget"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/performance": {
+      "get": {
+        "summary": "Agent and team performance",
+        "tags": [
+          "reports"
+        ],
+        "description": "Per agent (assignee) or team: tickets resolved in the last `days`, average first response and resolution time (wall-clock minutes from creation). `format=csv|xlsx` downloads the table and needs `report.export`.\n\n**Access:** any of the permissions `report.read.team`, `report.read.all`.",
+        "parameters": [
+          {
+            "schema": {
+              "default": "agent",
+              "type": "string",
+              "enum": [
+                "agent",
+                "team"
+              ]
+            },
+            "in": "query",
+            "name": "groupBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 36
+            },
+            "in": "query",
+            "name": "teamId",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv",
+                "xlsx"
+              ]
+            },
+            "in": "query",
+            "name": "format",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "report.read.team",
+            "report.read.all"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "resolved": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "avgFirstResponseMinutes": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "avgResolutionMinutes": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "resolved",
+                      "avgFirstResponseMinutes",
+                      "avgResolutionMinutes"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               }
             }
@@ -37243,6 +37871,10 @@
     {
       "name": "automation",
       "description": "Automation rules (trigger, conditions, actions) and their run log (admin)"
+    },
+    {
+      "name": "reports",
+      "description": "Dashboard and agent/team performance"
     },
     {
       "name": "settings",

@@ -7,7 +7,6 @@ import {
   TERM_MONTHS,
   toBaseCents,
   toCents,
-  toCsv,
   usedPercent,
   type BudgetReport,
   type BudgetReportName,
@@ -117,11 +116,12 @@ export class BudgetReports {
     };
   }
 
-  csv(report: BudgetReport): string {
-    return toCsv([
+  /** Header + rows as text, for CSV/XLSX. */
+  toTable(report: BudgetReport): string[][] {
+    return [
       report.columns,
       ...report.rows.map((r) => report.columns.map((c) => String(r[c] ?? ''))),
-    ]);
+    ];
   }
 
   private table(

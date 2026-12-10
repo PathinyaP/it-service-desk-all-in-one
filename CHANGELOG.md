@@ -559,3 +559,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New `automation` module: triggers ticket created/changed, comment added, SLA warning/breach, cron schedule (org time zone, `automation.schedule` job); ALL/ANY condition groups; up to 10 actions (team, assignee, category, priority, tag, watcher, internal note, notification).
 - Loop guard via the async call chain (a rule never fires on its own changes, logged SKIPPED); every fired rule logged in `AutomationRun`. Admin → Automation rules / Automation log (`settings.automation.write`, `settings.read`).
 - New notification event `automation.notify` (template only, not for notification rules). Not built: round-robin and webhook actions (S). No migration.
+
+### M11.2 — Dashboard, performance table, CSV/XLSX export (2026-12-10)
+- New `reports` module: Agent → Dashboard (`/api/v1/dashboard`): open by status/priority/team/age, created vs resolved per day, SLA met %, CSAT, top categories, IT budget used % (budget permissions only).
+- Agent/team performance table (`/api/v1/reports/performance`): resolved, average first response and resolution.
+- `sendTable()` exports CSV or XLSX; `format=xlsx` added to assets, expenses and budget reports; new `GET /api/v1/tickets/export` (`report.export`). No migration.

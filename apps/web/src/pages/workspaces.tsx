@@ -100,6 +100,7 @@ export function AgentLayout(): React.JSX.Element {
   );
   const expenses = ['expense.read', 'expense.manage'].some((p) => permissions.includes(p));
   const inboundMail = permissions.includes('ticket.update.all');
+  const reports = ['report.read.team', 'report.read.all'].some((p) => permissions.includes(p));
   return (
     <WorkspaceShell
       workspace="agent"
@@ -126,6 +127,17 @@ export function AgentLayout(): React.JSX.Element {
             {t('common:agent.tools')}
           </h2>
           <ul className="grid gap-0.5">
+            {reports && (
+              <li>
+                <Link
+                  to="/agent/dashboard"
+                  className="block rounded-md px-2 py-1.5 hover:bg-accent"
+                  activeProps={{ className: 'bg-accent font-medium' }}
+                >
+                  {t('common:dashboard.title')}
+                </Link>
+              </li>
+            )}
             <li>
               <Link
                 to="/agent/canned"

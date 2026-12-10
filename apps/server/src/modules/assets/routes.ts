@@ -10,14 +10,18 @@ import {
   idParamsSchema,
   ticketAssetLinkSchema,
   ticketAssetParamsSchema,
+  exportFormatSchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
+import { sendTable } from '../../core/table-export.ts';
 import { parseInput } from '../../core/validation.ts';
 import { auditActor } from '../identity/routes.ts';
 import { principalOf, type RouteAccess } from '../rbac/guard.ts';
 import type { AssetService } from './service.ts';
+
+const assetExportQuery = assetListQuerySchema.extend({ format: exportFormatSchema });
 
 const READ: RouteAccess = { anyOf: ['asset.read.own', 'asset.read.all'] };
 const WRITE: RouteAccess = 'asset.write';
@@ -138,20 +142,17 @@ function registerAssets(app: FastifyInstance, assets: AssetService): void {
       config: {
         access: 'asset.read.all',
         docs: doc({
-          summary: 'Export assets as CSV',
+          summary: 'Export assets (CSV or XLSX)',
           description:
             'Same filters as the list. Columns as the import uses them (custom fields `cf.<key>`).',
-          query: assetListQuerySchema,
-          responses: { 200: { description: 'CSV file', binary: true } },
+          query: assetExportQuery,
+          responses: { 200: { description: 'CSV or XLSX file', binary: true } },
         }),
       },
     },
     async (request, reply) => {
-      const csv = await assets.exportCsv(parseInput(assetListQuerySchema, request.query));
-      return reply
-        .header('content-type', 'text/csv; charset=utf-8')
-        .header('content-disposition', 'attachment; filename="assets.csv"')
-        .send(csv);
+      const { format, ...query } = parseInput(assetExportQuery, request.query);
+      return sendTable(reply, 'assets', await assets.exportRows(query), format);
     },
   );
 

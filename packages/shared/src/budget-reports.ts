@@ -33,7 +33,7 @@ export const budgetReportQuerySchema = z.object({
   spendType: z.enum(['CAPEX', 'OPEX']).optional(),
   /** renewals only. */
   days: z.coerce.number().int().min(1).max(366).default(90),
-  format: z.enum(['json', 'csv']).default('json'),
+  format: z.enum(['json', 'csv', 'xlsx']).default('json'),
 });
 export type BudgetReportQuery = z.input<typeof budgetReportQuerySchema>;
 

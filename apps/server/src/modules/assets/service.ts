@@ -4,7 +4,6 @@ import {
   ASSET_IMPORT_MAX_ROWS,
   CsvError,
   parseCsvRecords,
-  toCsv,
   type AssetDetail,
   type assetInputSchema,
   type assetListQuerySchema,
@@ -249,7 +248,8 @@ export class AssetService {
   }
 
   /** CSV with the import column names, so the file imports back unchanged. */
-  async exportCsv(query: ListQuery): Promise<string> {
+  /** Assets as header + rows in the import's columns (CSV/XLSX export). */
+  async exportRows(query: ListQuery): Promise<string[][]> {
     const [rows, types, locations] = await Promise.all([
       this.repo.list(query, EXPORT_MAX_ROWS),
       this.repo.listTypes(),
@@ -283,7 +283,7 @@ export class AssetService {
       r.notes ?? '',
       ...customKeys.map((k) => r.customFields[k] ?? ''),
     ]);
-    return toCsv([header, ...body]);
+    return [header, ...body];
   }
 
   // --- helpers ---

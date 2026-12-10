@@ -46,10 +46,6 @@ export const ticketAssetsQuery = (ticketId: string) =>
   });
 
 /** Download link for the CSV export with the list's filters. */
-export function exportUrl(filter: AssetListQuery): string {
-  return `/api/v1/assets/export?${queryString({ ...filter })}`;
-}
-
 const created = z.object({ id: z.string() });
 
 export async function saveAsset(id: string | null, input: AssetInput): Promise<string> {

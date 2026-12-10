@@ -27,6 +27,7 @@ import {
   th,
 } from '@/components/admin';
 import { FileList, UploadButton, useUploads } from '@/components/comment-thread';
+import { ExportButtons } from '@/components/export-buttons';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
@@ -97,16 +98,7 @@ export function ExpensesPage(): React.JSX.Element {
         title={t('common:expense.title')}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" asChild>
-              <a
-                href={`/api/v1/expenses/export?${new URLSearchParams(
-                  Object.entries(filters).filter(([, v]) => v !== ''),
-                ).toString()}`}
-                download
-              >
-                {t('common:expense.export')}
-              </a>
-            </Button>
+            <ExportButtons path="/api/v1/expenses/export" params={filters} />
             {can.manage ? (
               <div className="flex gap-2">
                 <Button

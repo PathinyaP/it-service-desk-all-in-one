@@ -10,7 +10,6 @@ import {
   parseImportDate,
   toBaseCents,
   toCents,
-  toCsv,
   type Expense,
   type ExpenseDetail,
   type ExpenseImportColumn,
@@ -102,7 +101,8 @@ export class ExpenseService {
   }
 
   /** The register as CSV (docs/12 §4); base-currency and document amounts as stored. */
-  async exportCsv(query: ExpenseListQuery): Promise<string> {
+  /** The register as header + rows (CSV/XLSX export). */
+  async exportRows(query: ExpenseListQuery): Promise<string[][]> {
     const columns = [
       'expenseDate',
       'fiscalYear',
@@ -126,7 +126,7 @@ export class ExpenseService {
       'assetTag',
     ] as const;
     const rows = await this.list(query);
-    return toCsv([columns, ...rows.map((r) => columns.map((c) => String(r[c] ?? '')))]);
+    return [[...columns], ...rows.map((r) => columns.map((c) => String(r[c] ?? '')))];
   }
 
   async get(id: string): Promise<ExpenseDetail> {

@@ -565,7 +565,6 @@
     "noneLinked": "No linked assets.",
     "linkSearch": "Link an asset: type a tag or name",
     "unlink": "Unlink {{tag}}",
-    "export": "Export CSV",
     "types": "Asset types",
     "newType": "New asset type",
     "typeKey": "Key",
@@ -1143,8 +1142,7 @@
         "too_long": "too long",
         "duplicate": "already recorded (same vendor and invoice number), skipped"
       }
-    },
-    "export": "Export CSV"
+    }
   },
   "recurring": {
     "title": "Recurring costs",
@@ -1272,5 +1270,53 @@
       "HELD": "Held",
       "FAILED": "Failed"
     }
+  },
+  "export": {
+    "csv": "Download CSV",
+    "xlsx": "Download XLSX"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "period": "Period",
+    "lastDays": "Last {{days}} days",
+    "openTickets": "Open tickets",
+    "slaMet": "SLA met",
+    "slaNote": "{{met}} of {{total}} targets met",
+    "csat": "Satisfaction (CSAT)",
+    "csatNote": "{{count}} answers, out of 5",
+    "budgetUsed": "IT budget used",
+    "createdVsResolved": "Created vs resolved per day",
+    "dayTip": "{{date}}: {{created}} created, {{resolved}} resolved",
+    "created": "Created",
+    "resolved": "Resolved",
+    "date": "Date",
+    "showTable": "Show as table",
+    "byStatus": "Open by status",
+    "byPriority": "Open by priority",
+    "openByTeam": "Open by team",
+    "ageing": "Open tickets by age",
+    "topCategories": "Top categories (created)",
+    "none": "Nothing in this period.",
+    "noTeam": "No team",
+    "unassigned": "Unassigned",
+    "age": {
+      "1d": "Under 1 day",
+      "3d": "1–3 days",
+      "7d": "3–7 days",
+      "30d": "7–30 days",
+      "older": "Over 30 days"
+    },
+    "performance": "Agent and team performance",
+    "groupBy": "Group by",
+    "byAgent": "Agent",
+    "byTeam": "Team",
+    "agent": "Agent",
+    "team": "Team",
+    "resolvedCount": "Resolved",
+    "avgFirstResponse": "Avg first response",
+    "avgResolution": "Avg resolution time",
+    "daysHours": "{{d}} d {{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} m",
+    "minutes": "{{m}} m"
   }
 }

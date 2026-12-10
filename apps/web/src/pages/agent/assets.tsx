@@ -13,7 +13,7 @@ import {
 } from '@itdesk/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Download, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { useId, useState } from 'react';
 import {
   Badge,
@@ -29,6 +29,7 @@ import {
   th,
   type PickedUser,
 } from '@/components/admin';
+import { ExportButtons } from '@/components/export-buttons';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,6 @@ import {
   assetsQuery,
   assetTypesQuery,
   deleteAsset,
-  exportUrl,
   guessMapping,
   importAssets,
   importColumns,
@@ -104,12 +104,7 @@ export function AssetsPage(): React.JSX.Element {
         title={t('common:asset.title')}
         actions={
           <>
-            <Button variant="outline" asChild>
-              <a href={exportUrl(filter)} download>
-                <Download aria-hidden="true" />
-                {t('common:asset.export')}
-              </a>
-            </Button>
+            <ExportButtons path="/api/v1/assets/export" params={{ ...filter }} />
             {canWrite && (
               <>
                 <Button variant="outline" asChild>

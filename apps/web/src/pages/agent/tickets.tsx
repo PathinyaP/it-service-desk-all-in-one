@@ -30,6 +30,7 @@ import { ApiError, apiSend } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { categoriesQuery, categoryOptions, statusesQuery } from '@/lib/servicedesk';
 import { useSession } from '@/lib/session';
+import { ExportButtons } from '@/components/export-buttons';
 import { headlineClock } from '@/lib/sla';
 import {
   levelLabel,
@@ -154,6 +155,19 @@ export function TicketsPage({ search }: { search: WorkspaceSearch }) {
             {t('common:workspace.newTicket')}
           </Button>
         </div>
+        {session.permissions.includes('report.export') && (
+          <div className="flex gap-2">
+            <ExportButtons
+              path="/api/v1/tickets/export"
+              params={{
+                statusCategory: query.statusCategory,
+                assigneeId: query.assigneeId,
+                search: search.q,
+              }}
+              size="sm"
+            />
+          </div>
+        )}
         <form
           role="search"
           onSubmit={(event) => {

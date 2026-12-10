@@ -17,10 +17,12 @@ import {
   ticketStatusChangeSchema,
   ticketStatusSchema,
   ticketUpdateSchema,
+  exportFormatSchema,
 } from '@itdesk/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
+import { sendTable } from '../../core/table-export.ts';
 import { parseInput } from '../../core/validation.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
 import { principalOf } from '../rbac/guard.ts';
@@ -32,6 +34,9 @@ const UPDATE: RouteAccess = { anyOf: ['ticket.update.team', 'ticket.update.all']
 const LINK: RouteAccess = 'ticket.merge';
 const created = { description: 'Created', schema: z.object({ id: z.string() }) };
 const saved = { 204: { description: 'Saved' } } as const;
+const ticketExportQuery = ticketListQuerySchema
+  .omit({ page: true, pageSize: true })
+  .extend({ format: exportFormatSchema });
 const doc = (docs: Omit<RouteDocs, 'tags'>): RouteDocs => ({ tags: ['tickets'], ...docs });
 
 export function registerTicketRoutes(app: FastifyInstance, tickets: TicketService): void {
@@ -122,6 +127,31 @@ export function registerTicketRoutes(app: FastifyInstance, tickets: TicketServic
     },
     async (request) =>
       tickets.bulk(parseInput(ticketBulkSchema, request.body), await principalOf(request)),
+  );
+
+  app.get(
+    `${base}/export`,
+    {
+      config: {
+        access: 'report.export',
+        docs: doc({
+          summary: 'Export tickets (CSV or XLSX)',
+          description:
+            'The ticket list with the same filters (no paging), newest first, at most 10 000 rows; only tickets you may see.',
+          query: ticketExportQuery,
+          responses: { 200: { description: 'CSV or XLSX file', binary: true } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { format, ...query } = parseInput(ticketExportQuery, request.query);
+      return sendTable(
+        reply,
+        'tickets',
+        await tickets.exportRows(query, await principalOf(request)),
+        format,
+      );
+    },
   );
 
   app.get(

@@ -43,6 +43,7 @@ import { BudgetPlanPage, BudgetPlansPage } from '@/pages/agent/budget';
 import { ExpensesPage } from '@/pages/agent/expenses';
 import { RecurringCostsPage } from '@/pages/agent/recurring-costs';
 import { BudgetReportsPage } from '@/pages/agent/budget-reports';
+import { DashboardPage } from '@/pages/agent/dashboard';
 import { InboundMailPage } from '@/pages/agent/inbound-mail';
 import { MailChannelsPage } from '@/pages/admin/mail';
 import { TeamsWebhooksPage } from '@/pages/admin/teams';
@@ -513,6 +514,11 @@ const routeTree = rootRoute.addChildren([
         getParentRoute: () => agentRoute,
         path: '/budget-reports',
         component: BudgetReportsPage,
+      }),
+      createRoute({
+        getParentRoute: () => agentRoute,
+        path: '/dashboard',
+        component: DashboardPage,
       }),
       createRoute({
         getParentRoute: () => agentRoute,

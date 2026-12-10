@@ -7,12 +7,11 @@ import {
   type BudgetReportName,
 } from '@itdesk/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable, PageHeader, SelectField, td, th } from '@/components/admin';
 import { Field } from '@/components/field';
 import { FormError } from '@/components/form-error';
-import { Button } from '@/components/ui/button';
+import { ExportButtons } from '@/components/export-buttons';
 import { apiGet } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { queryString } from '@/lib/kb';
@@ -114,17 +113,7 @@ export function BudgetReportsPage(): React.JSX.Element {
     <section className="grid gap-4 p-4">
       <PageHeader
         title={t('common:budgetReport.title')}
-        actions={
-          <Button variant="outline" asChild>
-            <a
-              href={`/api/v1/budget-reports/${report}?${queryString({ ...params, format: 'csv' })}`}
-              download
-            >
-              <Download aria-hidden="true" />
-              {t('common:access.report.csv')}
-            </a>
-          </Button>
-        }
+        actions={<ExportButtons path={`/api/v1/budget-reports/${report}`} params={params} />}
       />
       <div className="grid max-w-5xl gap-3 sm:grid-cols-4">
         <SelectField
