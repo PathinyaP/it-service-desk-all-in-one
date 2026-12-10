@@ -35,7 +35,7 @@ export const SECURITY_PROFILE_VALUES = {
   },
   STRICT: {
     'security.password.minLength': 14,
-    // Q-005: docs/06 §1 says both "all" and "optional for portal users".
+    // Portal users stay optional on purpose (ADR-011).
     'security.mfa.scope': 'STAFF',
     'security.lockout.maxFailures': 5,
     'security.lockout.minutes': 30,

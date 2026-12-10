@@ -16,15 +16,21 @@ Close an item by linking the ADR/doc change that answered it.
 
 ## Open
 
-### Q-005 — Strict profile: must portal users use two-step sign-in?
-- Raised: 2026-12-10, milestone M12 (Security profiles), by Claude Code
-- Context: docs/06 §1 says two things for Strict: the password row has "MFA required for all", the
-  MFA row has "required for all agents; optional for portal users".
+### Q-006 — Identity check: where the "Identity check required" checkbox sits
+- Raised: 2026-12-10, milestone M12 (Identity check), by Claude Code
+- Context: the feature asks for a checkbox per **category**, pre-ticked on the seeded "Password reset"
+  and "Access request". Those two are seeded **catalogue items**; both use the category
+  "Account & Access", which also covers onboarding and offboarding.
 - Options:
-  A) Staff only (anyone with more than portal permissions); portal users may turn it on themselves.
-  B) Everyone. Strongest; every employee needs an authenticator app to report a problem.
-- Suggested default: A (built that way; "Everyone" can be chosen under Admin → Security rules).
-- Blocking: no — B is one value in `SECURITY_PROFILE_VALUES`.
+  A) Checkbox on the category. Seed two sub-categories "Password reset" and "Access request" under
+     "Account & Access", ticked, and point the two catalogue items at them. Also covers tickets that
+     arrive by phone or email, once they have the category.
+  B) Checkbox on the catalogue item. No new categories; tickets from phone or email are never checked.
+  C) Checkbox on the category, ticked on the whole "Account & Access". Simplest; onboarding and
+     offboarding need the check too.
+- In every option existing installs get no new seed data: an admin ticks the box by hand.
+- Suggested default: A.
+- Blocking: partly — only the "Identity check" task; the other M12 tasks continue.
 - Status: OPEN
 
 ## Answered
@@ -94,3 +100,14 @@ Close an item by linking the ADR/doc change that answered it.
 - Blocking: partly — the rest of M7 continues; only the no-manager case waits.
 - Status: ANSWERED 2026-12-08 — option C; if no fallback approver is set, behave as A
   (→ docs/adr/ADR-010-no-manager-fallback-approver.md)
+
+### Q-005 — Strict profile: must portal users use two-step sign-in?
+- Raised: 2026-12-10, milestone M12 (Security profiles), by Claude Code
+- Context: docs/06 §1 says two things for Strict: the password row has "MFA required for all", the
+  MFA row has "required for all agents; optional for portal users".
+- Options:
+  A) Staff only (anyone with more than portal permissions); portal users may turn it on themselves.
+  B) Everyone. Strongest; every employee needs an authenticator app to report a problem.
+- Suggested default: A (built that way; "Everyone" can be chosen under Admin → Security rules).
+- Blocking: no — B is one value in `SECURITY_PROFILE_VALUES`.
+- Status: ANSWERED 2026-12-10 — option A (→ docs/adr/ADR-011-strict-mfa-staff-only.md)

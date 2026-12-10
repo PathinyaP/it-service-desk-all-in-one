@@ -992,6 +992,8 @@
       "strict": "Strict",
       "custom": "Custom",
       "intro": "A profile sets the password, sign-in, session and upload rules below in one step. Change single rules afterwards if you need to. The allowed addresses and the virus scanner address are never changed by a profile.",
+      "strictMfa": "Strict requires two-step sign-in for all IT staff. Portal users are not forced to use it; they can turn it on in their profile.",
+      "strictMfaLink": "Require it for portal users too: choose “Everyone”",
       "apply": "Apply {{profile}}",
       "confirm": "This replaces the password, sign-in, session and upload rules. People who now need two-step sign-in and have not set it up are signed out and set it up at their next sign-in."
     },

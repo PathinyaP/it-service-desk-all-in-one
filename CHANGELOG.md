@@ -588,3 +588,7 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - Fixed: links and focus rings had too little contrast in dark mode; they now use a shade of the brand colour that reaches 4.5:1. Errors are a darker red in light mode.
 - Fixed: the text editor toolbar did not work with the keyboard; focus was lost after a dialog closed; two close/remove buttons were smaller than 24 px; "saved" notes were not reliably announced.
 - Not done: a manual screen-reader run; phone width. No migration.
+
+### M12.2c — Strict profile and MFA (2026-12-10)
+- Decided (Q-005, ADR-011): Strict requires two-step sign-in for IT staff; portal users stay optional. Behaviour is unchanged; Admin → Security rules now says so and links to the "Everyone" option.
+- Planned for V1: identity check before Resolve (FR-TKT-12, own task in M12; Q-006 is open). No migration.

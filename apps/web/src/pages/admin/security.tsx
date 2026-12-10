@@ -6,7 +6,7 @@ import {
   type SecurityProfile,
 } from '@itdesk/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Badge,
   CheckboxField,
@@ -53,6 +53,7 @@ export function SecurityPage(): React.JSX.Element {
   /** The allow-list as typed; undefined = unchanged. */
   const [allowedIps, setAllowedIps] = useState<string>();
   const [applying, setApplying] = useState<SecurityProfile | null>(null);
+  const mfaScope = useRef<HTMLSelectElement>(null);
   const shown = (key: string) => (key in edits ? edits[key] : stored(key));
   const edit = (key: string, value: unknown) => {
     setEdits((current) => ({ ...current, [key]: value }));
@@ -103,6 +104,17 @@ export function SecurityPage(): React.JSX.Element {
           </Badge>
         </h2>
         <p className="text-sm text-muted-foreground">{t('admin:security.profile.intro')}</p>
+        <div className="text-sm text-muted-foreground">
+          <p>{t('admin:security.profile.strictMfa')}</p>
+          <Button
+            type="button"
+            variant="link"
+            className="px-0"
+            onClick={() => mfaScope.current?.focus()}
+          >
+            {t('admin:security.profile.strictMfaLink')}
+          </Button>
+        </div>
         <div className="flex gap-2">
           {SECURITY_PROFILES.map((profile) => (
             <Button
@@ -143,6 +155,7 @@ export function SecurityPage(): React.JSX.Element {
           />
         ))}
         <SelectField
+          ref={mfaScope}
           label={t('admin:security.mfaScope.label')}
           hint={t('admin:security.mfaScope.hint')}
           value={shown('security.mfa.scope') as string}
