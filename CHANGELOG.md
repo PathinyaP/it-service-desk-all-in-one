@@ -579,3 +579,6 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - Fixed: SLA due times and scheduled automation rules failed on Node 24, also in the Docker image, because Node 24 has no `Temporal`. Docker image and CI now use Node 26 (ADR-001).
 - **Upgrade note:** installs without Docker need Node 26 LTS.
 - Formatting only: 9 files that failed `pnpm format:check`.
+
+### M12.2b — Dependency advisories (2026-12-10)
+- Two high-severity advisories fixed with pnpm overrides: `effect` 3.22.1 (under Prisma) and `unzipper` 0.12.5 (under exceljs), see ADR-001. CI now fails on high or critical advisories (`pnpm audit --audit-level high`).

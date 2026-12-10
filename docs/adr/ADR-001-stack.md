@@ -63,6 +63,11 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 
 
 
+### Security overrides
+`pnpm-workspace.yaml` -> `overrides` replaces two vulnerable indirect dependencies (2026-12-10):
+`effect` 3.22.1 under `@prisma/config` (Prisma 7.10.1 pins 3.20.0) and `unzipper` 0.12.5 under `exceljs`
+(4.4.0 is the latest and asks for 0.10). Remove each one when its parent has the fix.
+
 ### Install scripts allow-list
 pnpm 12 runs no dependency install scripts unless allowed. `pnpm-workspace.yaml` â†’ `allowBuilds` lists only:
 `better-sqlite3`, `prisma`, `@prisma/engines` (M1), `argon2` (M2). Do not allow all scripts.

@@ -4,7 +4,7 @@ Self-assessment of IT Desk against the 70 Level 1 requirements of
 [ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/master/5.0), made on 2026-12-10 by reading the code.
 It is not an external audit. Requirement names are shortened; the ASVS text is the reference.
 
-**51 pass, 7 partial, 4 gap, 8 not applicable.** Update the row when a control changes.
+**51 pass, 8 partial, 3 gap, 8 not applicable.** Update the row when a control changes.
 
 ## V1 Encoding and Sanitization
 
@@ -148,7 +148,7 @@ It is not an external audit. Requirement names are shortened; the ASVS text is t
 | Id | Requirement | Status | Where / what is missing |
 |---|---|---|---|
 | 15.1.1 | Update time frames documented | **Gap** | No policy yet |
-| 15.2.1 | Components up to date | **Gap** | `pnpm audit` on 2026-12-10: 2 high (`effect` via Prisma, `unzipper` via exceljs), 2 moderate |
+| 15.2.1 | Components up to date | **Partial** | CI fails on high or critical advisories; 2 moderate are open (`uuid`, `glob`, both via exceljs). No time frames to measure against (15.1.1) |
 | 15.3.1 | Only needed fields returned | Pass | Repositories select fields; secrets are masked |
 
 ## Controls of docs/06-security.md not built yet
@@ -158,5 +158,4 @@ It is not an external audit. Requirement names are shortened; the ASVS text is t
 | https required in production (`ALLOW_HTTP`) | Not built (12.2.1) |
 | API tokens with expiry (Strict: at most 1 year) | API tokens are not built (FR-ADM-14, S) |
 | Audit retention 2 / 5 years per profile | Comes with the retention job (M12 "Data") |
-| `pnpm audit` gate in CI | Not on: it would fail today (15.2.1) |
 | Dependabot, CodeQL | Not set up |

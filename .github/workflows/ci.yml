@@ -41,6 +41,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # Last, so a new advisory does not hide the results above (docs/06-security.md §5).
+      - run: pnpm audit --audit-level high
 
   db-tests:
     name: Integration tests (${{ matrix.provider }})
