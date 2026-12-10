@@ -84,7 +84,7 @@ export function RichTextEditor(props: Props) {
   return (
     <div
       className={cn(
-        'rounded-md border bg-background focus-within:ring-[3px] focus-within:ring-ring/50',
+        'rounded-md border bg-background focus-within:ring-[3px] focus-within:ring-ring',
         disabled && 'opacity-60',
         props.className,
       )}
@@ -104,8 +104,8 @@ function Toolbar({ editor }: { editor: Editor }) {
       aria-pressed={active}
       onMouseDown={(event) => {
         event.preventDefault(); // keep the selection in the editor
-        run();
       }}
+      onClick={run}
       className={cn(
         'inline-flex size-7 items-center justify-center rounded hover:bg-accent',
         active && 'bg-accent text-accent-foreground',

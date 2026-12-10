@@ -51,6 +51,23 @@ export function readableForeground(background: string): '#ffffff' | '#000000' {
     : '#000000';
 }
 
+/** Surface with the least contrast that links sit on: `--muted` of each theme (styles.css). */
+const LINK_SURFACE = { light: '#f5f5f5', dark: '#262626' } as const;
+
+/** The colour as text: shifted to black (light theme) or white (dark) until it has 4.5:1. */
+export function readableText(color: string, theme: ResolvedTheme): string {
+  const target = theme === 'dark' ? 255 : 0;
+  let result = color;
+  for (let step = 1; step <= 20 && contrastRatio(result, LINK_SURFACE[theme]) < 4.5; step += 1) {
+    const channels = [1, 3, 5].map((start) => {
+      const value = Number.parseInt(color.slice(start, start + 2), 16);
+      return Math.round(value + ((target - value) * step) / 20);
+    });
+    result = `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  }
+  return result;
+}
+
 /** CSS custom properties for the brand colours (see src/styles.css). */
 export function brandCssVariables(
   branding: Pick<PublicBranding, 'primaryColor' | 'accentColor'>,
@@ -58,6 +75,8 @@ export function brandCssVariables(
   return {
     '--brand-primary': branding.primaryColor,
     '--brand-primary-foreground': readableForeground(branding.primaryColor),
+    '--brand-link': readableText(branding.primaryColor, 'light'),
+    '--brand-link-dark': readableText(branding.primaryColor, 'dark'),
     '--brand-accent': branding.accentColor,
     '--brand-accent-foreground': readableForeground(branding.accentColor),
   };

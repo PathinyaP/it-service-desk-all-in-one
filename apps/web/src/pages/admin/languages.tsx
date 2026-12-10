@@ -254,7 +254,7 @@ function ImportResult({ code, result }: { code: string; result: LanguageImportRe
   const skipped = [...result.unknownKeys, ...result.placeholderMismatch];
   return (
     <div role="status" className="mb-4 max-w-3xl text-sm">
-      <p className="text-primary">
+      <p className="text-link">
         {t('admin:languages.imported', {
           code,
           imported: result.imported,

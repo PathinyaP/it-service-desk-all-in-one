@@ -23,6 +23,13 @@ pnpm format:check
 ```
 A Husky pre-commit hook runs ESLint + Prettier on staged files.
 
+Browser and accessibility tests (real server, fresh SQLite database in the temp folder):
+```bash
+pnpm --filter @itdesk/web exec playwright install chromium   # once, or set E2E_CHANNEL=msedge / chrome
+pnpm build && pnpm e2e
+```
+New page: add its path to `apps/web/e2e/app/a11y.spec.ts`.
+
 ## Rules (short version — full list in AGENTS.md)
 - TypeScript strict, ESM, named exports. Relative imports end in `.ts` (Node type stripping, ADR-001).
 - Validate input with Zod schemas from `packages/shared`.

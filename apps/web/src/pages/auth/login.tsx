@@ -92,7 +92,7 @@ export function LoginPage({ redirect }: { redirect: string | undefined }) {
             />
             {t('common:auth.login.rememberMe')}
           </label>
-          <Link to="/forgot-password" className="text-primary underline-offset-4 hover:underline">
+          <Link to="/forgot-password" className="text-link underline-offset-4 hover:underline">
             {t('common:auth.login.forgot')}
           </Link>
         </div>

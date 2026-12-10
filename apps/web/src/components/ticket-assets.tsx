@@ -104,7 +104,7 @@ export function TicketAssets({ ticketId }: { ticketId: string }) {
                   <li key={asset.id}>
                     <button
                       type="button"
-                      className="w-full px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                      className="w-full px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:-outline-offset-2"
                       onClick={() => {
                         add.mutate(asset.id);
                       }}

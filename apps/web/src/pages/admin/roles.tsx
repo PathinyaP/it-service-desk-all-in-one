@@ -82,7 +82,7 @@ export function RolesPage(): React.JSX.Element {
                   <Link
                     to="/admin/roles/$roleId"
                     params={{ roleId: role.id }}
-                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    className="font-medium text-link underline-offset-4 hover:underline"
                   >
                     {role.name}
                   </Link>

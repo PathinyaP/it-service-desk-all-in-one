@@ -5,6 +5,7 @@ import {
   nextThemePreference,
   parseThemePreference,
   readableForeground,
+  readableText,
   resolveTheme,
 } from './theme.ts';
 
@@ -47,6 +48,14 @@ describe('brand colours', () => {
     expect(readableForeground('#1e1e1e')).toBe('#ffffff');
   });
 
+  it.each(['#2563eb', '#ffff00', '#000000', '#ffffff', '#f59e0b'])(
+    'shifts %s until it is readable as link text in both themes',
+    (color) => {
+      expect(contrastRatio(readableText(color, 'light'), '#f5f5f5')).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(readableText(color, 'dark'), '#262626')).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it('default brand primary text meets AA (4.5:1)', () => {
     const vars = brandCssVariables({ primaryColor: '#2563eb', accentColor: '#f59e0b' });
     expect(vars['--brand-primary-foreground']).toBe('#ffffff');
@@ -54,6 +63,8 @@ describe('brand colours', () => {
     expect(vars).toEqual({
       '--brand-primary': '#2563eb',
       '--brand-primary-foreground': '#ffffff',
+      '--brand-link': '#2563eb',
+      '--brand-link-dark': '#5c8af0',
       '--brand-accent': '#f59e0b',
       '--brand-accent-foreground': '#000000',
     });

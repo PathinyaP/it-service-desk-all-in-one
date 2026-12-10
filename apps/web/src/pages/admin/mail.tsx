@@ -211,10 +211,7 @@ function TestDialog({ row, onClose }: { row: MailChannel; onClose: () => void })
         />
       )}
       {result ? (
-        <p
-          role="status"
-          className={result.ok ? 'text-sm text-primary' : 'text-sm text-destructive'}
-        >
+        <p role="status" className={result.ok ? 'text-sm text-link' : 'text-sm text-destructive'}>
           {result.ok
             ? t('admin:mail.testOk')
             : t('admin:mail.testFailed', { error: result.error ?? '' })}

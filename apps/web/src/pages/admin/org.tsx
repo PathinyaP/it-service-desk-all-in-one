@@ -489,7 +489,7 @@ export function TeamsPage(): React.JSX.Element {
                   <Link
                     to="/admin/teams/$teamId"
                     params={{ teamId: row.id }}
-                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    className="font-medium text-link underline-offset-4 hover:underline"
                   >
                     {row.name}
                   </Link>

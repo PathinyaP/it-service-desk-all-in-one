@@ -421,7 +421,7 @@ function UserSidePanel({ user }: { user: UserDetail }) {
                 <Link
                   to="/admin/teams/$teamId"
                   params={{ teamId: team.id }}
-                  className="text-primary underline-offset-4 hover:underline"
+                  className="text-link underline-offset-4 hover:underline"
                 >
                   {team.name}
                 </Link>

@@ -43,7 +43,7 @@ export function TeamsWebhooksPage(): React.JSX.Element {
       {result ? (
         <p
           role="status"
-          className={`mb-4 text-sm ${result.result.ok ? 'text-primary' : 'text-destructive'}`}
+          className={`mb-4 text-sm ${result.result.ok ? 'text-link' : 'text-destructive'}`}
         >
           {result.result.ok
             ? t('admin:teamsWebhooks.testOk', { name: result.name })

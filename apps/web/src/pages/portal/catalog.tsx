@@ -37,7 +37,7 @@ export function CatalogBrowsePage(): React.JSX.Element {
                 <Link
                   to="/portal/catalog/$itemId"
                   params={{ itemId: item.id }}
-                  className="grid h-full gap-1 rounded-lg border p-4 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="grid h-full gap-1 rounded-lg border p-4 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span className="font-medium">{item.name}</span>
                   {item.description ? (

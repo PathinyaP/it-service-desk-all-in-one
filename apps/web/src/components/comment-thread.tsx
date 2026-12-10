@@ -167,6 +167,7 @@ export function UploadButton({ uploads }: { uploads: ReturnType<typeof useUpload
           {file.fileName}
           <button
             type="button"
+            className="inline-flex size-6 items-center justify-center"
             aria-label={t('common:conversation.removeFile', { name: file.fileName })}
             onClick={() => {
               uploads.remove(file.id);

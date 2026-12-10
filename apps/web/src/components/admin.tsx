@@ -22,7 +22,7 @@ export function PageHeader({ title, actions }: { title: string; actions?: ReactN
 }
 
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none';
 
 /** Labelled native select. `options` are `[value, label]`. */
 export function SelectField({
@@ -127,12 +127,11 @@ export function DataTable({ children, label }: { children: ReactNode; label: str
 export const th = 'border-b bg-muted/50 px-3 py-2 font-medium text-muted-foreground';
 export const td = 'border-b px-3 py-2 align-top';
 
-/** Status line after a save (announced to screen readers). */
+/** Status line after a save. Always in the page: screen readers miss a live region added with its text. */
 export function SavedNote({ show, text }: { show: boolean; text: string }) {
-  if (!show) return null;
   return (
-    <p role="status" className="text-sm text-green-700 dark:text-green-400">
-      {text}
+    <p role="status" className={show ? 'text-sm text-green-700 dark:text-green-400' : 'sr-only'}>
+      {show ? text : null}
     </p>
   );
 }

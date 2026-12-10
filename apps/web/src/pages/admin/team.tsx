@@ -147,7 +147,7 @@ function TeamView({ team }: { team: TeamDetail }) {
                     <Link
                       to="/admin/users/$userId"
                       params={{ userId: member.userId }}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-link underline-offset-4 hover:underline"
                     >
                       {member.displayName}
                     </Link>

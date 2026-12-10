@@ -126,7 +126,7 @@ function MyTickets({
         <Link
           to="/portal/tickets"
           search={{ filter: 'all' }}
-          className="text-sm text-primary underline"
+          className="text-sm text-link underline"
         >
           {t('common:portal.allTickets')}
         </Link>
@@ -277,7 +277,7 @@ export function PortalTicketPage({ id }: { id: string }) {
       <Link
         to="/portal/tickets"
         search={{ filter: 'open' }}
-        className="text-sm text-primary underline"
+        className="text-sm text-link underline"
       >
         {t('common:portal.backToTickets')}
       </Link>
@@ -466,7 +466,7 @@ function Survey({ ticket }: { ticket: TicketDetail }) {
               <Star
                 className={cn(
                   'size-7',
-                  value <= rating ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground',
+                  value <= rating ? 'fill-amber-400 text-amber-600' : 'text-muted-foreground',
                 )}
                 aria-hidden
               />

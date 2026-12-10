@@ -39,6 +39,7 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 | vite / @vitejs/plugin-react | 8.4.1 / 6.3.1 | Vite 8 bundles with Rolldown (no esbuild install script) |
 | vitest | 5.1.2 | |
 | @playwright/test | 1.65.2 | |
+| @axe-core/playwright | 4.14.1 | MPL-2.0, dev only (accessibility tests), not shipped |
 | eslint / @eslint/js / typescript-eslint | 10.16.0 / 10.0.1 / 8.74.0 | Flat config, `strictTypeChecked` |
 | eslint-plugin-react-hooks / globals / eslint-config-prettier | 7.1.1 / 17.15.0 / 10.1.9 | |
 | prettier | 3.10.2 | |

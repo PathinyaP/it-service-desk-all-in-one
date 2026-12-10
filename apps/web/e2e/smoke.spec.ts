@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Runs against the Vite dev server only: API answers are mocked with page.route().
-// Full-stack E2E (server + databases) is added in M12.
+// Tests on the real server are in app/.
 
 const branding = {
   orgName: 'IT Desk',
@@ -50,7 +50,7 @@ test('signed-out visit goes to sign-in and back to the page after sign-in', asyn
   await page.getByLabel('Password').fill('a long test passphrase');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/portal$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Portal');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Hello Somchai');
 });
 
 test('an end user asking for the agent workspace lands on the portal', async ({ page }) => {

@@ -44,6 +44,21 @@ jobs:
       # Last, so a new advisory does not hide the results above (docs/06-security.md §5).
       - run: pnpm audit --audit-level high
 
+  e2e:
+    name: Browser tests and accessibility (axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm build
+      - run: pnpm --filter @itdesk/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
   db-tests:
     name: Integration tests (${{ matrix.provider }})
     runs-on: ubuntu-latest

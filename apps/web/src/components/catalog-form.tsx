@@ -16,7 +16,7 @@ import { t } from '@/lib/i18n';
 export type RawAnswers = Record<string, unknown>;
 
 const control =
-  'w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+  'w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none';
 
 export function CatalogForm({
   form,

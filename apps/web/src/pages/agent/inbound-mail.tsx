@@ -91,7 +91,7 @@ export function InboundMailPage(): React.JSX.Element {
                     <Link
                       to="/agent/tickets"
                       search={{ view: 'all', id: row.ticketId }}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-link underline-offset-4 hover:underline"
                     >
                       {row.ticketNumber}
                     </Link>

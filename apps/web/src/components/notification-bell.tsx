@@ -95,7 +95,7 @@ export function NotificationBell() {
                   <button
                     type="button"
                     className={cn(
-                      'grid w-full gap-0.5 px-3 py-2 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none',
+                      'grid w-full gap-0.5 px-3 py-2 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:-outline-offset-2',
                       item.readAt === null && 'bg-primary/5',
                     )}
                     onClick={() => {

@@ -835,7 +835,7 @@ function RequesterPanel({ ticket }: { ticket: TicketDetail }) {
         <p className="flex items-center gap-1 font-medium">
           {ticket.requester.displayName}
           {data?.isVip && (
-            <span title={t('common:workspace.requester.vip')} className="text-amber-500">
+            <span title={t('common:workspace.requester.vip')} className="text-amber-600">
               <Star
                 className="size-4 fill-current"
                 aria-label={t('common:workspace.requester.vip')}
@@ -845,7 +845,7 @@ function RequesterPanel({ ticket }: { ticket: TicketDetail }) {
         </p>
         {/* Without `user.read` only the name is shown. */}
         {data?.email && (
-          <a href={`mailto:${data.email}`} className="text-primary underline">
+          <a href={`mailto:${data.email}`} className="text-link underline">
             {data.email}
           </a>
         )}

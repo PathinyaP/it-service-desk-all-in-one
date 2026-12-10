@@ -175,7 +175,7 @@ function ArticleList({ articles }: { articles: readonly KbReadSummary[] }) {
           <Link
             to="/portal/kb/$articleId"
             params={{ articleId: article.id }}
-            className="grid gap-1 rounded-lg border p-4 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="grid gap-1 rounded-lg border p-4 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className="font-medium">{article.title}</span>
             <span className="text-sm text-muted-foreground">{article.excerpt}</span>

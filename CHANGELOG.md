@@ -582,3 +582,9 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 
 ### M12.2b — Dependency advisories (2026-12-10)
 - Two high-severity advisories fixed with pnpm overrides: `effect` 3.22.1 (under Prisma) and `unzipper` 0.12.5 (under exceljs), see ADR-001. CI now fails on high or critical advisories (`pnpm audit --audit-level high`).
+
+### M12.3 — Accessibility pass (2026-12-10)
+- New CI job `e2e`: axe (WCAG 2.2 A/AA) on 72 pages and 7 opened states in light and dark, plus keyboard-only tests of the main paths, against the real server (`pnpm build && pnpm e2e`). New dev dependency `@axe-core/playwright` 4.14.1.
+- Fixed: links and focus rings had too little contrast in dark mode; they now use a shade of the brand colour that reaches 4.5:1. Errors are a darker red in light mode.
+- Fixed: the text editor toolbar did not work with the keyboard; focus was lost after a dialog closed; two close/remove buttons were smaller than 24 px; "saved" notes were not reliably announced.
+- Not done: a manual screen-reader run; phone width. No migration.

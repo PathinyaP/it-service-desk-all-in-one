@@ -399,7 +399,7 @@ function SetupDone() {
   return (
     <div className="grid gap-4">
       <p role="status" className="flex items-center gap-2 font-medium">
-        <CircleCheck className="size-5 text-primary" aria-hidden="true" />
+        <CircleCheck className="size-5 text-link" aria-hidden="true" />
         {t('common:setup.done.title')}
       </p>
       <div className="grid gap-2 text-sm">

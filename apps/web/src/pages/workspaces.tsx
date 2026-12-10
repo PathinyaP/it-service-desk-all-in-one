@@ -512,7 +512,7 @@ export function ErrorPage({ reset }: { reset: () => void }) {
       <p className="text-muted-foreground">{t('common:shell.error.description')}</p>
       <button
         type="button"
-        className="text-primary underline-offset-4 hover:underline"
+        className="text-link underline-offset-4 hover:underline"
         onClick={() => {
           reset();
           window.location.reload();
@@ -528,7 +528,7 @@ export function NotFoundPage(): React.JSX.Element {
   return (
     <main className="mx-auto max-w-md space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{t('common:shell.notFound.title')}</h1>
-      <a href="/" className="text-primary underline-offset-4 hover:underline">
+      <a href="/" className="text-link underline-offset-4 hover:underline">
         {t('common:shell.notFound.back')}
       </a>
     </main>
