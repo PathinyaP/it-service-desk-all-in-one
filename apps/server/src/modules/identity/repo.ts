@@ -20,6 +20,7 @@ export interface SessionRow {
   userId: string;
   mfaVerified: boolean;
   rememberMe: boolean;
+  createdAt: Date;
   lastSeenAt: Date;
   expiresAt: Date;
 }
@@ -50,6 +51,7 @@ const sessionSelect = {
   userId: true,
   mfaVerified: true,
   rememberMe: true,
+  createdAt: true,
   lastSeenAt: true,
   expiresAt: true,
 } as const;
@@ -179,6 +181,18 @@ export class IdentityRepository extends BaseRepository {
       where: { userId, revokedAt: null, ...(exceptId ? { id: { not: exceptId } } : {}) },
       data: { revokedAt: at },
     });
+  }
+
+  /** Signed-in users who have no confirmed authenticator. */
+  async signedInWithoutMfa(now: Date): Promise<{ id: string; roles: string[] }[]> {
+    const rows = await this.db.user.findMany({
+      where: {
+        sessions: { some: { revokedAt: null, expiresAt: { gt: now } } },
+        mfaSecrets: { none: { confirmedAt: { not: null }, disabledAt: null } },
+      },
+      select: { id: true, roles: userSelect.roles },
+    });
+    return rows.map((row) => ({ id: row.id, roles: activeRoles(row.roles) }));
   }
 
   /** Housekeeping: sessions and reset links that ended before `before` are no longer needed. */
@@ -358,6 +372,10 @@ function toAuthUser(row: {
   const { roles, ...user } = row;
   return {
     ...user,
-    roles: roles.filter((r) => r.role.deletedAt === null).map((r) => r.role.key),
+    roles: activeRoles(roles),
   };
+}
+
+function activeRoles(roles: { role: { key: string; deletedAt: Date | null } }[]): string[] {
+  return roles.filter((r) => r.role.deletedAt === null).map((r) => r.role.key);
 }

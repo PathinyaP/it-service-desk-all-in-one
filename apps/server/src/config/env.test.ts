@@ -33,6 +33,15 @@ describe('loadConfig', () => {
     );
   });
 
+  it('reads trusted proxies as a list; none by default; refuses anything but addresses', () => {
+    expect(loadConfig({ APP_SECRET: secret }).TRUSTED_PROXIES).toEqual([]);
+    expect(
+      loadConfig({ APP_SECRET: secret, TRUSTED_PROXIES: '127.0.0.1, 172.16.0.0/12' })
+        .TRUSTED_PROXIES,
+    ).toEqual(['127.0.0.1', '172.16.0.0/12']);
+    expect(() => loadConfig({ APP_SECRET: secret, TRUSTED_PROXIES: 'true' })).toThrow(ConfigError);
+  });
+
   it('returns a frozen object', () => {
     expect(Object.isFrozen(loadConfig({ APP_SECRET: secret }))).toBe(true);
   });

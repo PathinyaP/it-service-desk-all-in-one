@@ -9,7 +9,6 @@ import {
 } from '@itdesk/shared';
 import type { z } from 'zod';
 import { AppError, NotFoundError } from '../../core/errors.ts';
-import type { SettingsService } from '../../core/settings/service.ts';
 import type { AuditActor, AuditService } from '../audit/service.ts';
 import { changes } from '../org/service.ts';
 import type { ProfileData, ProfileRepository } from './profile-repo.ts';
@@ -18,7 +17,7 @@ import type { IdentityRepository } from './repo.ts';
 export interface ProfileServiceOptions {
   repo: ProfileRepository;
   identity: IdentityRepository;
-  settings: SettingsService;
+  mfaRequired: (userId: string, roles: readonly string[]) => Promise<boolean>;
   audit: AuditService;
   /** Languages users may choose (`I18nService.available()`). */
   locales: () => readonly string[];
@@ -30,14 +29,14 @@ const NOTIFY_PREFIX = 'notify.';
 export class ProfileService {
   private readonly repo: ProfileRepository;
   private readonly identity: IdentityRepository;
-  private readonly settings: SettingsService;
+  private readonly mfaRequired: ProfileServiceOptions['mfaRequired'];
   private readonly audit: AuditService;
   private readonly locales: () => readonly string[];
 
   constructor(options: ProfileServiceOptions) {
     this.repo = options.repo;
     this.identity = options.identity;
-    this.settings = options.settings;
+    this.mfaRequired = options.mfaRequired;
     this.audit = options.audit;
     this.locales = options.locales;
   }
@@ -46,11 +45,13 @@ export class ProfileService {
     const row = await this.repo.find(userId);
     if (!row) throw new NotFoundError();
     const mfaEnrolled = (await this.identity.findConfirmedMfa(userId)) !== null;
-    const required = await this.settings.get('security.mfa.requiredRoles');
     return {
       ...row,
       mfaEnrolled,
-      mfaRequired: row.roles.some((role) => required.includes(role.key)),
+      mfaRequired: await this.mfaRequired(
+        userId,
+        row.roles.map((role) => role.key),
+      ),
       recoveryCodesLeft: mfaEnrolled ? await this.identity.countUnusedRecoveryCodes(userId) : 0,
     };
   }

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { CommandPalette, useCommandPaletteShortcut } from '@/components/command-palette';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { NotificationBell } from '@/components/notification-bell';
+import { ReauthDialog } from '@/components/reauth-dialog';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useBranding } from '@/lib/branding';
@@ -59,6 +60,7 @@ export function WorkspaceShell({
         workspace === 'portal' ? 'text-base' : 'text-sm',
       )}
     >
+      <ReauthDialog />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2"

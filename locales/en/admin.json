@@ -22,6 +22,7 @@
     "teamsWebhooks": "Teams webhooks",
     "automationRules": "Automation rules",
     "automationRuns": "Automation log",
+    "security": "Security rules",
     "languages": "Languages"
   },
   "home": {
@@ -982,5 +983,36 @@
     "unknownKeys": "Not saved, not in English: {{keys}}",
     "placeholderMismatch": "Not saved, uses different placeholders than English: {{keys}}",
     "skippedHint": "Fix these keys in the file and import it again."
+  },
+  "security": {
+    "title": "Security rules",
+    "profile": {
+      "title": "Security profile",
+      "standard": "Standard",
+      "strict": "Strict",
+      "custom": "Custom",
+      "intro": "A profile sets the password, sign-in, session and upload rules below in one step. Change single rules afterwards if you need to. The allowed addresses and the virus scanner address are never changed by a profile.",
+      "apply": "Apply {{profile}}",
+      "confirm": "This replaces the password, sign-in, session and upload rules. People who now need two-step sign-in and have not set it up are signed out and set it up at their next sign-in."
+    },
+    "minLength": "Minimum password length",
+    "maxFailures": "Failed sign-ins before the account is locked",
+    "lockoutMinutes": "Lock time (minutes)",
+    "agentIdle": "Sign out IT staff after idle minutes",
+    "portalIdle": "Sign out portal users who stay signed in after idle minutes",
+    "adminReauth": "Ask for the password again before admin changes after minutes (0 = never)",
+    "mfaScope": {
+      "label": "Two-step sign-in is required for",
+      "hint": "Everyone else can turn it on in their profile.",
+      "roles": "Administrators",
+      "staff": "All IT staff",
+      "all": "Everyone, portal users too"
+    },
+    "allowedIps": "Addresses that may use administration",
+    "allowedIpsHint": "IP addresses or ranges separated by commas, for example 10.0.0.0/8. Empty means any address. Your own address must be in the list.",
+    "clamav": "ClamAV scanner address",
+    "clamavHint": "Host and port of the clamd service, for example clamav:3310. When set, every uploaded file is scanned and refused if the scanner is not reachable.",
+    "requireScan": "Refuse uploads when no virus scanner is set up",
+    "noScanner": "No virus scanner is set up, so nobody can upload files while this rule is on. Enter the scanner address first."
   }
 }

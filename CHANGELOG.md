@@ -569,3 +569,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New `languages` module (`/api/v1/languages`, `settings.languages.write`; list/export/missing with `settings.read`): add a language from English (added off), edit, on/off, make default (`general.defaultLocale`), delete with its text.
 - Export one JSON of all namespaces (translation over English); import that JSON or a language-pack ZIP (`jszip` 3.10.2, already in the tree via exceljs; 2 MB per unpacked file). Unknown keys and other `{{variables}}` than English are reported, not stored.
 - Missing-key report and translated/total per language. `I18nService.loadFromDatabase()` now rebuilds from the files, so deletes apply without restart. New error codes `language_exists`, `language_pack_invalid`. Not built: side-by-side editor in the UI. No migration.
+
+### M12.2 — Security profiles, headers, ZAP, ASVS checklist (2026-12-10)
+- Admin → Security rules: Standard/Strict profile (`PUT /api/v1/security-profile`) or single rules. New: MFA for all staff or everyone, password again before admin changes (`POST /api/v1/auth/confirm`), admin IP allow-list, ClamAV scan of uploads. Staff now always use the agent idle timeout ("remember me" is for portal users).
+- **Upgrade note:** `X-Forwarded-For` is only believed from `TRUSTED_PROXIES` (new, empty by default); set it behind a reverse proxy.
+- Own CSP (no inline script, no framing), HSTS only on https, `Permissions-Policy`, `no-store` on API answers. CI runs an OWASP ZAP baseline scan (report only). `docs/security-checklist.md` lists ASVS 5.0 Level 1 with the open gaps. No migration.

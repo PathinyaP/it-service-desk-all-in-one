@@ -32,6 +32,7 @@ import { RolePage, RolesPage } from '@/pages/admin/roles';
 import { DepartmentsPage, LocationsPage, TeamsPage } from '@/pages/admin/org';
 import { CategoriesPage, StatusesPage, TicketSettingsPage } from '@/pages/admin/servicedesk';
 import { CalendarsPage } from '@/pages/admin/sla';
+import { SecurityPage } from '@/pages/admin/security';
 import { SlaPoliciesPage } from '@/pages/admin/sla-policies';
 import { TeamPage } from '@/pages/admin/team';
 import { EditUserPage, NewUserPage } from '@/pages/admin/user-form';
@@ -587,6 +588,7 @@ const routeTree = rootRoute.addChildren([
       adminPage('/teams-webhooks', 'settings.channels.write', TeamsWebhooksPage),
       adminPage('/automation-rules', 'settings.automation.write', AutomationRulesPage),
       adminPage('/automation-log', 'settings.read', AutomationRunsPage),
+      adminPage('/security', 'settings.security.write', SecurityPage),
       adminPage('/languages', 'settings.languages.write', LanguagesPage),
     ]),
   ]),

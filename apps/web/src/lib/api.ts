@@ -44,6 +44,30 @@ async function toApiError(res: Response): Promise<ApiError> {
   );
 }
 
+/** Asks for the password (reauth-dialog.tsx); resolves true once the server confirmed it. */
+type ReauthHandler = () => Promise<boolean>;
+let reauthHandler: ReauthHandler | null = null;
+let reauthPending: Promise<boolean> | null = null;
+
+export function setReauthHandler(handler: ReauthHandler | null): void {
+  reauthHandler = handler;
+}
+
+/** Send; on `reauth_required` ask for the password once and repeat the same call. */
+async function send(call: () => Promise<Response>): Promise<Response> {
+  const res = await call();
+  if (res.ok) return res;
+  const error = await toApiError(res);
+  if (error.code !== 'reauth_required' || !reauthHandler) throw error;
+  reauthPending ??= reauthHandler().finally(() => {
+    reauthPending = null;
+  });
+  if (!(await reauthPending)) throw error;
+  const again = await call();
+  if (!again.ok) throw await toApiError(again);
+  return again;
+}
+
 async function request(
   method: string,
   path: string,
@@ -53,15 +77,15 @@ async function request(
   const headers: Record<string, string> = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (method !== 'GET' && csrfToken) headers['x-csrf-token'] = csrfToken;
-  const res = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    ...(signal ? { signal } : {}),
-  });
-  if (!res.ok) throw await toApiError(res);
-  return res;
+  return send(() =>
+    fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(signal ? { signal } : {}),
+    }),
+  );
 }
 
 /** GET a JSON resource and validate it with the shared Zod schema. */
@@ -84,13 +108,9 @@ export async function apiUpload<S extends z.ZodType>(
   form.append('file', file, file.name);
   const headers: Record<string, string> = { accept: 'application/json' };
   if (csrfToken) headers['x-csrf-token'] = csrfToken;
-  const res = await fetch(path, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers,
-    body: form,
-  });
-  if (!res.ok) throw await toApiError(res);
+  const res = await send(() =>
+    fetch(path, { method: 'POST', credentials: 'same-origin', headers, body: form }),
+  );
   return schema.parse(await res.json());
 }
 

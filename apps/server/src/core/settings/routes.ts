@@ -1,5 +1,9 @@
 import {
+  PROFILE_SETTING_KEYS,
   publicBrandingSchema,
+  SECURITY_PROFILE_VALUES,
+  securityProfileRequestSchema,
+  SETTINGS,
   settingUpdateRequestSchema,
   settingViewSchema,
   settingWritePermission,
@@ -9,7 +13,8 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { principalOf } from '../../modules/rbac/guard.ts';
-import { ForbiddenError } from '../errors.ts';
+import { ipAllowed } from '../../modules/identity/admin-guard.ts';
+import { AppError, ForbiddenError } from '../errors.ts';
 import { parseInput } from '../validation.ts';
 import type { SettingsService } from './service.ts';
 
@@ -62,6 +67,7 @@ export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsS
     {
       config: {
         access: { anyOf: ['settings.read', ...WRITE.anyOf] },
+        admin: true,
         docs: {
           summary: 'List settings',
           description:
@@ -79,6 +85,7 @@ export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsS
     {
       config: {
         access: WRITE,
+        admin: true,
         docs: {
           summary: 'Change a setting',
           description: `${AREA_NOTE} The value is checked against the key's schema (400 \`invalid_setting\`).`,
@@ -93,6 +100,7 @@ export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsS
       const { key } = parseInput(keyParams, request.params);
       await authorise(request, key);
       const { value } = parseInput(settingUpdateRequestSchema, request.body);
+      if (key === 'security.admin.allowedIps') assertKeepsAccess(value, request.ip);
       // The service validates `value` against the key's schema (400 invalid_setting / unknown_setting).
       await settings.set(
         key as SettingKey,
@@ -104,11 +112,41 @@ export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsS
     },
   );
 
+  app.put(
+    '/api/v1/security-profile',
+    {
+      config: {
+        access: 'settings.security.write',
+        docs: {
+          summary: 'Apply a security profile',
+          description:
+            'Sets every value of the profile (docs/06-security.md §1); later single changes make it a custom profile. The admin IP allow-list and the scanner address stay as they are. People who now need two-step sign-in and have none are signed out.',
+          tags: ['settings'],
+          body: securityProfileRequestSchema,
+          responses: { 204: { description: 'Applied' } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { profile } = parseInput(securityProfileRequestSchema, request.body);
+      for (const key of PROFILE_SETTING_KEYS) {
+        await settings.set(
+          key,
+          SECURITY_PROFILE_VALUES[profile][key],
+          request.auth?.user.id ?? null,
+          request.ip,
+        );
+      }
+      return reply.status(204).send();
+    },
+  );
+
   app.delete(
     '/api/v1/settings/:key',
     {
       config: {
         access: WRITE,
+        admin: true,
         docs: {
           summary: 'Reset a setting to its default',
           description: AREA_NOTE,
@@ -125,4 +163,13 @@ export function registerSettingsRoutes(app: FastifyInstance, settings: SettingsS
       return reply.status(204).send();
     },
   );
+}
+
+/** Refuse an admin allow-list that would lock out the person saving it. */
+function assertKeepsAccess(value: unknown, ip: string): void {
+  const ranges = SETTINGS['security.admin.allowedIps'].schema.safeParse(value);
+  // An invalid list is answered by the service (400 invalid_setting).
+  if (ranges.success && !ipAllowed(ip, ranges.data)) {
+    throw new AppError(400, 'admin_ip_lockout', `The list does not include your address ${ip}`);
+  }
 }

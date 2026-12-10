@@ -1,4 +1,4 @@
-import { databaseProviderSchema } from '@itdesk/shared';
+import { databaseProviderSchema, ipRangeSchema } from '@itdesk/shared';
 import { z } from 'zod';
 
 /**
@@ -17,6 +17,17 @@ const envSchema = z.object({
   APP_SECRET: z.string().min(32, 'APP_SECRET must be at least 32 characters'),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+  // Reverse proxies whose X-Forwarded-For is believed. Anyone else could forge their address.
+  TRUSTED_PROXIES: z
+    .string()
+    .default('')
+    .transform((list) =>
+      list
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(ipRangeSchema)),
   FILE_STORAGE_PATH: z.string().min(1).default('./data/files'),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   // Optional: where the built SPA lives. Defaults to apps/web/dist.

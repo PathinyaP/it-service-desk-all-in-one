@@ -9,7 +9,8 @@ metadata in `Attachment`.
 - **Upload**: `POST /api/v1/files` (signed in; CSRF), multipart field `file`, one file. Checks, in order:
   extension in `uploads.allowedExtensions` and known to `file-types.ts` → size ≤ `uploads.maxSizeMb`
   (413 `file_too_large`) → not empty → first bytes match the extension (`file_type_mismatch`) →
-  optional virus scanner (`fileScanner` option, 422 `file_rejected`). A refused file leaves nothing on
+  virus scan by clamd when `uploads.clamavAddress` is set (`clamav.ts`, 422 `file_rejected`; 503
+  `scan_unavailable` without a verdict, or without a scanner while `uploads.requireScan` is on). A refused file leaves nothing on
   disk. The stored content type comes from the extension table, never from the browser.
 - File names keep Thai/Japanese text; path parts, control and bidi-override characters are removed.
 - **Pending uploads**: a new file belongs to entity `Upload` and only its uploader can download it. A

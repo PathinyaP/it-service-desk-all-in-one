@@ -15,6 +15,21 @@ Goal: **"enough by default, stronger by switch."** Baseline is OWASP ASVS 5.0 Le
 | Uploads | allow-list of types, 20 MB max, content-type sniffing | + ClamAV scan hook required |
 | Audit retention | 2 years | 5 years |
 
+How it works (M12): Admin → Security rules applies a profile in one step
+(`SECURITY_PROFILE_VALUES` in `packages/shared/src/security.ts`) or changes single rules.
+- **Staff** = anyone with more than portal permissions. Staff always use the agent timeout;
+  "remember me" is for portal users.
+- **MFA in Strict** covers all staff. The table above contradicts itself for portal users
+  (password row: all; MFA row: optional): Q-005. "Everyone" can be chosen by hand.
+- **Re-auth**: the password again when it was last entered more than 15 minutes ago, for changes on
+  routes that only administration permissions open (and settings).
+- **IP allow-list**: empty = any address, in Strict too, so a profile cannot lock anyone out. It
+  depends on `TRUSTED_PROXIES` being right behind a reverse proxy. Locked out: delete the
+  `security.admin.allowedIps` row of the `Setting` table and restart.
+- **Virus scan**: clamd address in the settings; no verdict means the upload is refused.
+- **Not switched yet**: API token expiry (no API tokens yet) and audit retention (M12 "Data").
+- Status per ASVS requirement: [security-checklist](security-checklist.md).
+
 ## 2. Controls by area (ASVS 5.0 chapter themes)
 
 **Authentication**

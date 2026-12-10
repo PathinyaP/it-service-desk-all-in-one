@@ -551,6 +551,57 @@
         }
       }
     },
+    "/api/v1/auth/confirm": {
+      "post": {
+        "summary": "Confirm your password",
+        "tags": [
+          "auth"
+        ],
+        "description": "Needed before an admin change answered 403 `reauth_required`; then repeat the change. Wrong passwords count towards the account lockout.\n\n**Access:** signed in; acts on your own data.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "authenticated",
+        "responses": {
+          "204": {
+            "description": "Confirmed"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/mfa/verify": {
       "post": {
         "summary": "Finish sign-in with an MFA code",
@@ -1425,6 +1476,59 @@
         "responses": {
           "204": {
             "description": "Reset"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security-profile": {
+      "put": {
+        "summary": "Apply a security profile",
+        "tags": [
+          "settings"
+        ],
+        "description": "Sets every value of the profile (docs/06-security.md §1); later single changes make it a custom profile. The admin IP allow-list and the scanner address stay as they are. People who now need two-step sign-in and have none are signed out.\n\n**Access:** permission `settings.security.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "profile": {
+                    "type": "string",
+                    "enum": [
+                      "STANDARD",
+                      "STRICT"
+                    ]
+                  }
+                },
+                "required": [
+                  "profile"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.security.write",
+        "responses": {
+          "204": {
+            "description": "Applied"
           },
           "default": {
             "description": "Error (RFC 9457 problem+json)",

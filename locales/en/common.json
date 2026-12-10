@@ -12,6 +12,11 @@
     "search": "Search",
     "confirm": "Confirm"
   },
+  "reauth": {
+    "title": "Confirm it is you",
+    "description": "Enter your password again to make this administration change.",
+    "password": "Password"
+  },
   "status": {
     "loading": "Loading…"
   },

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { UNKNOWN_SENDER_RULES } from './mail.ts';
 import type { Permission } from './permissions.ts';
+import { ipRangeSchema, MFA_SCOPES } from './security.ts';
 
 /**
  * Settings registry: every business setting the app knows, with its Zod schema and default.
@@ -42,7 +43,7 @@ const ticketPrefix = z.string().regex(/^[A-Z][A-Z0-9]{0,9}$/, 'Use 1-10 capital 
 
 /**
  * V1 settings. Security defaults are the "Standard" profile in docs/06-security.md §1; the
- * profile switch (M12) only changes these values.
+ * profile switch (`security.ts`) only changes these values.
  */
 export const SETTINGS = {
   'general.orgName': defineSetting(shortText().min(1), 'IT Desk'),
@@ -61,6 +62,12 @@ export const SETTINGS = {
   'security.mfa.requiredRoles': defineSetting(z.array(z.string().min(1).max(64)).max(50), [
     'admin',
   ]),
+  /** Two-step sign-in for more people than the roles above. */
+  'security.mfa.scope': defineSetting(z.enum(MFA_SCOPES), 'ROLES'),
+  /** Admin changes need the password again after this many minutes; 0 = off. */
+  'security.session.adminReauthMinutes': defineSetting(z.number().int().min(0).max(1440), 0),
+  /** Addresses/CIDR ranges that may use the admin console and admin APIs; empty = any. */
+  'security.admin.allowedIps': defineSetting(z.array(ipRangeSchema).max(200), []),
 
   /** Ticket number = `<prefix>-<year>-<5 digits>`, counted per type and year (FR-TKT-2). */
   'tickets.numberPrefixes': defineSetting(
@@ -126,6 +133,19 @@ export const SETTINGS = {
   /** Larger incoming mail is not turned into tickets (it stays in the mailbox, logged FAILED). */
   'mail.maxSizeMb': defineSetting(z.number().int().min(1).max(150), 25),
 
+  /** clamd address `host:port`; when set, every upload is scanned before it is kept. */
+  'uploads.clamavAddress': defineSetting(
+    z.union([
+      z.literal(''),
+      z
+        .string()
+        .max(260)
+        .regex(/^([A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\]):\d{1,5}$/),
+    ]),
+    '',
+  ),
+  /** Refuse uploads when no virus scanner is set up. */
+  'uploads.requireScan': defineSetting(z.boolean(), false),
   'uploads.maxSizeMb': defineSetting(z.number().int().min(1).max(500), 20),
   'uploads.allowedExtensions': defineSetting(
     z

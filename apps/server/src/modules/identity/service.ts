@@ -1,5 +1,5 @@
 import { newId } from '@itdesk/db';
-import type { ErrorCode, LOGIN_STATUSES } from '@itdesk/shared';
+import { isStaff, type ErrorCode, type LOGIN_STATUSES } from '@itdesk/shared';
 import type { SecretBox } from '../../core/crypto/secret-box.ts';
 import { AppError, ForbiddenError } from '../../core/errors.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
@@ -122,6 +122,8 @@ export interface AuthServiceOptions {
   mfaBox: SecretBox;
   mailer: PasswordResetMailer;
   appBaseUrl: string;
+  /** Permission keys of a user (rbac); decides who counts as staff. */
+  permissionsOf: (userId: string) => Promise<string[]>;
   /** Awaited, so the audit row exists before the response is sent. */
   onEvent: (event: AuthEvent) => void | Promise<void>;
   now?: () => Date;
@@ -129,6 +131,8 @@ export interface AuthServiceOptions {
 
 const RESET_TOKEN_MINUTES = 30;
 const RECOVERY_CODE_COUNT = 10;
+/** Portal sessions without "remember me" end after 8 idle hours at most. */
+const PORTAL_SESSION_MINUTES = 480;
 /** Write `lastSeenAt` at most once a minute per session, not on every request. */
 const TOUCH_INTERVAL_MS = 60_000;
 
@@ -140,6 +144,9 @@ export class AuthService {
   private readonly appBaseUrl: string;
   private readonly emit: (event: AuthEvent) => void | Promise<void>;
   private readonly now: () => Date;
+  private readonly permissionsOf: (userId: string) => Promise<string[]>;
+  /** Session id → last password re-check. In memory: after a restart the user is asked again. */
+  private readonly confirmedAt = new Map<string, Date>();
 
   constructor(options: AuthServiceOptions) {
     this.repo = options.repo;
@@ -148,6 +155,7 @@ export class AuthService {
     this.mailer = options.mailer;
     this.appBaseUrl = options.appBaseUrl.replace(/\/+$/, '');
     this.emit = options.onEvent;
+    this.permissionsOf = options.permissionsOf;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -205,8 +213,15 @@ export class AuthService {
       await this.repo.revokeSession(session.id, now);
       return null;
     }
-    if (now.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
-      const expiresAt = new Date(now.getTime() + (await this.idleMs(session.rememberMe)));
+    const idle = now.getTime() - session.lastSeenAt.getTime();
+    if (idle > TOUCH_INTERVAL_MS) {
+      const idleLimit = await this.idleMs(session.rememberMe, await this.staff(user.id));
+      // The limit may have been shortened after `expiresAt` was written.
+      if (idle > idleLimit) {
+        await this.repo.revokeSession(session.id, now);
+        return null;
+      }
+      const expiresAt = new Date(now.getTime() + idleLimit);
       await this.repo.touchSession(session.id, now, expiresAt);
       session.lastSeenAt = now;
       session.expiresAt = expiresAt;
@@ -225,7 +240,41 @@ export class AuthService {
     await this.emit({ type: 'logout.all', userId: ctx.user.id, ip: meta.ip });
   }
 
+  /** Password again before an admin change (`security.session.adminReauthMinutes`). */
+  async confirmPassword(ctx: AuthContext, password: string, meta: RequestMeta): Promise<void> {
+    this.requireStatus(ctx, ['ok']);
+    const now = this.now();
+    if (ctx.user.lockedUntil && ctx.user.lockedUntil > now) throw new InvalidCredentialsError();
+    try {
+      await this.requirePassword(ctx.user, password);
+    } catch (error) {
+      // A stolen session must not become a place to guess the password.
+      if (await this.countFailure(ctx.user.id, meta.ip, 'login.failed')) {
+        await this.repo.revokeSession(ctx.session.id, now);
+      }
+      throw error;
+    }
+    for (const [id, at] of this.confirmedAt) {
+      if (now.getTime() - at.getTime() > 86_400_000) this.confirmedAt.delete(id);
+    }
+    this.confirmedAt.set(ctx.session.id, now);
+  }
+
+  /** Signed in or confirmed the password within the last `minutes`. */
+  confirmedWithin(session: SessionRow, minutes: number): boolean {
+    const last = this.confirmedAt.get(session.id) ?? session.createdAt;
+    return this.now().getTime() - last.getTime() <= minutes * 60_000;
+  }
+
   // --- MFA ---
+
+  /** After the two-step rules changed: people who now need it must sign in again and enrol. */
+  async endSessionsMissingMfa(): Promise<void> {
+    const now = this.now();
+    for (const user of await this.repo.signedInWithoutMfa(now)) {
+      if (await this.mfaRequiredFor(user)) await this.repo.revokeUserSessions(user.id, now);
+    }
+  }
 
   /** Second step of login: TOTP code or a recovery code. Rotates the session token. */
   async verifyMfa(ctx: AuthContext, code: string, meta: RequestMeta): Promise<AuthContext> {
@@ -425,14 +474,17 @@ export class AuthService {
   ): Promise<AuthContext> {
     const now = this.now();
     const token = newToken();
+    const staff = await this.staff(user.id);
+    // "Remember me" is for portal users (docs/06-security.md §1).
+    const rememberMe = options.rememberMe && !staff;
     const session = await this.repo.createSession({
       userId: user.id,
       tokenHash: hashToken(token),
       mfaVerified: options.mfaVerified,
-      rememberMe: options.rememberMe,
+      rememberMe,
       ip: options.meta.ip,
       userAgent: options.meta.userAgent,
-      expiresAt: new Date(now.getTime() + (await this.idleMs(options.rememberMe))),
+      expiresAt: new Date(now.getTime() + (await this.idleMs(rememberMe, staff))),
     });
     const mfaEnrolled = (await this.repo.findConfirmedMfa(user.id)) !== null;
     return { token, session, user, mfaEnrolled, status: statusOf(session, mfaEnrolled) };
@@ -494,20 +546,25 @@ export class AuthService {
     if (issues.length > 0) throw new WeakPasswordError(issues);
   }
 
-  private async mfaRequiredFor(user: AuthUserRow): Promise<boolean> {
+  async mfaRequiredFor(user: { id: string; roles: readonly string[] }): Promise<boolean> {
     const roles = await this.settings.get('security.mfa.requiredRoles');
-    return user.roles.some((role) => roles.includes(role));
+    if (user.roles.some((role) => roles.includes(role))) return true;
+    const scope = await this.settings.get('security.mfa.scope');
+    return scope === 'ALL' || (scope === 'STAFF' && (await this.staff(user.id)));
+  }
+
+  private async staff(userId: string): Promise<boolean> {
+    return isStaff(await this.permissionsOf(userId));
   }
 
   /**
-   * Idle timeout: "remember me" sessions use the portal timeout (30 days by default), others the
-   * agent timeout (8 h). Per-role timeouts need RBAC landing pages (M3); see docs/06 §1.
+   * Idle timeout (docs/06-security.md §1): staff use the agent timeout, portal users the portal
+   * timeout, capped at 8 h without "remember me".
    */
-  private async idleMs(rememberMe: boolean): Promise<number> {
-    const minutes = await this.settings.get(
-      rememberMe ? 'security.session.portalIdleMinutes' : 'security.session.agentIdleMinutes',
-    );
-    return minutes * 60_000;
+  private async idleMs(rememberMe: boolean, staff: boolean): Promise<number> {
+    if (staff) return (await this.settings.get('security.session.agentIdleMinutes')) * 60_000;
+    const portal = await this.settings.get('security.session.portalIdleMinutes');
+    return (rememberMe ? portal : Math.min(portal, PORTAL_SESSION_MINUTES)) * 60_000;
   }
 
   private requireStatus(ctx: AuthContext, allowed: LoginStatus[]): void {

@@ -17,6 +17,8 @@ export const ERROR_CODES = [
   'csrf_failed',
   'mfa_required',
   'mfa_setup_required',
+  'reauth_required',
+  'admin_ip_blocked',
   // auth
   'invalid_credentials',
   'invalid_mfa_code',
@@ -33,6 +35,7 @@ export const ERROR_CODES = [
   'unknown_setting',
   'invalid_setting',
   'secret_decrypt_failed',
+  'admin_ip_lockout',
   // files
   'file_missing',
   'file_too_large',
@@ -40,6 +43,7 @@ export const ERROR_CODES = [
   'file_type_not_allowed',
   'file_type_mismatch',
   'file_rejected',
+  'scan_unavailable',
   // people & organisation
   'email_taken',
   'name_taken',

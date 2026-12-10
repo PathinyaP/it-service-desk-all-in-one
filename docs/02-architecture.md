@@ -149,7 +149,7 @@ Goal: **one codebase, three databases**, with the same behaviour.
 ## 8. Configuration split
 | Where | What |
 |---|---|
-| `.env` (only bootstrap) | `DATABASE_PROVIDER`, `DATABASE_URL`, `APP_BASE_URL`, `APP_SECRET` (32+ bytes), `PORT`, `FILE_STORAGE_PATH`, `LOG_LEVEL` |
+| `.env` (only bootstrap) | `DATABASE_PROVIDER`, `DATABASE_URL`, `APP_BASE_URL`, `APP_SECRET` (32+ bytes), `PORT`, `TRUSTED_PROXIES` (reverse proxies whose `X-Forwarded-For` is believed), `FILE_STORAGE_PATH`, `LOG_LEVEL` |
 | DB `Setting` table (Admin UI) | Everything else: branding, languages, SLA, channels, security policy, retention, templates … |
 | Secrets in settings (SMTP password, Graph client secret, LINE token) | Encrypted at rest with AES-256-GCM using a key derived from `APP_SECRET` |
 

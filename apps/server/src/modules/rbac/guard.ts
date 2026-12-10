@@ -1,4 +1,4 @@
-import type { Permission } from '@itdesk/shared';
+import { isAdminOnly, type Permission } from '@itdesk/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { ForbiddenError } from '../../core/errors.ts';
 import { requireAuth } from '../identity/routes.ts';
@@ -19,6 +19,8 @@ export type RouteAccess =
 declare module 'fastify' {
   interface FastifyContextConfig {
     access?: RouteAccess;
+    /** Administration although its permission list is wider (settings); see `isAdminOnly`. */
+    admin?: boolean;
   }
   interface FastifyRequest {
     /** Cached by `principalOf`. */
@@ -58,6 +60,7 @@ export function registerAccessControl(
   app: FastifyInstance,
   repo: RbacRepository,
   mounts: readonly AccessMount[] = [],
+  adminCheck?: (request: FastifyRequest) => Promise<void>,
 ): void {
   app.decorate('rbacRepo', repo);
   app.decorateRequest('principalPromise', null);
@@ -87,5 +90,8 @@ export function registerAccessControl(
     const principal = await principalOf(request);
     const needed = typeof access === 'string' ? [access] : access.anyOf;
     if (!principal.hasAny(needed)) throw new ForbiddenError();
+    if (request.routeOptions.config.admin === true || isAdminOnly(needed)) {
+      await adminCheck?.(request);
+    }
   });
 }

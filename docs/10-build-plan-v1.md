@@ -122,11 +122,11 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
 ## M12 — Hardening & release (3 days)
 - [x] Admin → Languages: create from English, export/import JSON, language-pack ZIP upload, missing-key report. _(Module `languages`: Admin → Languages (`settings.languages.write`); shipped languages read-only, added languages start from English and off. Export one JSON `{ namespace: {…} }` (translation over English); import it or a ZIP of `<namespace>.json` files (root or one folder, 2 MB each unpacked, `jszip`); keys not in English, other `{{variables}}` than English, and texts equal to English are not stored, the first two are listed. Missing-key report, translated/total per language, on/off, make default (`general.defaultLocale`; the default cannot be turned off or deleted), delete with its text. Service reload rebuilds from the files. Not built: side-by-side editor and "missing only" filter in the UI. No migration.)_
   - Docs: [07 §3](07-i18n.md#3-adding-a-language--from-the-admin-ui-v1) · [07 §2](07-i18n.md#2-files)
-- [ ] Security profile toggles; CSP; headers; ZAP baseline in CI; ASVS L1 checklist in `docs/security-checklist.md`.
+- [x] Security profile toggles; CSP; headers; ZAP baseline in CI; ASVS L1 checklist in `docs/security-checklist.md`. _(Admin → Security rules (`settings.security.write`): Standard/Strict in one step or single rules; MFA scope, staff/portal idle timeouts, password again before admin changes (`POST /auth/confirm`), admin IP allow-list, ClamAV (clamd). `TRUSTED_PROXIES` replaces trusting every `X-Forwarded-For`. ZAP is report only. Open: Q-005 and the gaps in the checklist. Not built: API token expiry (no API tokens yet). No migration.)_
   - Docs: [06 §1](06-security.md#1-security-profiles) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes) · [06 §5](06-security.md#5-security-testing-in-ci)
 - [ ] Accessibility pass (axe in Playwright).
   - Docs: [05 §6](05-ui-ux.md#6-accessibility-checklist-v1-exit)
-- [ ] Data: retention job, user export/forget, JSON full export, SQLite backup command.
+- [ ] Data: retention job (also add audit retention 2 / 5 years to `SECURITY_PROFILE_VALUES`), user export/forget, JSON full export, SQLite backup command.
   - Docs: [03 §5](03-data-model.md#5-data-retention--privacy) · [06 §3](06-security.md#3-pdpa-thailand-support-features)
 - [ ] Docs: `docs/guide/install.md` (Docker, Windows, Linux, reverse proxy), `admin-guide.md`, `user-guide.md`, `ai-guide.md`.
   - Docs: [02 §9](02-architecture.md#9-deployment-options)

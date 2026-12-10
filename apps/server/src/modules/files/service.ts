@@ -4,6 +4,7 @@ import { AppError, NotFoundError } from '../../core/errors.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
 import type { Principal } from '../rbac/principal.ts';
 import { cleanFileName, extensionOf, fileKindOf } from './file-types.ts';
+import { clamdScanner } from './clamav.ts';
 import type { AttachmentRepository, AttachmentRow } from './repo.ts';
 import type { StorageProvider } from './storage.ts';
 
@@ -30,6 +31,13 @@ export class FileRejectedError extends AppError {
   }
 }
 
+export class ScanUnavailableError extends AppError {
+  override readonly name = 'ScanUnavailableError';
+  constructor() {
+    super(503, 'scan_unavailable', 'The virus scanner is not available');
+  }
+}
+
 /**
  * Who may download an attachment of `entity`. Each module that owns attachments registers one
  * (tickets in M5, KB in M8 …). No resolver → nobody (deny by default).
@@ -45,23 +53,30 @@ export type FileScanner = (open: () => Readable) => Promise<boolean>;
 /** The API contract lives in packages/shared (`fileViewSchema`). */
 export type { FileView };
 
+interface Logger {
+  error(obj: object, msg: string): void;
+}
+
 export class FileService {
   private readonly repo: AttachmentRepository;
   private readonly storage: StorageProvider;
   private readonly settings: SettingsService;
   private readonly scanner: FileScanner | undefined;
+  private readonly log: Logger;
   private readonly access = new Map<string, AttachmentAccess>();
 
   constructor(options: {
     repo: AttachmentRepository;
     storage: StorageProvider;
     settings: SettingsService;
+    logger: Logger;
     scanner?: FileScanner;
   }) {
     this.repo = options.repo;
     this.storage = options.storage;
     this.settings = options.settings;
     this.scanner = options.scanner;
+    this.log = options.logger;
     this.registerAccess(PENDING_ENTITY, (principal, attachment) =>
       Promise.resolve(attachment.uploadedById === principal.userId),
     );
@@ -94,9 +109,7 @@ export class FileService {
       if (!kind.matches(stored.head)) {
         throw new FileTypeError('file_type_mismatch', 'The file content does not match its type');
       }
-      if (this.scanner && !(await this.scanner(() => this.storage.open(stored.key)))) {
-        throw new FileRejectedError();
-      }
+      await this.scan(stored.key);
     } catch (error) {
       await this.storage.remove(stored.key);
       throw error;
@@ -114,6 +127,24 @@ export class FileService {
       uploadedById: uploaderId,
     });
     return toView(row);
+  }
+
+  /** No verdict means no file: a scanner that is down or missing (when required) refuses uploads. */
+  private async scan(storageKey: string): Promise<void> {
+    const address = await this.settings.get('uploads.clamavAddress');
+    const scanner = this.scanner ?? (address ? clamdScanner(address) : undefined);
+    if (!scanner) {
+      if (await this.settings.get('uploads.requireScan')) throw new ScanUnavailableError();
+      return;
+    }
+    let clean: boolean;
+    try {
+      clean = await scanner(() => this.storage.open(storageKey));
+    } catch (error) {
+      this.log.error({ err: error }, 'virus scan failed; upload refused');
+      throw new ScanUnavailableError();
+    }
+    if (!clean) throw new FileRejectedError();
   }
 
   /**

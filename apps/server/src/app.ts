@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
-import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import sensible from '@fastify/sensible';
 import { pingDatabase, type Database } from '@itdesk/db';
@@ -43,11 +42,13 @@ import './core/settings/events.ts';
 import { SettingsRepository } from './core/settings/repo.ts';
 import { registerSettingsRoutes } from './core/settings/routes.ts';
 import { SettingsService } from './core/settings/service.ts';
+import { registerSecurityHeaders } from './core/security-headers.ts';
 import { registerStaticWeb } from './core/static-web.ts';
 import { AuditRepository } from './modules/audit/repo.ts';
 import { registerAuditRoutes } from './modules/audit/routes.ts';
 import { AuditService } from './modules/audit/service.ts';
 import { subscribeAudit } from './modules/audit/subscriptions.ts';
+import { AdminGuard } from './modules/identity/admin-guard.ts';
 import { AttachmentRepository } from './modules/files/repo.ts';
 import { registerFileJobs, registerFileRoutes } from './modules/files/routes.ts';
 import { FileService, type FileScanner } from './modules/files/service.ts';
@@ -229,11 +230,10 @@ export async function buildApp(
         'res.headers["set-cookie"]',
       ],
     },
-    trustProxy: true,
+    trustProxy: config.TRUSTED_PROXIES.length > 0 ? config.TRUSTED_PROXIES : false,
   });
 
-  // CSP is tightened per security profile in M12; defaults are a safe start.
-  await app.register(helmet);
+  await registerSecurityHeaders(app, config.APP_BASE_URL.startsWith('https://'));
   await app.register(sensible);
   await app.register(cookie);
   // Limits are set per request from settings; this caps everything else.
@@ -350,22 +350,32 @@ async function registerModules(
   teams.register();
 
   const identityRepo = new IdentityRepository(database);
+  const rbacRepo = new RbacRepository(database);
   const auth = new AuthService({
     repo: identityRepo,
     settings,
     mfaBox: createSecretBox(config.APP_SECRET, 'mfa'),
     mailer: options.passwordResetMailer ?? resetByEmail(email, outbox, app.log),
     appBaseUrl: config.APP_BASE_URL,
+    permissionsOf: (userId) => rbacRepo.permissionsForUser(userId),
     onEvent: async (event) => {
       options.onAuthEvent?.(event);
       await bus.emit('auth.event', event);
     },
   });
 
+  // Stricter two-step rules also apply to people who are already signed in.
+  settings.onChange(async (change) => {
+    if (change.key.startsWith('security.mfa.')) await auth.endSessionsMissingMfa();
+  });
+  const adminGuard = new AdminGuard(settings, auth);
+  adminGuard.registerConsole(app);
+
   const files = new FileService({
     repo: new AttachmentRepository(database),
     storage: new LocalStorage(config.FILE_STORAGE_PATH),
     settings,
+    logger: app.log,
     ...(options.fileScanner ? { scanner: options.fileScanner } : {}),
   });
 
@@ -396,10 +406,12 @@ async function registerModules(
   }
 
   // Before any route: API routes without config.access fail at startup.
-  const rbacRepo = new RbacRepository(database);
-  registerAccessControl(app, rbacRepo, [
-    { prefix: API_DOCS_PREFIX, access: apiDocsAccess(config.NODE_ENV === 'production') },
-  ]);
+  registerAccessControl(
+    app,
+    rbacRepo,
+    [{ prefix: API_DOCS_PREFIX, access: apiDocsAccess(config.NODE_ENV === 'production') }],
+    (request) => adminGuard.check(request),
+  );
   registerIdentityRoutes(app, {
     auth,
     csrfKey: deriveKey(config.APP_SECRET, 'csrf'),
@@ -444,7 +456,7 @@ async function registerModules(
     new ProfileService({
       repo: new ProfileRepository(database),
       identity: identityRepo,
-      settings,
+      mfaRequired: (userId, roles) => auth.mfaRequiredFor({ id: userId, roles }),
       audit,
       locales: () => i18n.available(),
     }),

@@ -281,6 +281,28 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
   );
 
   app.post(
+    base + '/confirm',
+    {
+      config: {
+        access: 'authenticated',
+        ...loginLimit,
+        docs: doc({
+          summary: 'Confirm your password',
+          description:
+            'Needed before an admin change answered 403 `reauth_required`; then repeat the change. Wrong passwords count towards the account lockout.',
+          body: passwordConfirmRequestSchema,
+          responses: { 204: { description: 'Confirmed' } },
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { password } = parseInput(passwordConfirmRequestSchema, request.body);
+      await auth.confirmPassword(requireAuth(request), password, meta(request));
+      return reply.status(204).send();
+    },
+  );
+
+  app.post(
     base + '/mfa/verify',
     {
       config: {

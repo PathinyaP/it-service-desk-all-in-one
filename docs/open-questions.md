@@ -16,7 +16,16 @@ Close an item by linking the ADR/doc change that answered it.
 
 ## Open
 
-_None._
+### Q-005 — Strict profile: must portal users use two-step sign-in?
+- Raised: 2026-12-10, milestone M12 (Security profiles), by Claude Code
+- Context: docs/06 §1 says two things for Strict: the password row has "MFA required for all", the
+  MFA row has "required for all agents; optional for portal users".
+- Options:
+  A) Staff only (anyone with more than portal permissions); portal users may turn it on themselves.
+  B) Everyone. Strongest; every employee needs an authenticator app to report a problem.
+- Suggested default: A (built that way; "Everyone" can be chosen under Admin → Security rules).
+- Blocking: no — B is one value in `SECURITY_PROFILE_VALUES`.
+- Status: OPEN
 
 ## Answered
 

@@ -10,6 +10,7 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 | `password.ts` | argon2id hash/verify/rehash, password policy (length, breached list from `assets/common-passwords.txt` (ADR-005), identity) |
 | `totp.ts` | RFC 6238 TOTP via `otplib` (±1 step, replay refused) |
 | `setup-code.ts` | First-run setup code (`setup-code.txt` in FILE_STORAGE_PATH, never logged) |
+| `admin-guard.ts` | admin IP allow-list and password re-check, called by the rbac guard on admin-only routes |
 | `tokens.ts` | random tokens, SHA-256 token hashes, recovery codes, CSRF token |
 
 ## Flow
@@ -17,7 +18,7 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
    `SessionInfo` with `status`:
    - `ok` — signed in.
    - `mfa_required` — TOTP or recovery code → `POST /auth/mfa/verify`.
-   - `mfa_setup_required` — a role in `security.mfa.requiredRoles` needs MFA: `POST /auth/mfa/setup`
+   - `mfa_setup_required` — `security.mfa.requiredRoles` or `security.mfa.scope` asks for MFA: `POST /auth/mfa/setup`
      then `/auth/mfa/setup/confirm` (returns 10 recovery codes once).
    Until `ok`, `requireAuth()` refuses every other endpoint with 403 `<status>`.
 2. Every POST/PUT/PATCH/DELETE with a session cookie sends `x-csrf-token` (from `SessionInfo.csrfToken`;
@@ -30,8 +31,12 @@ Local sign-in for V1 (docs/06-security.md). OIDC/magic link are V2.
 - Same `invalid_credentials` answer for unknown email, wrong password, inactive and locked accounts;
   unknown emails still run an argon2 verify (timing).
 - Lockout counts wrong passwords **and** wrong MFA codes (`security.lockout.*` settings).
-- Idle timeout slides (written at most once a minute). "Remember me" → `security.session.portalIdleMinutes`
-  (persistent cookie), otherwise `agentIdleMinutes` (browser-session cookie).
+- Idle timeout slides (written at most once a minute). Staff (`isStaff()`): `agentIdleMinutes`, always a
+  browser-session cookie. Portal users: `portalIdleMinutes` with "remember me" (persistent cookie),
+  without it 8 h at most.
+- Admin changes answer 403 `reauth_required` when the password is older than
+  `security.session.adminReauthMinutes`; `POST /auth/confirm` renews it (kept in memory per session).
+- When the MFA rules change, signed-in users who now need MFA and have none are signed out.
 - Reset links are `APP_BASE_URL/reset-password#token=…` — in the fragment, so the token never reaches
   server or proxy logs. 30 min, single use, a new link cancels older ones. The policy is checked before
   the token is used up.
