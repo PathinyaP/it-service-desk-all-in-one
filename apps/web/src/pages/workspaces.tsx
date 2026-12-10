@@ -275,7 +275,9 @@ type AdminPath =
   | '/admin/notification-templates'
   | '/admin/notification-log'
   | '/admin/mail-channels'
-  | '/admin/teams-webhooks';
+  | '/admin/teams-webhooks'
+  | '/admin/automation-rules'
+  | '/admin/automation-log';
 
 const SD = 'settings.servicedesk.write';
 
@@ -321,6 +323,16 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
         to: '/admin/sla-policies',
         label: () => t('admin:nav.slaPolicies'),
         permission: 'settings.sla.write',
+      },
+      {
+        to: '/admin/automation-rules',
+        label: () => t('admin:nav.automationRules'),
+        permission: 'settings.automation.write',
+      },
+      {
+        to: '/admin/automation-log',
+        label: () => t('admin:nav.automationRuns'),
+        permission: 'settings.read',
       },
     ],
   },

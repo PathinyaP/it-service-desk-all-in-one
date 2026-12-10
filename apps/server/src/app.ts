@@ -112,6 +112,10 @@ import { TeamsRepository } from './modules/teams/repo.ts';
 import { registerTeamsRoutes } from './modules/teams/routes.ts';
 import { TeamsWebhooks, type TeamsPoster } from './modules/teams/service.ts';
 import { realTransports, type TransportFactory } from './modules/mail/transport.ts';
+import { AutomationAdmin } from './modules/automation/admin.ts';
+import { AutomationRepository } from './modules/automation/repo.ts';
+import { registerAutomationRoutes } from './modules/automation/routes.ts';
+import { AutomationEngine } from './modules/automation/service.ts';
 import { NotifyAdmin } from './modules/notify/admin.ts';
 import { NotifyRepository } from './modules/notify/repo.ts';
 import { registerNotifyRoutes } from './modules/notify/routes.ts';
@@ -184,6 +188,7 @@ export interface AppServices {
   recurring: RecurringCostService;
   mail: { outbox: MailOutbox; inbox: MailInbox };
   teams: TeamsWebhooks;
+  automation: AutomationEngine;
 }
 
 declare module 'fastify' {
@@ -477,6 +482,17 @@ async function registerModules(
     teams,
     orgTimeZone: () => settings.get('general.timeZone'),
   });
+  // Before notify: messages about a new ticket see what the rules changed (team, assignee …).
+  const automationRepo = new AutomationRepository(database);
+  const automation = new AutomationEngine({
+    repo: automationRepo,
+    tickets,
+    notify,
+    timeZone: () => settings.get('general.timeZone'),
+    log: app.log,
+  });
+  automation.subscribe(bus);
+  automation.register(jobs, scheduler);
   notify.subscribe(bus);
   const userAdminRepo = new UserAdminRepository(database);
   const inbox = new MailInbox({
@@ -550,6 +566,7 @@ async function registerModules(
     }),
   );
   registerTeamsRoutes(app, teams, i18n, settings, config.APP_BASE_URL);
+  registerAutomationRoutes(app, new AutomationAdmin({ repo: automationRepo, audit }));
   const catalogRepo = new CatalogRepository(database);
   registerCatalogRoutes(app, new CategoryService({ repo: catalogRepo, audit }));
   registerServiceCatalogRoutes(
@@ -655,6 +672,7 @@ async function registerModules(
     recurring,
     mail: { outbox, inbox },
     teams,
+    automation,
   };
 }
 

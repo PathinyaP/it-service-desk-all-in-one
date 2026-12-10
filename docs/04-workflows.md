@@ -133,6 +133,7 @@ Quiet hours and daily digest for agents (S).
 - Conditions (AND/OR groups): field equals/contains/in, requester department, VIP, time of day, channel, keyword in title/body.
 - Actions: set field (team, category, priority, tag, assignee), round-robin assign within team (S), add internal note, send notification/template, add watcher, webhook (S).
 - Safety: max 10 actions per rule; no re-trigger loop (rule cannot fire on changes made by the same rule run); every run logged in `AutomationRun`.
+- As built (M11): see `apps/server/src/modules/automation/README.md`. `ticket.updated` = any ticket change; extra conditions "hours since last change" (for schedules); notifications use the `automation.notify` template. Round-robin and webhook actions not built yet.
 
 ## 8. Major incident (S)
 Agent flags ticket as major → portal banner (per language) → related incoming tickets can be linked as children with one click → when parent resolves, children get the same resolution note.

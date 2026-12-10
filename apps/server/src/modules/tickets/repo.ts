@@ -567,7 +567,7 @@ export class TicketRepository extends BaseRepository {
   async createComment(
     ticketId: string,
     comment: {
-      authorId: string;
+      authorId: string | null;
       visibility: string;
       bodyHtml: string;
       channel: string;
@@ -604,6 +604,34 @@ export class TicketRepository extends BaseRepository {
       }
     });
     return id;
+  }
+
+  /** Add a watcher with its history row (automation); false when already watching. */
+  async addWatcher(
+    ticketId: string,
+    userId: string,
+    events: readonly EventData[],
+  ): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      if (await tx.ticketWatcher.findFirst({ where: { ticketId, userId } })) return false;
+      await tx.ticketWatcher.create({ data: { ticketId, userId } });
+      await this.writeEvents(tx, ticketId, null, events);
+      return true;
+    });
+  }
+
+  /** Tag the ticket (tag created by its normalised name); false when it had the tag. */
+  async addTag(ticketId: string, name: string, events: readonly EventData[]): Promise<boolean> {
+    const nameNormalized = name.trim().toLowerCase();
+    return this.transaction(async (tx) => {
+      const tag =
+        (await tx.tag.findUnique({ where: { nameNormalized } })) ??
+        (await tx.tag.create({ data: { id: this.newId(), name: name.trim(), nameNormalized } }));
+      if (await tx.ticketTag.findFirst({ where: { ticketId, tagId: tag.id } })) return false;
+      await tx.ticketTag.create({ data: { ticketId, tagId: tag.id } });
+      await this.writeEvents(tx, ticketId, null, events);
+      return true;
+    });
   }
 
   // --- satisfaction survey (CSAT) ---

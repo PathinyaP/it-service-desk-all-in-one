@@ -27,7 +27,8 @@ export interface TicketChangedEvent {
 export interface TicketCommentedEvent {
   ticketId: string;
   commentId: string;
-  authorId: string;
+  /** `null` for a system note (automation). */
+  authorId: string | null;
   visibility: 'PUBLIC' | 'INTERNAL';
   /** Written by the requester side (portal), not the desk. */
   fromRequester: boolean;

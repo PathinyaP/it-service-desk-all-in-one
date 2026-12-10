@@ -42,6 +42,8 @@ export interface DispatchContext {
     currency: string;
     ownerUserId: string | null;
   };
+  /** The automation rule whose notify action sent it. */
+  automation?: { ruleName: string };
 }
 
 /** Queues an email (module mail); `false` when no outgoing channel is enabled. */
@@ -198,8 +200,40 @@ export class NotifyService {
     }
   }
 
-  async dispatch(event: NotifyEvent, context: DispatchContext): Promise<void> {
-    const rules = await this.repo.activeRules(event);
+  /**
+   * An automation rule's notify action (docs/04 §7): one recipient type on one channel, with the
+   * `automation.notify` template; the system is the actor, so nobody is left out as the actor.
+   */
+  async direct(
+    ticketId: string,
+    ruleName: string,
+    target: {
+      recipientType: NotifyRecipient;
+      recipientRef: string | null;
+      channel: 'IN_APP' | 'EMAIL';
+    },
+  ): Promise<void> {
+    const rule = {
+      id: '',
+      name: ruleName,
+      event: 'automation.notify',
+      isActive: true,
+      sortOrder: 0,
+    };
+    await this.dispatch(
+      'automation.notify',
+      { ticketId, actorId: null, automation: { ruleName } },
+      [{ ...rule, ...target }],
+    );
+  }
+
+  /** `rules`: given by the caller (automation) instead of the event's active rules. */
+  async dispatch(
+    event: NotifyEvent,
+    context: DispatchContext,
+    given?: readonly RuleRow[],
+  ): Promise<void> {
+    const rules = given ?? (await this.repo.activeRules(event));
     if (rules.length === 0) return;
     const ticket = context.ticketId ? await this.repo.ticket(context.ticketId) : null;
     if (context.ticketId && !ticket) return;
@@ -460,6 +494,7 @@ export class NotifyService {
           }
         : {}),
       ...(context.comment ? { 'comment.text': richTextToPlain(context.comment.html) } : {}),
+      ...(context.automation ? { 'rule.name': context.automation.ruleName } : {}),
       ...(budget
         ? {
             'budget.line': budget.lineName ?? '',

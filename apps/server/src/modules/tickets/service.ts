@@ -1,5 +1,6 @@
 import {
   PRIORITY,
+  type AutomationAction,
   type Impact,
   type Priority,
   type SlaClockView,
@@ -47,6 +48,8 @@ import type { EventData, SlaFacts, TicketChanges, TicketRepository, TicketRow } 
 
 type CreateInput = z.infer<typeof ticketCreateSchema>;
 type UpdateInput = z.infer<typeof ticketUpdateSchema>;
+/** Automation actions that change the ticket (notify is sent by module notify). */
+export type AutomationTicketAction = Exclude<AutomationAction, { type: 'notify' }>;
 
 /** Priority from impact × urgency (the SLA module owns the matrix). */
 export interface PriorityLookup {
@@ -337,6 +340,121 @@ export class TicketService {
       ...(status && status.category !== row.statusCategory
         ? { statusCategory: { from: row.statusCategory, to: status.category } }
         : {}),
+    });
+  }
+
+  /**
+   * One action of an automation rule (docs/04-workflows.md §7), as the system (no actor): the
+   * same reference checks as the desk, history written, `ticket.changed` (or `ticket.commented`
+   * for a note) published. Closed and merged tickets are left alone (409).
+   */
+  async automate(id: string, action: AutomationTicketAction): Promise<void> {
+    const row = await this.repo.find(id);
+    if (!row) throw new NotFoundError();
+    if (row.mergedIntoId || isFinal(row.statusCategory)) {
+      throw new ConflictError('invalid_status_change', 'The ticket is closed');
+    }
+    const changes: TicketChanges = {};
+    const events: EventData[] = [];
+    const field = (name: keyof TicketRow, value: string | null, kind: EventData['kind']) => {
+      if (value === row[name]) return;
+      Object.assign(changes, { [name]: value });
+      events.push({ kind, field: name, oldValue: text(row[name]), newValue: value });
+    };
+    switch (action.type) {
+      case 'setTeam':
+        if (action.teamId === row.teamId) return;
+        if (!(await this.repo.activeTeamExists(action.teamId))) {
+          throw new UnknownReferenceError('teamId');
+        }
+        field('teamId', action.teamId, 'ASSIGNED');
+        // Like an SLA reassignment: the new team picks the assignee.
+        field('assigneeId', null, 'ASSIGNED');
+        break;
+      case 'setAssignee':
+        if (!(await this.repo.activeUserIds([action.userId])).size) {
+          throw new UnknownReferenceError('userId');
+        }
+        if (!row.teamId || !(await this.repo.isTeamMember(row.teamId, action.userId))) {
+          throw new AppError(400, 'invalid_assignee', 'The assignee is not a member of the team');
+        }
+        field('assigneeId', action.userId, 'ASSIGNED');
+        if (events.length > 0 && row.statusCategory === 'NEW') {
+          const open = await this.firstStatus('OPEN');
+          Object.assign(changes, { statusId: open.id, statusCategory: open.category });
+          events.push(await this.statusEvent(row.statusId, open));
+        }
+        break;
+      case 'setCategory':
+        await this.checkReferences({ categoryId: action.categoryId });
+        field('categoryId', action.categoryId, 'FIELD_CHANGED');
+        break;
+      case 'setPriority':
+        field('priority', action.priority, 'FIELD_CHANGED');
+        break;
+      case 'addTag': {
+        const event: EventData = { kind: 'FIELD_CHANGED', field: 'tags', newValue: action.tag };
+        if (await this.repo.addTag(row.id, action.tag, [event])) events.push(event);
+        await this.changed(row.id, events);
+        return;
+      }
+      case 'addWatcher': {
+        if (!(await this.repo.activeUserIds([action.userId])).size) {
+          throw new UnknownReferenceError('userId');
+        }
+        const event: EventData = {
+          kind: 'FIELD_CHANGED',
+          field: 'watchers',
+          newValue: action.userId,
+        };
+        if (await this.repo.addWatcher(row.id, action.userId, [event])) events.push(event);
+        await this.changed(row.id, events);
+        return;
+      }
+      case 'addNote': {
+        const commentId = await this.repo.createComment(
+          row.id,
+          {
+            authorId: null,
+            visibility: 'INTERNAL',
+            bodyHtml: sanitizeRichText(action.bodyHtml),
+            channel: 'SYSTEM',
+          },
+          {},
+          [],
+          [],
+        );
+        await this.bus.emit('ticket.commented', {
+          ticketId: row.id,
+          commentId,
+          authorId: null,
+          visibility: 'INTERNAL',
+          fromRequester: false,
+          mentionedUserIds: [],
+        });
+        return;
+      }
+    }
+    if (events.length === 0) return;
+    await this.repo.update(row.id, changes, null, events);
+    await this.changed(
+      row.id,
+      events,
+      changes.statusCategory ? { from: row.statusCategory, to: changes.statusCategory } : undefined,
+    );
+  }
+
+  private async changed(
+    ticketId: string,
+    events: readonly EventData[],
+    statusCategory?: { from: StatusCategory; to: StatusCategory },
+  ): Promise<void> {
+    if (events.length === 0) return;
+    await this.bus.emit('ticket.changed', {
+      ticketId,
+      actorId: null,
+      kinds: events.map((e) => e.kind),
+      ...(statusCategory ? { statusCategory } : {}),
     });
   }
 

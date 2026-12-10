@@ -15146,7 +15146,8 @@
                           "approval.over_budget",
                           "sla.warning",
                           "sla.breached",
-                          "budget.renewal_due"
+                          "budget.renewal_due",
+                          "automation.notify"
                         ]
                       },
                       "recipientType": {
@@ -15254,7 +15255,8 @@
                       "approval.over_budget",
                       "sla.warning",
                       "sla.breached",
-                      "budget.renewal_due"
+                      "budget.renewal_due",
+                      "automation.notify"
                     ]
                   },
                   "recipientType": {
@@ -15385,7 +15387,8 @@
                       "approval.over_budget",
                       "sla.warning",
                       "sla.breached",
-                      "budget.renewal_due"
+                      "budget.renewal_due",
+                      "automation.notify"
                     ]
                   },
                   "recipientType": {
@@ -15557,7 +15560,8 @@
                           "approval.over_budget",
                           "sla.warning",
                           "sla.breached",
-                          "budget.renewal_due"
+                          "budget.renewal_due",
+                          "automation.notify"
                         ]
                       },
                       "channel": {
@@ -15669,7 +15673,8 @@
                 "approval.over_budget",
                 "sla.warning",
                 "sla.breached",
-                "budget.renewal_due"
+                "budget.renewal_due",
+                "automation.notify"
               ]
             },
             "in": "path",
@@ -15744,7 +15749,8 @@
                 "approval.over_budget",
                 "sla.warning",
                 "sla.breached",
-                "budget.renewal_due"
+                "budget.renewal_due",
+                "automation.notify"
               ]
             },
             "in": "path",
@@ -15829,7 +15835,8 @@
                       "approval.over_budget",
                       "sla.warning",
                       "sla.breached",
-                      "budget.renewal_due"
+                      "budget.renewal_due",
+                      "automation.notify"
                     ]
                   },
                   "channel": {
@@ -15960,7 +15967,8 @@
                 "approval.over_budget",
                 "sla.warning",
                 "sla.breached",
-                "budget.renewal_due"
+                "budget.renewal_due",
+                "automation.notify"
               ]
             },
             "in": "query",
@@ -16404,6 +16412,1413 @@
                     "error"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automation-rules": {
+      "get": {
+        "summary": "Automation rules",
+        "tags": [
+          "automation"
+        ],
+        "description": "**Access:** permission `settings.read`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "In run order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "trigger": {
+                        "type": "string",
+                        "enum": [
+                          "ticket.created",
+                          "ticket.updated",
+                          "comment.added",
+                          "sla.warning",
+                          "sla.breached",
+                          "schedule"
+                        ]
+                      },
+                      "cron": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "conditions": {
+                        "type": "object",
+                        "properties": {
+                          "match": {
+                            "default": "ALL",
+                            "type": "string",
+                            "enum": [
+                              "ALL",
+                              "ANY"
+                            ]
+                          },
+                          "groups": {
+                            "default": [],
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "match": {
+                                  "default": "ALL",
+                                  "type": "string",
+                                  "enum": [
+                                    "ALL",
+                                    "ANY"
+                                  ]
+                                },
+                                "conditions": {
+                                  "minItems": 1,
+                                  "maxItems": 20,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "enum": [
+                                          "type",
+                                          "priority",
+                                          "impact",
+                                          "urgency",
+                                          "statusCategory",
+                                          "source",
+                                          "teamId",
+                                          "categoryId",
+                                          "serviceId",
+                                          "assigneeId",
+                                          "requesterDepartmentId",
+                                          "requesterVip",
+                                          "text",
+                                          "hourOfDay",
+                                          "idleHours"
+                                        ]
+                                      },
+                                      "op": {
+                                        "type": "string",
+                                        "enum": [
+                                          "equals",
+                                          "notEquals",
+                                          "in",
+                                          "notIn",
+                                          "contains",
+                                          "notContains",
+                                          "gte",
+                                          "lte"
+                                        ]
+                                      },
+                                      "value": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 500
+                                          },
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100000
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "minItems": 1,
+                                            "maxItems": 50,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "field",
+                                      "op",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "match",
+                                "conditions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "match",
+                          "groups"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "actions": {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "setTeam"
+                                  ]
+                                },
+                                "teamId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "teamId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "setAssignee"
+                                  ]
+                                },
+                                "userId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "userId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "setCategory"
+                                  ]
+                                },
+                                "categoryId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "categoryId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "setPriority"
+                                  ]
+                                },
+                                "priority": {
+                                  "type": "string",
+                                  "enum": [
+                                    "P4",
+                                    "P3",
+                                    "P2",
+                                    "P1"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "priority"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "addTag"
+                                  ]
+                                },
+                                "tag": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 50
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "tag"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "addWatcher"
+                                  ]
+                                },
+                                "userId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "userId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "addNote"
+                                  ]
+                                },
+                                "bodyHtml": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 20000
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "bodyHtml"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "notify"
+                                  ]
+                                },
+                                "recipient": {
+                                  "type": "string",
+                                  "enum": [
+                                    "REQUESTER",
+                                    "ASSIGNEE",
+                                    "TEAM",
+                                    "TEAM_LEAD",
+                                    "WATCHERS",
+                                    "USER"
+                                  ]
+                                },
+                                "userId": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "channel": {
+                                  "type": "string",
+                                  "enum": [
+                                    "IN_APP",
+                                    "EMAIL"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "recipient",
+                                "userId",
+                                "channel"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "userNames": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "trigger",
+                      "cron",
+                      "conditions",
+                      "actions",
+                      "isActive",
+                      "sortOrder",
+                      "userNames"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an automation rule",
+        "tags": [
+          "automation"
+        ],
+        "description": "When the trigger fires and the conditions match, the actions (at most 10) run on the ticket. `cron` (five fields, organisation time zone) only with the `schedule` trigger.\n\n**Access:** permission `settings.automation.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "enum": [
+                      "ticket.created",
+                      "ticket.updated",
+                      "comment.added",
+                      "sla.warning",
+                      "sla.breached",
+                      "schedule"
+                    ]
+                  },
+                  "cron": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "properties": {
+                      "match": {
+                        "default": "ALL",
+                        "type": "string",
+                        "enum": [
+                          "ALL",
+                          "ANY"
+                        ]
+                      },
+                      "groups": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "match": {
+                              "default": "ALL",
+                              "type": "string",
+                              "enum": [
+                                "ALL",
+                                "ANY"
+                              ]
+                            },
+                            "conditions": {
+                              "minItems": 1,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "enum": [
+                                      "type",
+                                      "priority",
+                                      "impact",
+                                      "urgency",
+                                      "statusCategory",
+                                      "source",
+                                      "teamId",
+                                      "categoryId",
+                                      "serviceId",
+                                      "assigneeId",
+                                      "requesterDepartmentId",
+                                      "requesterVip",
+                                      "text",
+                                      "hourOfDay",
+                                      "idleHours"
+                                    ]
+                                  },
+                                  "op": {
+                                    "type": "string",
+                                    "enum": [
+                                      "equals",
+                                      "notEquals",
+                                      "in",
+                                      "notIn",
+                                      "contains",
+                                      "notContains",
+                                      "gte",
+                                      "lte"
+                                    ]
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 500
+                                      },
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "minItems": 1,
+                                        "maxItems": 50,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "maxLength": 64
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "op",
+                                  "value"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "conditions"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "actions": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setTeam"
+                              ]
+                            },
+                            "teamId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "teamId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setAssignee"
+                              ]
+                            },
+                            "userId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "userId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setCategory"
+                              ]
+                            },
+                            "categoryId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "categoryId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setPriority"
+                              ]
+                            },
+                            "priority": {
+                              "type": "string",
+                              "enum": [
+                                "P4",
+                                "P3",
+                                "P2",
+                                "P1"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "priority"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "addTag"
+                              ]
+                            },
+                            "tag": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 50
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "tag"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "addWatcher"
+                              ]
+                            },
+                            "userId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "userId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "addNote"
+                              ]
+                            },
+                            "bodyHtml": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20000
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "bodyHtml"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "notify"
+                              ]
+                            },
+                            "recipient": {
+                              "type": "string",
+                              "enum": [
+                                "REQUESTER",
+                                "ASSIGNEE",
+                                "TEAM",
+                                "TEAM_LEAD",
+                                "WATCHERS",
+                                "USER"
+                              ]
+                            },
+                            "userId": {
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "IN_APP",
+                                "EMAIL"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "recipient",
+                            "channel"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "name",
+                  "trigger",
+                  "conditions",
+                  "actions"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.automation.write",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automation-rules/{id}": {
+      "put": {
+        "summary": "Change an automation rule",
+        "tags": [
+          "automation"
+        ],
+        "description": "**Access:** permission `settings.automation.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "enum": [
+                      "ticket.created",
+                      "ticket.updated",
+                      "comment.added",
+                      "sla.warning",
+                      "sla.breached",
+                      "schedule"
+                    ]
+                  },
+                  "cron": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "properties": {
+                      "match": {
+                        "default": "ALL",
+                        "type": "string",
+                        "enum": [
+                          "ALL",
+                          "ANY"
+                        ]
+                      },
+                      "groups": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "match": {
+                              "default": "ALL",
+                              "type": "string",
+                              "enum": [
+                                "ALL",
+                                "ANY"
+                              ]
+                            },
+                            "conditions": {
+                              "minItems": 1,
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "enum": [
+                                      "type",
+                                      "priority",
+                                      "impact",
+                                      "urgency",
+                                      "statusCategory",
+                                      "source",
+                                      "teamId",
+                                      "categoryId",
+                                      "serviceId",
+                                      "assigneeId",
+                                      "requesterDepartmentId",
+                                      "requesterVip",
+                                      "text",
+                                      "hourOfDay",
+                                      "idleHours"
+                                    ]
+                                  },
+                                  "op": {
+                                    "type": "string",
+                                    "enum": [
+                                      "equals",
+                                      "notEquals",
+                                      "in",
+                                      "notIn",
+                                      "contains",
+                                      "notContains",
+                                      "gte",
+                                      "lte"
+                                    ]
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 500
+                                      },
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "minItems": 1,
+                                        "maxItems": 50,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "maxLength": 64
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "op",
+                                  "value"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "conditions"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "actions": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setTeam"
+                              ]
+                            },
+                            "teamId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "teamId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setAssignee"
+                              ]
+                            },
+                            "userId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "userId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setCategory"
+                              ]
+                            },
+                            "categoryId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "categoryId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "setPriority"
+                              ]
+                            },
+                            "priority": {
+                              "type": "string",
+                              "enum": [
+                                "P4",
+                                "P3",
+                                "P2",
+                                "P1"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "priority"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "addTag"
+                              ]
+                            },
+                            "tag": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 50
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "tag"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "addWatcher"
+                              ]
+                            },
+                            "userId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "userId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "addNote"
+                              ]
+                            },
+                            "bodyHtml": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20000
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "bodyHtml"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "notify"
+                              ]
+                            },
+                            "recipient": {
+                              "type": "string",
+                              "enum": [
+                                "REQUESTER",
+                                "ASSIGNEE",
+                                "TEAM",
+                                "TEAM_LEAD",
+                                "WATCHERS",
+                                "USER"
+                              ]
+                            },
+                            "userId": {
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "IN_APP",
+                                "EMAIL"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "recipient",
+                            "channel"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "isActive": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "name",
+                  "trigger",
+                  "conditions",
+                  "actions"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.automation.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an automation rule",
+        "tags": [
+          "automation"
+        ],
+        "description": "Its run log stays.\n\n**Access:** permission `settings.automation.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.automation.write",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automation-runs": {
+      "get": {
+        "summary": "Automation run log",
+        "tags": [
+          "automation"
+        ],
+        "description": "The latest 200 runs, newest first; one log line per action.\n\n**Access:** permission `settings.read`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "ruleId",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "ruleId": {
+                        "type": "string"
+                      },
+                      "ruleName": {
+                        "type": "string"
+                      },
+                      "trigger": {
+                        "type": "string"
+                      },
+                      "ticketId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ticketNumber": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "DONE",
+                          "FAILED",
+                          "SKIPPED"
+                        ]
+                      },
+                      "log": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            },
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "error": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action",
+                            "ok"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "startedAt": {
+                        "type": "string"
+                      },
+                      "finishedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "ruleId",
+                      "ruleName",
+                      "trigger",
+                      "ticketId",
+                      "ticketNumber",
+                      "status",
+                      "log",
+                      "startedAt",
+                      "finishedAt"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               }
             }
@@ -35824,6 +37239,10 @@
     {
       "name": "teams",
       "description": "Microsoft Teams webhooks (Workflows) that notification rules post cards to"
+    },
+    {
+      "name": "automation",
+      "description": "Automation rules (trigger, conditions, actions) and their run log (admin)"
     },
     {
       "name": "settings",

@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  AUTOMATION_ACTION_TYPES,
+  AUTOMATION_FIELDS,
+  AUTOMATION_OPERATORS,
+  AUTOMATION_RUN_STATUSES,
+  AUTOMATION_TRIGGERS,
   compareCatalogues,
   ERROR_CODES,
   flattenCatalogue,
@@ -14,6 +19,7 @@ import {
   PERMISSIONS,
   pluralBase,
   SOURCE_LOCALE,
+  SOURCES,
   USER_IMPORT_ISSUES,
 } from '@itdesk/shared';
 import { loadLocaleFiles, LocaleFileError } from '../src/core/i18n/files.ts';
@@ -56,6 +62,12 @@ export const CODE_KEY_GROUPS: readonly CodeKeyGroup[] = [
   { prefix: 'admin:notify.recipient.', keys: NOTIFY_RECIPIENTS },
   { prefix: 'admin:notify.channel.', keys: NOTIFY_CHANNELS },
   { prefix: 'admin:notify.status.', keys: DELIVERY_STATUSES },
+  { prefix: 'admin:automation.trigger.', keys: AUTOMATION_TRIGGERS },
+  { prefix: 'admin:automation.field.', keys: AUTOMATION_FIELDS },
+  { prefix: 'admin:automation.op.', keys: AUTOMATION_OPERATORS },
+  { prefix: 'admin:automation.action.', keys: AUTOMATION_ACTION_TYPES },
+  { prefix: 'admin:automation.status.', keys: AUTOMATION_RUN_STATUSES },
+  { prefix: 'admin:automation.source.', keys: SOURCES },
 ];
 
 const SOURCE_FILE = /\.(ts|tsx)$/;

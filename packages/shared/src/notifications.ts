@@ -19,6 +19,8 @@ export const NOTIFY_EVENTS = [
   'sla.breached',
   /** A recurring cost's notice period started (docs/12 §3.4); no ticket needed. */
   'budget.renewal_due',
+  /** Sent by an automation rule's notify action (docs/04 §7), never by a notification rule. */
+  'automation.notify',
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
 
@@ -60,6 +62,7 @@ export const NOTIFY_PREFERENCE: Readonly<Record<NotifyEvent, NotificationEvent |
   'sla.warning': 'slaWarning',
   'sla.breached': 'slaWarning',
   'budget.renewal_due': null,
+  'automation.notify': null,
 };
 
 const TICKET_VARS = [
@@ -99,6 +102,7 @@ export const NOTIFY_VARIABLES: Readonly<Record<NotifyEvent, readonly string[]>> 
     'renewal.amount',
     'renewal.url',
   ],
+  'automation.notify': [...TICKET_VARS, 'rule.name'],
 };
 
 // --- rules (admin) ---
@@ -141,6 +145,10 @@ export const notificationRuleInputSchema = z
   .refine((rule) => (rule.channel === 'TEAMS') === (rule.recipientType === 'TEAMS_CHANNEL'), {
     error: 'Teams posts go to a Teams channel, and a Teams channel only gets Teams posts',
     path: ['channel'],
+  })
+  .refine((rule) => rule.event !== 'automation.notify', {
+    error: 'Automation messages are sent by automation rules',
+    path: ['event'],
   });
 export type NotificationRuleInput = z.input<typeof notificationRuleInputSchema>;
 

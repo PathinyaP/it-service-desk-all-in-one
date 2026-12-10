@@ -44,6 +44,7 @@ function sampleVars(adminName: string, orgName: string, baseUrl: string): Vars {
     'renewal.date': '2027-01-31',
     'renewal.amount': '250000.00 THB',
     'renewal.url': `${baseUrl}/agent/recurring-costs`,
+    'rule.name': 'Escalate VIP tickets',
   };
 }
 

@@ -29,3 +29,4 @@ export * from './budget-reports.ts';
 export * from './notifications.ts';
 export * from './mail.ts';
 export * from './teams.ts';
+export * from './automation.ts';

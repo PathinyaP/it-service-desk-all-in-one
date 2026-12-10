@@ -20,6 +20,9 @@ Notifications (docs/04-workflows.md §6, FR-NTF-1/2/5, FR-ADM-7).
   (`{{budget.line|estimate|available|over}}`, profile switch `approvalRequested`);
   `budget.renewal_due` goes to the cost's owner (`{{renewal.*}}`, always sent). A renewal without
   its ticket has no ticket placeholders and links to Agent → Recurring costs.
+- **Automation**: `direct()` sends the `automation.notify` template for an automation rule's notify
+  action (module automation) to one recipient type, without notification rules (`{{rule.name}}`).
+  Notification rules cannot use that event.
 - **Default rules** are seeded per event, only for an event that never had a rule (deleted rules
   count), so new events get theirs on existing installs (`packages/db/src/seed.ts`, per the docs
   table).

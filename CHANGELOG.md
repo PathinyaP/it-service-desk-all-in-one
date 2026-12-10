@@ -554,3 +554,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New notification events `approval.over_budget` (the extra budget step, with line, estimate, left and over-by figures and the approve/reject link) and `budget.renewal_due` (to the recurring cost's owner, new recipient OWNER; works without a renewal ticket).
 - Built-in email, in-app and Teams texts; default rules over budget → approver (email, in-app) and renewal → owner (email, in-app).
 - Default notification rules are now seeded per event that never had a rule, so existing installs get the new ones and deleted rules stay deleted. No migration.
+
+### M11.1 — Automation rules (2026-12-10)
+- New `automation` module: triggers ticket created/changed, comment added, SLA warning/breach, cron schedule (org time zone, `automation.schedule` job); ALL/ANY condition groups; up to 10 actions (team, assignee, category, priority, tag, watcher, internal note, notification).
+- Loop guard via the async call chain (a rule never fires on its own changes, logged SKIPPED); every fired rule logged in `AutomationRun`. Admin → Automation rules / Automation log (`settings.automation.write`, `settings.read`).
+- New notification event `automation.notify` (template only, not for notification rules). Not built: round-robin and webhook actions (S). No migration.

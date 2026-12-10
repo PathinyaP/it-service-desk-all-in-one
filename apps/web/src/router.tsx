@@ -19,6 +19,7 @@ import { LoginPage, nextStepFor } from '@/pages/auth/login';
 import { MfaPage } from '@/pages/auth/mfa';
 import { MfaSetupPage } from '@/pages/auth/mfa-setup';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/password';
+import { AutomationRulesPage, AutomationRunsPage } from '@/pages/admin/automation';
 import { ApprovalChainsPage } from '@/pages/admin/approvals';
 import {
   DeliveryLogPage,
@@ -577,6 +578,8 @@ const routeTree = rootRoute.addChildren([
       adminPage('/notification-log', 'settings.read', DeliveryLogPage),
       adminPage('/mail-channels', 'settings.channels.write', MailChannelsPage),
       adminPage('/teams-webhooks', 'settings.channels.write', TeamsWebhooksPage),
+      adminPage('/automation-rules', 'settings.automation.write', AutomationRulesPage),
+      adminPage('/automation-log', 'settings.read', AutomationRunsPage),
     ]),
   ]),
 ]);

@@ -210,7 +210,9 @@ function RuleDialog({
         onChange={(e) => {
           setEvent(e.target.value as NotifyEvent);
         }}
-        options={NOTIFY_EVENTS.map((v) => [v, eventLabel(v)] as const)}
+        options={NOTIFY_EVENTS.filter((v) => v !== 'automation.notify').map(
+          (v) => [v, eventLabel(v)] as const,
+        )}
       />
       <SelectField
         label={t('admin:notify.rules.channel')}
