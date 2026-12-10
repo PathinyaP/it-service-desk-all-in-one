@@ -14,3 +14,13 @@ If a task needs a decision listed under "Go back to the design Project" in `docs
 ## Token saving
 Use the `test-runner` subagent for test runs (lint, typecheck, tests).
 Compact instructions: keep the current task, changed files and failing tests; drop file dumps.
+
+## Project wiki (docs/wiki/)
+Markdown pages Claude keeps up to date; sources stay unchanged in their own folders.
+- Ingest: when a design decision, open-question answer or new module lands, update the matching
+  page in docs/wiki/ (one topic per page), add a link from docs/wiki/index.md, and add one line
+  to docs/wiki/log.md: `YYYY-MM-DD ingest: <source> -> <pages>`.
+- Query: answer project questions from docs/wiki/index.md and the linked pages first; read code
+  only to fill gaps, then add what you learned back to the wiki.
+- Lint: on request or once per milestone, check for contradictions with the code, stale pages,
+  orphan pages and broken links; fix them or list them in docs/open-questions.md.
