@@ -7,7 +7,7 @@
 POC IT service desk, open source, easy install, must run on free SQLite and grow to SQL Server/PostgreSQL. Must be easy for AI coding agents to extend.
 
 ## Decision
-TypeScript everywhere. Node.js 24 LTS (test on 26). Fastify API + React/Vite SPA in a pnpm monorepo. Prisma ORM 7.x (see ADR-002). Single process with DB-backed job queue (no Redis in V1). Docker image + plain Node install.
+TypeScript everywhere. Node.js 26 LTS (was 24 until 2026-12-10, see the version table). Fastify API + React/Vite SPA in a pnpm monorepo. Prisma ORM 7.x (see ADR-002). Single process with DB-backed job queue (no Redis in V1). Docker image + plain Node install.
 
 Options considered: .NET + EF Core (best SQL Server fit, Windows-friendly), Python Django (fast admin). TypeScript chosen for one language across web/server, large ecosystem, and AI tool familiarity.
 
@@ -23,10 +23,10 @@ Upgrades: patch/minor by Claude Code with a CHANGELOG note; major or Prisma 8 â†
 
 | Tool / package | Version | Notes |
 |---|---|---|
-| Node.js | `>=24` (engines) | Dev PC: 26.14.0. CI tests Node 24 and 26. Docker image: `node:24-bookworm-slim` |
+| Node.js | `>=26` (engines) | Raised from 24 on 2026-12-10, agreed by the owner: SLA and automation use `Temporal`, which Node 24 does not have. The alternative was a polyfill dependency. Dev PC: 26.14.0. CI tests Node 26. Docker image: `node:26-bookworm-slim` |
 | pnpm | 12.26.0 | Installed with `npm install -g pnpm` (no Corepack from Node 25). `packageManager` field is for reference |
 | typescript | 6.0.3 | **Not 7.x**: typescript-eslint 8.74 supports TS `<6.1`. Re-check when typescript-eslint supports 7 |
-| @types/node | 24.19.4 | Matches the minimum runtime |
+| @types/node | 24.19.4 | Still on 24: stops use of newer Node APIs until it is raised; `Temporal` types come from TypeScript |
 | fastify | 5.12.8 | |
 | @fastify/helmet / sensible / static | 13.2.1 / 6.0.8 / 11.0.0 | |
 | pino / pino-pretty | 10.4.0 / 13.2.0 | |

@@ -36,8 +36,12 @@ const AGENT = [
   'ticket.merge',
 ];
 
-const send = (actor: Actor | null, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
-  app.inject(as(actor, { method, url, ...(payload === undefined ? {} : { payload }) }));
+const send = (
+  actor: Actor | null,
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  url: string,
+  payload?: object,
+) => app.inject(as(actor, { method, url, ...(payload === undefined ? {} : { payload }) }));
 const get = (actor: Actor | null, url: string) => app.inject(as(actor, { method: 'GET', url }));
 const status = (key: string) => {
   const found = statuses.find((s) => s.key === key);
@@ -94,9 +98,10 @@ afterAll(async () => {
 
 describe('create', () => {
   it('requester creates a ticket: number, NEW status, matrix priority, sanitised text', async () => {
-    const year = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Bangkok', year: 'numeric' }).format(
-      new Date(),
-    );
+    const year = new Intl.DateTimeFormat('en', {
+      timeZone: 'Asia/Bangkok',
+      year: 'numeric',
+    }).format(new Date());
     const { id, number } = await createTicket(requester, {
       title: 'Printer jams',
       descriptionHtml: '<p>Floor 3<script>alert(1)</script></p>',
@@ -151,7 +156,11 @@ describe('create', () => {
 describe('row scopes', () => {
   it('own, team and all', async () => {
     const mine = await createTicket(requester, { title: `Scoped ${run}` });
-    const team = await createTicket(agent, { title: `Team ${run}`, requesterId: otherRequester.id, teamId });
+    const team = await createTicket(agent, {
+      title: `Team ${run}`,
+      requesterId: otherRequester.id,
+      teamId,
+    });
 
     expect((await get(otherRequester, `/api/v1/tickets/${mine.id}`)).statusCode).toBe(404);
     expect((await get(otherAgent, `/api/v1/tickets/${team.id}`)).statusCode).toBe(404);
@@ -185,8 +194,12 @@ describe('assign', () => {
     expect(toLead.statusCode).toBe(403);
 
     expect(
-      (await send(agent, 'PUT', `/api/v1/tickets/${id}/assignment`, { teamId, assigneeId: agent.id }))
-        .statusCode,
+      (
+        await send(agent, 'PUT', `/api/v1/tickets/${id}/assignment`, {
+          teamId,
+          assigneeId: agent.id,
+        })
+      ).statusCode,
     ).toBe(204);
     expect(await detail(agent, id)).toMatchObject({ status: { category: 'OPEN' } });
 
@@ -220,8 +233,12 @@ describe('assign', () => {
       teamId,
     });
     expect(
-      (await send(agent, 'PUT', `/api/v1/tickets/${id}/assignment`, { teamId: otherTeamId, assigneeId: null }))
-        .statusCode,
+      (
+        await send(agent, 'PUT', `/api/v1/tickets/${id}/assignment`, {
+          teamId: otherTeamId,
+          assigneeId: null,
+        })
+      ).statusCode,
     ).toBe(204);
     expect((await get(agent, `/api/v1/tickets/${id}`)).statusCode).toBe(404);
     expect((await get(otherAgent, `/api/v1/tickets/${id}`)).statusCode).toBe(200);
@@ -236,7 +253,10 @@ describe('fields and priority', () => {
 
     const noReason = await send(agent, 'PUT', `/api/v1/tickets/${id}/priority`, { priority: 'P3' });
     expect(noReason.statusCode).toBe(400);
-    await send(agent, 'PUT', `/api/v1/tickets/${id}/priority`, { priority: 'P3', reason: 'Spare PC given' });
+    await send(agent, 'PUT', `/api/v1/tickets/${id}/priority`, {
+      priority: 'P3',
+      reason: 'Spare PC given',
+    });
     await send(agent, 'PATCH', `/api/v1/tickets/${id}`, { urgency: 'LOW' });
     expect(await detail(agent, id)).toMatchObject({
       priority: 'P3',
@@ -250,7 +270,9 @@ describe('fields and priority', () => {
 describe('status', () => {
   it('resolve needs a code and note; closed is final', async () => {
     const { id } = await createTicket(agent, { title: 'Resolve me', teamId, assigneeId: agent.id });
-    const bare = await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, { statusId: status('resolved') });
+    const bare = await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, {
+      statusId: status('resolved'),
+    });
     expect(bare.statusCode).toBe(400);
     expect(bare.json()).toMatchObject({ code: 'resolution_required' });
 
@@ -269,15 +291,21 @@ describe('status', () => {
 
     await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, { statusId: status('closed') });
     expect((await detail(agent, id)).closedAt).not.toBeNull();
-    const reopen = await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, { statusId: status('open') });
+    const reopen = await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, {
+      statusId: status('open'),
+    });
     expect(reopen.statusCode).toBe(409);
     expect(reopen.json()).toMatchObject({ code: 'invalid_status_change' });
-    expect((await send(agent, 'PATCH', `/api/v1/tickets/${id}`, { title: 'x' })).statusCode).toBe(409);
+    expect((await send(agent, 'PATCH', `/api/v1/tickets/${id}`, { title: 'x' })).statusCode).toBe(
+      409,
+    );
   });
 
   it('cannot jump back to NEW', async () => {
     const { id } = await createTicket(agent, { title: 'Open', teamId, assigneeId: agent.id });
-    const res = await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, { statusId: status('new') });
+    const res = await send(agent, 'PUT', `/api/v1/tickets/${id}/status`, {
+      statusId: status('new'),
+    });
     expect(res.statusCode).toBe(409);
   });
 });
@@ -286,7 +314,8 @@ describe('convert, merge, link, parent', () => {
   it('converts incident to request keeping the number', async () => {
     const { id, number } = await createTicket(agent, { title: 'Need software', teamId });
     expect(
-      (await send(agent, 'PUT', `/api/v1/tickets/${id}/type`, { type: 'SERVICE_REQUEST' })).statusCode,
+      (await send(agent, 'PUT', `/api/v1/tickets/${id}/type`, { type: 'SERVICE_REQUEST' }))
+        .statusCode,
     ).toBe(204);
     expect(await detail(agent, id)).toMatchObject({ type: 'SERVICE_REQUEST', number });
   });
@@ -306,7 +335,9 @@ describe('convert, merge, link, parent', () => {
     });
     const again = await send(agent, 'PATCH', `/api/v1/tickets/${source.id}`, { title: 'x' });
     expect(again.json()).toMatchObject({ code: 'ticket_merged' });
-    const self = await send(agent, 'POST', `/api/v1/tickets/${target.id}/merge`, { targetId: target.id });
+    const self = await send(agent, 'POST', `/api/v1/tickets/${target.id}/merge`, {
+      targetId: target.id,
+    });
     expect(self.statusCode).toBe(409);
   });
 
@@ -338,7 +369,9 @@ describe('convert, merge, link, parent', () => {
       ).statusCode,
     ).toBe(404);
 
-    expect((await send(agent, 'DELETE', `/api/v1/tickets/${b.id}/links/${linkId}`)).statusCode).toBe(204);
+    expect(
+      (await send(agent, 'DELETE', `/api/v1/tickets/${b.id}/links/${linkId}`)).statusCode,
+    ).toBe(204);
     expect((await detail(agent, a.id)).links).toEqual([]);
   });
 
@@ -350,7 +383,9 @@ describe('convert, merge, link, parent', () => {
         .statusCode,
     ).toBe(204);
     expect((await detail(agent, parent.id)).children).toMatchObject([{ id: child.id }]);
-    const loop = await send(agent, 'PUT', `/api/v1/tickets/${parent.id}/parent`, { parentId: child.id });
+    const loop = await send(agent, 'PUT', `/api/v1/tickets/${parent.id}/parent`, {
+      parentId: child.id,
+    });
     expect(loop.json()).toMatchObject({ code: 'invalid_parent' });
   });
 });

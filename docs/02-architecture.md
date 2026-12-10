@@ -41,7 +41,7 @@ flowchart LR
 
 | Layer | Choice | Why |
 |---|---|---|
-| Runtime | Node.js 24 LTS (test 26) | LTS, one language front + back |
+| Runtime | Node.js 26 LTS | LTS, one language front + back |
 | Language | TypeScript (strict), ESM | Types help AI agents and humans; Prisma 7 is ESM |
 | API | Fastify 5 + `@fastify/*` plugins, Zod schemas → OpenAPI | Fast, schema-first, good plugin ecosystem |
 | ORM | **Prisma 7.x pinned** + driver adapters | User choice; supports SQLite/SQL Server/PostgreSQL today ([ADR-002](adr/ADR-002-orm-prisma7-pinned.md)) |
@@ -158,7 +158,7 @@ Goal: **one codebase, three databases**, with the same behaviour.
 | Option | Steps | Notes |
 |---|---|---|
 | Docker (recommended) | `cp .env.example .env` → `docker compose up -d` → open `http://host:8080` → setup wizard | Volume for `/data` (SQLite + files). Profiles add SQL Server or PostgreSQL containers |
-| Windows without Docker | Install Node 24 LTS → `pnpm install` → `pnpm build` → `pnpm start` | Optional: run as Windows service via NSSM or `node-windows`; IIS reverse proxy guide |
+| Windows without Docker | Install Node 26 LTS → `pnpm install` → `pnpm build` → `pnpm start` | Optional: run as Windows service via NSSM or `node-windows`; IIS reverse proxy guide |
 | Linux without Docker | Same + systemd unit file provided | Nginx/Caddy reverse proxy guide |
 | Cloud | Azure App Service / any container host | Docs only in V1 |
 

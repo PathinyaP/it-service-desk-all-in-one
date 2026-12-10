@@ -2,7 +2,7 @@
 # IT Desk — single image: API + SPA + job runner (ADR-003). Multi-stage, runs as non-root.
 # Server code is TypeScript run by Node's built-in type stripping (ADR-001): no server build step.
 
-ARG NODE_IMAGE=node:24-bookworm-slim
+ARG NODE_IMAGE=node:26-bookworm-slim
 ARG PNPM_VERSION=12.26.0
 
 # ---- base: pnpm via npm (Corepack is not shipped from Node 25 on; keep one method everywhere)

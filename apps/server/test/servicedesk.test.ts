@@ -21,8 +21,12 @@ let agent: Actor;
 let requester: Actor;
 let originalMatrix: PriorityMatrix;
 
-const send = (actor: Actor | null, method: 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
-  app.inject(as(actor, { method, url, ...(payload === undefined ? {} : { payload }) }));
+const send = (
+  actor: Actor | null,
+  method: 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  payload?: object,
+) => app.inject(as(actor, { method, url, ...(payload === undefined ? {} : { payload }) }));
 const get = (actor: Actor | null, url: string) => app.inject(as(actor, { method: 'GET', url }));
 const idOf = (res: { json: () => unknown }) => z.object({ id: z.string() }).parse(res.json()).id;
 
@@ -59,7 +63,15 @@ describe('statuses', () => {
     });
     expect(res.statusCode).toBe(201);
     const id = idOf(res);
-    expect((await send(requester, 'POST', '/api/v1/ticket-statuses', { key: 'x_y', label: 'x', category: 'OPEN' })).statusCode).toBe(403);
+    expect(
+      (
+        await send(requester, 'POST', '/api/v1/ticket-statuses', {
+          key: 'x_y',
+          label: 'x',
+          category: 'OPEN',
+        })
+      ).statusCode,
+    ).toBe(403);
 
     const dup = await send(admin, 'POST', '/api/v1/ticket-statuses', {
       key: `waiting_${run}`,
@@ -69,16 +81,24 @@ describe('statuses', () => {
     expect(dup.json()).toMatchObject({ code: 'name_taken' });
 
     expect(
-      (await send(admin, 'PUT', `/api/v1/ticket-statuses/${id}`, { label: 'Waiting for parts', category: 'PENDING' }))
-        .statusCode,
+      (
+        await send(admin, 'PUT', `/api/v1/ticket-statuses/${id}`, {
+          label: 'Waiting for parts',
+          category: 'PENDING',
+        })
+      ).statusCode,
     ).toBe(204);
 
     const list = await statuses();
     const reversed = list.map((s) => s.id).reverse();
-    expect((await send(admin, 'PUT', '/api/v1/ticket-statuses/order', { ids: reversed })).statusCode).toBe(204);
+    expect(
+      (await send(admin, 'PUT', '/api/v1/ticket-statuses/order', { ids: reversed })).statusCode,
+    ).toBe(204);
     expect((await statuses()).map((s) => s.id)).toEqual(reversed);
     // Partial lists are refused.
-    expect((await send(admin, 'PUT', '/api/v1/ticket-statuses/order', { ids: [id] })).statusCode).toBe(400);
+    expect(
+      (await send(admin, 'PUT', '/api/v1/ticket-statuses/order', { ids: [id] })).statusCode,
+    ).toBe(400);
     await send(admin, 'PUT', '/api/v1/ticket-statuses/order', { ids: list.map((s) => s.id) });
 
     // The only CLOSED status cannot go.
@@ -105,9 +125,9 @@ describe('statuses', () => {
     expect((await statuses()).filter((s) => s.isDefault).map((s) => s.id)).toEqual([triage]);
     const created = await send(requester, 'POST', '/api/v1/tickets', { title: 'Default status' });
     const ticketId = idOf(created);
-    expect(
-      (await get(requester, `/api/v1/tickets/${ticketId}`)).json(),
-    ).toMatchObject({ status: { id: triage } });
+    expect((await get(requester, `/api/v1/tickets/${ticketId}`)).json()).toMatchObject({
+      status: { id: triage },
+    });
 
     // The default cannot be switched off by editing it.
     const unset = await send(admin, 'PUT', `/api/v1/ticket-statuses/${triage}`, {
@@ -128,24 +148,38 @@ describe('statuses', () => {
       category: 'OPEN',
     });
     expect(recategorise.json()).toMatchObject({ code: 'in_use' });
-    expect((await send(admin, 'DELETE', `/api/v1/ticket-statuses/${triage}`)).json()).toMatchObject({
-      code: 'in_use',
-    });
+    expect((await send(admin, 'DELETE', `/api/v1/ticket-statuses/${triage}`)).json()).toMatchObject(
+      {
+        code: 'in_use',
+      },
+    );
     expect((await send(admin, 'DELETE', `/api/v1/ticket-statuses/${id}`)).statusCode).toBe(204);
   });
 });
 
 describe('categories', () => {
   it('three levels, unique among siblings, no cycles, in-use protection', async () => {
-    const top = idOf(await send(admin, 'POST', '/api/v1/categories', { name: `Hardware ${run}`, icon: 'monitor' }));
-    const mid = idOf(await send(admin, 'POST', '/api/v1/categories', { name: 'Laptop', parentId: top }));
-    const leaf = idOf(await send(admin, 'POST', '/api/v1/categories', { name: 'Battery', parentId: mid }));
+    const top = idOf(
+      await send(admin, 'POST', '/api/v1/categories', { name: `Hardware ${run}`, icon: 'monitor' }),
+    );
+    const mid = idOf(
+      await send(admin, 'POST', '/api/v1/categories', { name: 'Laptop', parentId: top }),
+    );
+    const leaf = idOf(
+      await send(admin, 'POST', '/api/v1/categories', { name: 'Battery', parentId: mid }),
+    );
 
-    const tooDeep = await send(admin, 'POST', '/api/v1/categories', { name: 'Cell', parentId: leaf });
+    const tooDeep = await send(admin, 'POST', '/api/v1/categories', {
+      name: 'Cell',
+      parentId: leaf,
+    });
     expect(tooDeep.json()).toMatchObject({ code: 'category_too_deep' });
     const dup = await send(admin, 'POST', '/api/v1/categories', { name: 'LAPTOP', parentId: top });
     expect(dup.json()).toMatchObject({ code: 'name_taken' });
-    const cycle = await send(admin, 'PUT', `/api/v1/categories/${top}`, { name: `Hardware ${run}`, parentId: leaf });
+    const cycle = await send(admin, 'PUT', `/api/v1/categories/${top}`, {
+      name: `Hardware ${run}`,
+      parentId: leaf,
+    });
     expect(cycle.statusCode).toBe(400);
 
     const list = z.array(categorySchema).parse((await get(requester, '/api/v1/categories')).json());
@@ -154,12 +188,23 @@ describe('categories', () => {
 
     // Tickets use the leaf: no delete.
     await send(requester, 'POST', '/api/v1/tickets', { title: 'Battery dead', categoryId: leaf });
-    expect((await send(admin, 'DELETE', `/api/v1/categories/${leaf}`)).json()).toMatchObject({ code: 'in_use' });
-    expect((await send(admin, 'DELETE', `/api/v1/categories/${top}`)).json()).toMatchObject({ code: 'in_use' });
+    expect((await send(admin, 'DELETE', `/api/v1/categories/${leaf}`)).json()).toMatchObject({
+      code: 'in_use',
+    });
+    expect((await send(admin, 'DELETE', `/api/v1/categories/${top}`)).json()).toMatchObject({
+      code: 'in_use',
+    });
 
     // Deactivated categories cannot be chosen for new tickets.
-    await send(admin, 'PUT', `/api/v1/categories/${leaf}`, { name: 'Battery', parentId: mid, isActive: false });
-    const inactive = await send(requester, 'POST', '/api/v1/tickets', { title: 'x', categoryId: leaf });
+    await send(admin, 'PUT', `/api/v1/categories/${leaf}`, {
+      name: 'Battery',
+      parentId: mid,
+      isActive: false,
+    });
+    const inactive = await send(requester, 'POST', '/api/v1/tickets', {
+      title: 'x',
+      categoryId: leaf,
+    });
     expect(inactive.json()).toMatchObject({ code: 'unknown_reference' });
   });
 });
@@ -180,6 +225,8 @@ describe('priority matrix', () => {
     expect((await get(requester, `/api/v1/tickets/${t}`)).json()).toMatchObject({ priority: 'P2' });
 
     expect((await get(agent, '/api/v1/priority-matrix')).statusCode).toBe(200);
-    expect((await send(agent, 'PUT', '/api/v1/priority-matrix', { cells: [] })).statusCode).toBe(403);
+    expect((await send(agent, 'PUT', '/api/v1/priority-matrix', { cells: [] })).statusCode).toBe(
+      403,
+    );
   });
 });

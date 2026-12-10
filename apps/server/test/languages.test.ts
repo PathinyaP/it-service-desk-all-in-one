@@ -114,7 +114,10 @@ describe('languages', () => {
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toMatchObject({ imported: 1 });
 
-    const bad = await importFile({ format: 'ZIP', content: Buffer.from('nope').toString('base64') });
+    const bad = await importFile({
+      format: 'ZIP',
+      content: Buffer.from('nope').toString('base64'),
+    });
     expect(bad.json()).toMatchObject({ code: 'language_pack_invalid' });
   });
 
@@ -149,10 +152,14 @@ describe('languages', () => {
     expect(bundle.json()).toMatchObject({ action: { close: 'Đóng' } });
 
     expect((await send(admin, 'POST', `/api/v1/languages/${CODE}/default`)).statusCode).toBe(204);
-    const list = languageListSchema.parse((await send(null, 'GET', '/api/v1/i18n/languages')).json());
+    const list = languageListSchema.parse(
+      (await send(null, 'GET', '/api/v1/i18n/languages')).json(),
+    );
     expect(list.defaultLocale).toBe(CODE);
     expect(
-      (await send(admin, 'PUT', `/api/v1/languages/${CODE}`, { ...update, isEnabled: false })).json(),
+      (
+        await send(admin, 'PUT', `/api/v1/languages/${CODE}`, { ...update, isEnabled: false })
+      ).json(),
     ).toMatchObject({ code: 'in_use' });
     expect((await send(admin, 'DELETE', `/api/v1/languages/${CODE}`)).json()).toMatchObject({
       code: 'in_use',

@@ -4,7 +4,7 @@ Thanks for helping! This project is built by humans and AI coding agents togethe
 Agents: read [`AGENTS.md`](AGENTS.md) first — the rules there apply to everyone.
 
 ## Setup
-Prerequisites: Git, Node.js 24+ (26 also tested), pnpm 12 (`npm install -g pnpm`). Docker only for SQL Server/PostgreSQL tests.
+Prerequisites: Git, Node.js 26+, pnpm 12 (`npm install -g pnpm`). Docker only for SQL Server/PostgreSQL tests.
 
 ```bash
 git clone https://github.com/PathinyaP/it-service-desk-all-in-one.git

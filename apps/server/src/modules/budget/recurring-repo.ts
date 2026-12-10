@@ -135,7 +135,10 @@ export class RecurringCostRepository extends BaseRepository {
   }
 
   async find(id: string): Promise<RecurringRow | null> {
-    const row = await this.db.recurringCost.findFirst({ where: { id, ...notDeleted }, select: fields });
+    const row = await this.db.recurringCost.findFirst({
+      where: { id, ...notDeleted },
+      select: fields,
+    });
     return row ? toRow(row) : null;
   }
 

@@ -105,7 +105,9 @@ describe('signed links', () => {
     const token = signApprovalLink(linkKey, link);
     expect(verifyApprovalLink(linkKey, token, now)).toEqual(link);
     expect(verifyApprovalLink(linkKey, `${token}x`, now)).toBeNull();
-    expect(verifyApprovalLink(deriveKey('other'.padEnd(48, 'y'), 'approval-link'), token, now)).toBeNull();
+    expect(
+      verifyApprovalLink(deriveKey('other'.padEnd(48, 'y'), 'approval-link'), token, now),
+    ).toBeNull();
     expect(verifyApprovalLink(linkKey, token, link.expiresAt)).toBeNull();
     expect(verifyApprovalLink(linkKey, 'not-a-token', now)).toBeNull();
     expect(token.length).toBeLessThan(100); // Fastify's path parameter limit
@@ -124,9 +126,9 @@ describe('chains', () => {
       code: 'unknown_reference',
     });
     const id = idOf(await post([{ approverType: 'TEAM', approverRef: teamId, rule: 'ALL' }]));
-    const chains = z.array(approvalChainSchema).parse(
-      (await get(admin, '/api/v1/approval-chains')).json(),
-    );
+    const chains = z
+      .array(approvalChainSchema)
+      .parse((await get(admin, '/api/v1/approval-chains')).json());
     expect(chains.find((c) => c.id === id)?.steps).toEqual([
       {
         approverType: 'TEAM',
@@ -159,7 +161,9 @@ describe('the flow', () => {
     // The desk cannot move it on while it waits.
     const open = statuses.find((s) => s.category === 'OPEN');
     expect(
-      (await send(agent, 'PUT', `/api/v1/tickets/${ticketId}/status`, { statusId: open?.id })).json(),
+      (
+        await send(agent, 'PUT', `/api/v1/tickets/${ticketId}/status`, { statusId: open?.id })
+      ).json(),
     ).toMatchObject({ code: 'approval_pending' });
 
     const step1 = await pendingFor(manager, ticketId);
@@ -234,9 +238,9 @@ describe('the flow', () => {
   it('one approval is enough for an ANY step', async () => {
     const itemId = await chainItem([{ approverType: 'TEAM', approverRef: teamId, rule: 'ANY' }]);
     const ticketId = await request(requester, itemId);
-    expect((await decide(memberB, await pendingFor(memberB, ticketId), 'APPROVED')).statusCode).toBe(
-      204,
-    );
+    expect(
+      (await decide(memberB, await pendingFor(memberB, ticketId), 'APPROVED')).statusCode,
+    ).toBe(204);
     expect((await ticket(ticketId)).status.category).toBe('OPEN');
     expect((await mine(memberA)).some((x) => x.ticket.id === ticketId)).toBe(false);
   });
@@ -267,9 +271,9 @@ describe('the flow', () => {
     const ticketId = await request(orphan, itemId);
     const event = (await history(ticketId)).find((e) => e.kind === 'APPROVAL_REQUESTED');
     expect(event?.oldValue).toBe('NO_MANAGER');
-    expect((await decide(fallback, await pendingFor(fallback, ticketId), 'APPROVED')).statusCode).toBe(
-      204,
-    );
+    expect(
+      (await decide(fallback, await pendingFor(fallback, ticketId), 'APPROVED')).statusCode,
+    ).toBe(204);
     expect((await ticket(ticketId)).status.category).toBe('OPEN');
     await send(admin, 'PUT', '/api/v1/settings/approvals.fallbackApproverId', { value: '' });
   });

@@ -52,9 +52,7 @@ export function LanguagesPage(): React.JSX.Element {
   const crud = useCrud<Row>('languages');
   const fileInput = useRef<HTMLInputElement>(null);
   const [importTo, setImportTo] = useState<string | null>(null);
-  const [result, setResult] = useState<{ code: string; result: LanguageImportResult } | null>(
-    null,
-  );
+  const [result, setResult] = useState<{ code: string; result: LanguageImportResult } | null>(null);
   const [fileError, setFileError] = useState(false);
   const [missingOf, setMissingOf] = useState<Row | null>(null);
   const refresh = () => {
@@ -147,7 +145,9 @@ export function LanguagesPage(): React.JSX.Element {
                     ) : (
                       <Badge>{t('admin:languages.off')}</Badge>
                     )}
-                    {row.isDefault ? <Badge tone="warn">{t('admin:languages.default')}</Badge> : null}
+                    {row.isDefault ? (
+                      <Badge tone="warn">{t('admin:languages.default')}</Badge>
+                    ) : null}
                   </div>
                 </td>
                 <td className={td}>

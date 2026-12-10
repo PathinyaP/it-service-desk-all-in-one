@@ -220,7 +220,11 @@ export function addMonths(date: string, months: number): string {
 }
 
 /** First renewal date after `today`, whole terms from `renewal` (kept when already after). */
-export function renewalAfter(renewal: string, frequency: RecurringFrequency, today: string): string {
+export function renewalAfter(
+  renewal: string,
+  frequency: RecurringFrequency,
+  today: string,
+): string {
   const term = TERM_MONTHS[frequency];
   let next = renewal;
   for (let k = 1; next <= today; k += 1) next = addMonths(renewal, k * term);

@@ -574,3 +574,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - Admin → Security rules: Standard/Strict profile (`PUT /api/v1/security-profile`) or single rules. New: MFA for all staff or everyone, password again before admin changes (`POST /api/v1/auth/confirm`), admin IP allow-list, ClamAV scan of uploads. Staff now always use the agent idle timeout ("remember me" is for portal users).
 - **Upgrade note:** `X-Forwarded-For` is only believed from `TRUSTED_PROXIES` (new, empty by default); set it behind a reverse proxy.
 - Own CSP (no inline script, no framing), HSTS only on https, `Permissions-Policy`, `no-store` on API answers. CI runs an OWASP ZAP baseline scan (report only). `docs/security-checklist.md` lists ASVS 5.0 Level 1 with the open gaps. No migration.
+
+### M12.2a — Node 26 is the minimum (2026-12-10)
+- Fixed: SLA due times and scheduled automation rules failed on Node 24, also in the Docker image, because Node 24 has no `Temporal`. Docker image and CI now use Node 26 (ADR-001).
+- **Upgrade note:** installs without Docker need Node 26 LTS.
+- Formatting only: 9 files that failed `pnpm format:check`.

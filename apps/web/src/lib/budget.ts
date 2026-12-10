@@ -83,6 +83,5 @@ export const commitmentsQuery = (ticketId: string) =>
 
 export const recurringCostsQuery = queryOptions({
   queryKey: ['recurring-costs'],
-  queryFn: ({ signal }) =>
-    apiGet('/api/v1/recurring-costs', z.array(recurringCostSchema), signal),
+  queryFn: ({ signal }) => apiGet('/api/v1/recurring-costs', z.array(recurringCostSchema), signal),
 });

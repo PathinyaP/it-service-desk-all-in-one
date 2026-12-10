@@ -197,7 +197,8 @@ export class LanguageAdmin {
 
   private sourceKeyCount(): number {
     return I18N_NAMESPACES.reduce(
-      (sum, ns) => sum + compareCatalogues(flat(this.i18n.bundle(SOURCE_LOCALE, ns)), {}).missing.length,
+      (sum, ns) =>
+        sum + compareCatalogues(flat(this.i18n.bundle(SOURCE_LOCALE, ns)), {}).missing.length,
       0,
     );
   }
@@ -248,16 +249,14 @@ export class LanguageAdmin {
   }
 }
 
-const flat = (catalogue: Catalogue): Record<string, string> =>
-  flattenCatalogue(catalogue).messages;
+const flat = (catalogue: Catalogue): Record<string, string> => flattenCatalogue(catalogue).messages;
 
 /** Deep copy of `base` with `over` laid on top. */
 function merge(base: Catalogue, over: Catalogue): Catalogue {
   const out: Record<string, string | Catalogue> = { ...base };
   for (const [key, value] of Object.entries(over)) {
     const under = out[key];
-    out[key] =
-      typeof value === 'object' && typeof under === 'object' ? merge(under, value) : value;
+    out[key] = typeof value === 'object' && typeof under === 'object' ? merge(under, value) : value;
   }
   return out;
 }
