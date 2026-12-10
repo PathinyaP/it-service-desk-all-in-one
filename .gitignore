@@ -23,3 +23,5 @@ Thumbs.db
 .idea/
 # Claude Code local settings
 .claude/settings.local.json
+# Verification runs (evidence, disposable DBs)
+.verify/
