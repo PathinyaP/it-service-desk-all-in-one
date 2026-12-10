@@ -158,3 +158,67 @@ export function matchLocale(
   }
   return undefined;
 }
+
+// --- Admin → Languages (docs/07-i18n.md §3) ---
+
+export const languageCodeSchema = z
+  .string()
+  .max(35)
+  .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'BCP 47 code, e.g. th or pt-BR');
+
+export const languageInputSchema = z.object({
+  code: languageCodeSchema,
+  nativeName: z.string().trim().min(1).max(100),
+  englishName: z.string().trim().min(1).max(100),
+  direction: z.enum(['ltr', 'rtl']).default('ltr'),
+});
+export type LanguageInput = z.input<typeof languageInputSchema>;
+
+export const languageUpdateSchema = languageInputSchema
+  .omit({ code: true })
+  .extend({ isEnabled: z.boolean() });
+export type LanguageUpdate = z.input<typeof languageUpdateSchema>;
+
+export const languageCodeParamsSchema = z.object({ code: languageCodeSchema });
+
+/** FILE: shipped in `locales/` (read-only here); DB: added by an admin. */
+export const adminLanguageSchema = languageMetaSchema.extend({
+  source: z.enum(['FILE', 'DB']),
+  isEnabled: z.boolean(),
+  isDefault: z.boolean(),
+  /** English keys (by plural base) that have a translation, and all English keys. */
+  translated: z.number().int(),
+  total: z.number().int(),
+});
+export type AdminLanguage = z.infer<typeof adminLanguageSchema>;
+export const adminLanguageListSchema = z.object({ items: z.array(adminLanguageSchema) });
+
+/** JSON text, or a language-pack ZIP as base64 (about 3 MB). */
+export const LANGUAGE_IMPORT_MAX_CHARS = 4_000_000;
+
+export const languageImportSchema = z.object({
+  format: z.enum(['JSON', 'ZIP']),
+  content: z.string().min(1).max(LANGUAGE_IMPORT_MAX_CHARS),
+});
+export type LanguageImport = z.input<typeof languageImportSchema>;
+
+/** Keys are `namespace:key`; lists are cut at 100 entries. */
+export const languageImportResultSchema = z.object({
+  /** Stored (new or changed). */
+  imported: z.number().int(),
+  /** Same as English, or same as stored: nothing to store. */
+  unchanged: z.number().int(),
+  /** Not in English: not stored. */
+  unknownKeys: z.array(z.string()),
+  /** Uses different `{{variables}}` than English: not stored. */
+  placeholderMismatch: z.array(z.string()),
+});
+export type LanguageImportResult = z.infer<typeof languageImportResultSchema>;
+
+export const missingKeySchema = z.object({
+  namespace: z.enum(I18N_NAMESPACES),
+  key: z.string(),
+  english: z.string(),
+});
+export const missingKeyListSchema = z.object({ items: z.array(missingKeySchema) });
+export type MissingKey = z.infer<typeof missingKeySchema>;

@@ -115,6 +115,8 @@ import { MailOutbox } from './modules/mail/outbox.ts';
 import { MailRepository } from './modules/mail/repo.ts';
 import { registerMailRoutes } from './modules/mail/routes.ts';
 import { TeamsRepository } from './modules/teams/repo.ts';
+import { registerLanguageRoutes } from './modules/languages/routes.ts';
+import { LanguageAdmin } from './modules/languages/service.ts';
 import { registerTeamsRoutes } from './modules/teams/routes.ts';
 import { TeamsWebhooks, type TeamsPoster } from './modules/teams/service.ts';
 import { realTransports, type TransportFactory } from './modules/mail/transport.ts';
@@ -407,6 +409,18 @@ async function registerModules(
   });
   registerSettingsRoutes(app, settings);
   registerI18nRoutes(app, i18n, () => settings.get('general.defaultLocale'));
+  registerLanguageRoutes(
+    app,
+    new LanguageAdmin({
+      i18n,
+      repo: new I18nRepository(database),
+      audit,
+      defaultLocale: {
+        get: () => settings.get('general.defaultLocale'),
+        set: (code, actor) => settings.set('general.defaultLocale', code, actor.id, actor.ip),
+      },
+    }),
+  );
   registerAuditRoutes(app, audit);
   registerFileRoutes(app, files);
   const org = new OrgService({ repo: new OrgRepository(database), audit });

@@ -289,7 +289,8 @@ type AdminPath =
   | '/admin/mail-channels'
   | '/admin/teams-webhooks'
   | '/admin/automation-rules'
-  | '/admin/automation-log';
+  | '/admin/automation-log'
+  | '/admin/languages';
 
 const SD = 'settings.servicedesk.write';
 
@@ -402,7 +403,16 @@ const ADMIN_SECTIONS: { label: () => string; links: AdminLink[] }[] = [
     ],
   },
   { label: () => t('common:admin.section.security'), links: [] },
-  { label: () => t('common:admin.section.languages'), links: [] },
+  {
+    label: () => t('common:admin.section.languages'),
+    links: [
+      {
+        to: '/admin/languages',
+        label: () => t('admin:nav.languages'),
+        permission: 'settings.languages.write',
+      },
+    ],
+  },
   { label: () => t('common:admin.section.data'), links: [] },
   { label: () => t('common:admin.section.system'), links: [] },
 ];

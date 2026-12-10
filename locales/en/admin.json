@@ -21,7 +21,8 @@
     "mailChannels": "Email channels",
     "teamsWebhooks": "Teams webhooks",
     "automationRules": "Automation rules",
-    "automationRuns": "Automation log"
+    "automationRuns": "Automation log",
+    "languages": "Languages"
   },
   "home": {
     "description": "Choose an area on the left."
@@ -946,5 +947,40 @@
       "log": "Actions",
       "loopGuard": "Not run again on its own change"
     }
+  },
+  "languages": {
+    "title": "Languages",
+    "new": "Add language",
+    "edit": "Edit language",
+    "intro": "Add a language for the user interface. It starts from English: every text not yet translated is shown in English. Export the texts as JSON, translate them (by a person or an AI tool), and import the file, or upload a language-pack ZIP with the same files as locales/en. Turn the language on when it is ready.",
+    "newHint": "The language is added turned off, so you can translate it first.",
+    "name": "Language",
+    "code": "Code",
+    "codeHint": "BCP 47 code, for example th, ja or pt-BR.",
+    "nativeName": "Name in the language",
+    "englishName": "Name in English",
+    "direction": "Text direction",
+    "ltr": "Left to right",
+    "rtl": "Right to left",
+    "enabled": "On (users can choose it)",
+    "enabledHint": "The language switcher appears once two or more languages are on.",
+    "translated": "Translated",
+    "progress": "{{done}} of {{total}} ({{percent}}%)",
+    "status": "Status",
+    "shipped": "Shipped",
+    "on": "On",
+    "off": "Off",
+    "default": "Default",
+    "export": "Export JSON",
+    "import": "Import",
+    "missing": "Missing keys",
+    "missingTitle": "Missing in {{name}}: {{count}}",
+    "makeDefault": "Make default",
+    "deleteConfirm": "Delete {{name}} and all its translated texts?",
+    "fileTooLarge": "The file is too large (about 3 MB at most).",
+    "imported": "{{code}}: {{imported}} texts saved, {{unchanged}} unchanged.",
+    "unknownKeys": "Not saved, not in English: {{keys}}",
+    "placeholderMismatch": "Not saved, uses different placeholders than English: {{keys}}",
+    "skippedHint": "Fix these keys in the file and import it again."
   }
 }

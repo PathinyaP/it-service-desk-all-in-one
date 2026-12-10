@@ -564,3 +564,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - New `reports` module: Agent → Dashboard (`/api/v1/dashboard`): open by status/priority/team/age, created vs resolved per day, SLA met %, CSAT, top categories, IT budget used % (budget permissions only).
 - Agent/team performance table (`/api/v1/reports/performance`): resolved, average first response and resolution.
 - `sendTable()` exports CSV or XLSX; `format=xlsx` added to assets, expenses and budget reports; new `GET /api/v1/tickets/export` (`report.export`). No migration.
+
+### M12.1 — Admin → Languages (2026-12-10)
+- New `languages` module (`/api/v1/languages`, `settings.languages.write`; list/export/missing with `settings.read`): add a language from English (added off), edit, on/off, make default (`general.defaultLocale`), delete with its text.
+- Export one JSON of all namespaces (translation over English); import that JSON or a language-pack ZIP (`jszip` 3.10.2, already in the tree via exceljs; 2 MB per unpacked file). Unknown keys and other `{{variables}}` than English are reported, not stored.
+- Missing-key report and translated/total per language. `I18nService.loadFromDatabase()` now rebuilds from the files, so deletes apply without restart. New error codes `language_exists`, `language_pack_invalid`. Not built: side-by-side editor in the UI. No migration.

@@ -120,7 +120,7 @@ Work in **milestones**. Each milestone ends with: tests green on SQLite (+ SQL S
   - Docs: [01 §3.9](01-requirements-v1.md#39-reporting--m) · [12 §4](12-it-budget.md#4-reports--screens)
 
 ## M12 — Hardening & release (3 days)
-- [ ] Admin → Languages: create from English, export/import JSON, language-pack ZIP upload, missing-key report.
+- [x] Admin → Languages: create from English, export/import JSON, language-pack ZIP upload, missing-key report. _(Module `languages`: Admin → Languages (`settings.languages.write`); shipped languages read-only, added languages start from English and off. Export one JSON `{ namespace: {…} }` (translation over English); import it or a ZIP of `<namespace>.json` files (root or one folder, 2 MB each unpacked, `jszip`); keys not in English, other `{{variables}}` than English, and texts equal to English are not stored, the first two are listed. Missing-key report, translated/total per language, on/off, make default (`general.defaultLocale`; the default cannot be turned off or deleted), delete with its text. Service reload rebuilds from the files. Not built: side-by-side editor and "missing only" filter in the UI. No migration.)_
   - Docs: [07 §3](07-i18n.md#3-adding-a-language--from-the-admin-ui-v1) · [07 §2](07-i18n.md#2-files)
 - [ ] Security profile toggles; CSP; headers; ZAP baseline in CI; ASVS L1 checklist in `docs/security-checklist.md`.
   - Docs: [06 §1](06-security.md#1-security-profiles) · [06 §2](06-security.md#2-controls-by-area-asvs-50-chapter-themes) · [06 §5](06-security.md#5-security-testing-in-ci)

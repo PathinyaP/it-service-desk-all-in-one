@@ -38,6 +38,8 @@
   "csv_invalid": "The CSV file could not be read. Check the quotes and the header row.",
   "unknown_reference": "A selected department, location, manager, role or user does not exist.",
   "locale_unavailable": "This language is not available.",
+  "language_exists": "This language already exists.",
+  "language_pack_invalid": "The language file could not be read. Use JSON files like locales/en, or a ZIP of them.",
   "invalid_status_change": "The ticket cannot move to this status from its current status.",
   "resolution_required": "Choose a resolution code and write a resolution note to resolve the ticket.",
   "ticket_merged": "This ticket was merged into another ticket. Work on that ticket instead.",

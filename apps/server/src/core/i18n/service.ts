@@ -21,12 +21,16 @@ export type MessageVars = Readonly<Record<string, string | number>>;
  */
 export class I18nService {
   private readonly i18next: I18next;
-  private readonly fileLanguages: LanguageMeta[];
+  private readonly files: LocaleFiles;
   private dbLanguages: LanguageMeta[] = [];
 
-  private constructor(i18next: I18next, fileLanguages: LanguageMeta[]) {
+  private constructor(i18next: I18next, files: LocaleFiles) {
     this.i18next = i18next;
-    this.fileLanguages = fileLanguages;
+    this.files = files;
+  }
+
+  private get fileLanguages(): LanguageMeta[] {
+    return this.files.languages;
   }
 
   static async create(files: LocaleFiles): Promise<I18nService> {
@@ -35,7 +39,8 @@ export class I18nService {
     }
     const instance = createInstance();
     await instance.init({
-      resources: files.resources,
+      // A copy: i18next keeps this object as its store, and reloads rebuild it from the files.
+      resources: structuredClone(files.resources),
       lng: SOURCE_LOCALE,
       fallbackLng: SOURCE_LOCALE,
       ns: Object.keys(files.resources[SOURCE_LOCALE]),
@@ -44,12 +49,23 @@ export class I18nService {
       returnNull: false,
       initAsync: false,
     });
-    return new I18nService(instance, files.languages);
+    return new I18nService(instance, files);
   }
 
   /** Load admin-added languages and UI text; call again after an admin changes them. */
   async loadFromDatabase(repo: I18nRepository): Promise<void> {
     const [languages, messages] = await Promise.all([repo.enabledLanguages(), repo.uiMessages()]);
+    // Start again from the files, so deleted rows and languages disappear too.
+    for (const locale of Object.keys(this.i18next.store.data)) {
+      for (const namespace of Object.keys(this.i18next.store.data[locale] ?? {})) {
+        this.i18next.removeResourceBundle(locale, namespace);
+      }
+    }
+    for (const [locale, namespaces] of Object.entries(this.files.resources)) {
+      for (const [namespace, catalogue] of Object.entries(namespaces)) {
+        this.i18next.addResourceBundle(locale, namespace, structuredClone(catalogue));
+      }
+    }
     this.dbLanguages = languages.map((language) => ({
       code: language.code,
       nativeName: language.nativeName,
@@ -59,6 +75,11 @@ export class I18nService {
     for (const message of messages) {
       this.i18next.addResource(message.locale, message.namespace, message.key, message.value);
     }
+  }
+
+  /** Languages shipped in `locales/` (`_meta.json`). */
+  shippedLanguages(): LanguageMeta[] {
+    return this.fileLanguages;
   }
 
   /** Languages that can be chosen: English, the file languages, and enabled DB languages. */

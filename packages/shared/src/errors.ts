@@ -51,6 +51,8 @@ export const ERROR_CODES = [
   'csv_invalid',
   'unknown_reference',
   'locale_unavailable',
+  'language_exists',
+  'language_pack_invalid',
   // tickets
   'invalid_status_change',
   'resolution_required',

@@ -6,8 +6,8 @@ Server-side translation (docs/07-i18n.md) with i18next.
   (`LOCALES_PATH`, default `locales/` at the repository root). A broken file stops the start with
   its path, like a bad config.
 - **Database**: enabled `Language` rows and admin-added `UiMessage` text are loaded at start-up and
-  override or extend the files. `I18nService.loadFromDatabase()` reloads them (the Admin → Languages
-  page will call it in M13).
+  override or extend the files. `I18nService.loadFromDatabase()` reloads them from the files up
+  (modules/languages calls it after each Admin → Languages change).
 - **Language of a request** — `app.localeOf(request)`: signed-in user's `locale` → `Accept-Language`
   → `general.defaultLocale` setting → `en`. Only available languages are chosen (`th-TH` matches `th`).
 - **`t(locale, 'ns:key', vars)`**: missing keys fall back to English. Output is not HTML-escaped;

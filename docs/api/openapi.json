@@ -1578,6 +1578,591 @@
         }
       }
     },
+    "/api/v1/languages": {
+      "get": {
+        "summary": "Languages (admin)",
+        "tags": [
+          "i18n"
+        ],
+        "description": "Shipped languages (`FILE`, read-only) and languages added here (`DB`), with translated and total English keys (plural forms count once).\n\n**Access:** permission `settings.read`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "nativeName": {
+                            "type": "string"
+                          },
+                          "englishName": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "ltr",
+                              "rtl"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "FILE",
+                              "DB"
+                            ]
+                          },
+                          "isEnabled": {
+                            "type": "boolean"
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          },
+                          "translated": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "total": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "nativeName",
+                          "englishName",
+                          "direction",
+                          "source",
+                          "isEnabled",
+                          "isDefault",
+                          "translated",
+                          "total"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a language",
+        "tags": [
+          "i18n"
+        ],
+        "description": "Starts from English: every key falls back to English until translated. Added turned off; 409 `language_exists` when the code is taken.\n\n**Access:** permission `settings.languages.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 35,
+                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+                  },
+                  "nativeName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "englishName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "direction": {
+                    "default": "ltr",
+                    "type": "string",
+                    "enum": [
+                      "ltr",
+                      "rtl"
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "nativeName",
+                  "englishName"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.languages.write",
+        "responses": {
+          "204": {
+            "description": "Added"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/languages/{code}": {
+      "put": {
+        "summary": "Change a language",
+        "tags": [
+          "i18n"
+        ],
+        "description": "Names, direction, on/off. The default language cannot be turned off (409 `in_use`). Only languages added here; languages shipped in `locales/` answer 404.\n\n**Access:** permission `settings.languages.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nativeName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "englishName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "direction": {
+                    "default": "ltr",
+                    "type": "string",
+                    "enum": [
+                      "ltr",
+                      "rtl"
+                    ]
+                  },
+                  "isEnabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "nativeName",
+                  "englishName",
+                  "isEnabled"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.languages.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a language",
+        "tags": [
+          "i18n"
+        ],
+        "description": "Deletes it and all its UI text. Not the default language (409 `in_use`). Only languages added here; languages shipped in `locales/` answer 404.\n\n**Access:** permission `settings.languages.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.languages.write",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/languages/{code}/default": {
+      "post": {
+        "summary": "Make the organisation default",
+        "tags": [
+          "i18n"
+        ],
+        "description": "Sets `general.defaultLocale`. The language must be shipped or turned on (400 `locale_unavailable`).\n\n**Access:** permission `settings.languages.write`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.languages.write",
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/languages/{code}/export": {
+      "get": {
+        "summary": "Export UI text as JSON",
+        "tags": [
+          "i18n"
+        ],
+        "description": "One JSON file `{ \"<namespace>\": { …keys } }` with every namespace: the translation laid over English, ready to translate and import.\n\n**Access:** permission `settings.read`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "UI text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/languages/{code}/missing": {
+      "get": {
+        "summary": "Missing keys",
+        "tags": [
+          "i18n"
+        ],
+        "description": "English keys without a translation (shown in English to users).\n\n**Access:** permission `settings.read`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "settings.read",
+        "responses": {
+          "200": {
+            "description": "Keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "namespace": {
+                            "type": "string",
+                            "enum": [
+                              "common",
+                              "portal",
+                              "agent",
+                              "admin",
+                              "email",
+                              "errors",
+                              "validation"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "english": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "namespace",
+                          "key",
+                          "english"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/languages/{code}/import": {
+      "post": {
+        "summary": "Import UI text (JSON or language-pack ZIP)",
+        "tags": [
+          "i18n"
+        ],
+        "description": "`JSON`: the export format as text. `ZIP` (base64): `<namespace>.json` files like `locales/en`, at the root or in one folder; other files are ignored. Keys not in English and texts with different `{{variables}}` than English are listed and not stored; texts equal to English are not stored. 400 `language_pack_invalid` for a broken file. Only languages added here; languages shipped in `locales/` answer 404.\n\n**Access:** permission `settings.languages.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "JSON",
+                      "ZIP"
+                    ]
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000000
+                  }
+                },
+                "required": [
+                  "format",
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+            },
+            "in": "path",
+            "name": "code",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": "settings.languages.write",
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "imported": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "unchanged": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "unknownKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "placeholderMismatch": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "imported",
+                    "unchanged",
+                    "unknownKeys",
+                    "placeholderMismatch"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit-log": {
       "get": {
         "summary": "Search the audit log",

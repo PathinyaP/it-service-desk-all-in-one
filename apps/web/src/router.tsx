@@ -46,6 +46,7 @@ import { BudgetReportsPage } from '@/pages/agent/budget-reports';
 import { DashboardPage } from '@/pages/agent/dashboard';
 import { InboundMailPage } from '@/pages/agent/inbound-mail';
 import { MailChannelsPage } from '@/pages/admin/mail';
+import { LanguagesPage } from '@/pages/admin/languages';
 import { TeamsWebhooksPage } from '@/pages/admin/teams';
 import { AccessReviewPage, AccessReviewsPage } from '@/pages/agent/access-reviews';
 import { MyAccessReviewsPage } from '@/pages/portal/access-reviews';
@@ -586,6 +587,7 @@ const routeTree = rootRoute.addChildren([
       adminPage('/teams-webhooks', 'settings.channels.write', TeamsWebhooksPage),
       adminPage('/automation-rules', 'settings.automation.write', AutomationRulesPage),
       adminPage('/automation-log', 'settings.read', AutomationRunsPage),
+      adminPage('/languages', 'settings.languages.write', LanguagesPage),
     ]),
   ]),
 ]);

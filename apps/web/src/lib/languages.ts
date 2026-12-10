@@ -1,4 +1,5 @@
 import {
+  adminLanguageListSchema,
   languageListSchema,
   matchLocale,
   SOURCE_LOCALE,
@@ -6,6 +7,7 @@ import {
   type LanguageMeta,
 } from '@itdesk/shared';
 import meta from '../../../../locales/_meta.json';
+import { queryOptions } from '@tanstack/react-query';
 import { apiGet } from './api.ts';
 
 /** localStorage key for the chosen UI language (before sign-in, and until profiles land in M4). */
@@ -83,3 +85,10 @@ export function chooseLocale(candidates: LocaleCandidates, list: LanguageList): 
 export function directionOf(code: string, list: LanguageList): 'ltr' | 'rtl' {
   return list.languages.find((l) => l.code === code)?.direction ?? 'ltr';
 }
+
+/** Admin → Languages; the key matches `useCrud('languages')` so saves refresh it. */
+export const adminLanguagesQuery = queryOptions({
+  queryKey: ['languages'],
+  queryFn: async ({ signal }) =>
+    (await apiGet('/api/v1/languages', adminLanguageListSchema, signal)).items,
+});
