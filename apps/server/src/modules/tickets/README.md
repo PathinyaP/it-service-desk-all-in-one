@@ -38,6 +38,9 @@ Incidents and service requests (FR-TKT-1…7, docs/04-workflows.md §1).
   kinds of tickets the listener may see (internal notes only to `ticket.internal.read`).
 - `POST /api/v1/tickets/bulk` runs assign / status / priority per ticket through the normal rules and
   reports each result; assign without `teamId` keeps each ticket's team.
+- Identity check (FR-TKT-12): while `security.identityCheck.enabled` is on and the category has
+  `identityCheckRequired`, every move to RESOLVED needs `PUT …/identity` first (409
+  `identity_check_required`). Cleared on reopen and when "on behalf of" changes; audited.
 - `portal-routes.ts` — requester actions on own tickets: cancel (NEW/OPEN/PENDING), accept (RESOLVED →
   CLOSED), reopen within `tickets.reopenDays` with a reason (409 `reopen_expired`), CSAT once
   (`PUT …/survey`, 409 `survey_done`). Requester or on-behalf-of user only.

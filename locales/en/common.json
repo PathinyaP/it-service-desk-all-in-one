@@ -365,6 +365,13 @@
       "code": "Resolution code",
       "note": "Resolution note"
     },
+    "identity": {
+      "title": "Identity check required",
+      "intro": "Verify who is asking before you make the change. The ticket cannot be resolved until then.",
+      "method": "How did you verify it?",
+      "verified": "Identity verified",
+      "done": "Identity verified by {{name}} ({{method}}), {{when}}"
+    },
     "history": {
       "title": "History"
     },

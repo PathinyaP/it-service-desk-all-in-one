@@ -67,10 +67,15 @@ export const DEFAULT_PRIORITY_MATRIX: Readonly<
   LOW: { LOW: 'P4', MEDIUM: 'P4', HIGH: 'P3' },
 };
 
-const CATEGORIES: readonly { name: string; icon: string }[] = [
+const CATEGORIES: readonly { name: string; icon: string; identityChecked?: string[] }[] = [
   { name: 'Hardware', icon: 'monitor' },
   { name: 'Software', icon: 'app-window' },
-  { name: 'Account & Access', icon: 'key-round' },
+  {
+    name: 'Account & Access',
+    icon: 'key-round',
+    // Sub-categories with "Identity check required" ticked (ADR-012).
+    identityChecked: ['Password reset', 'Access request'],
+  },
   { name: 'Network & Internet', icon: 'wifi' },
   { name: 'Email & Collaboration', icon: 'mail' },
   { name: 'Printing', icon: 'printer' },
@@ -192,15 +197,23 @@ export async function seedDefaults(database: Database): Promise<SeedResult> {
   // Categories are seeded only on an empty table, so renamed/deleted ones do not come back.
   if ((await db.category.count()) === 0) {
     for (const [index, category] of CATEGORIES.entries()) {
+      const id = newId();
       await db.category.create({
-        data: {
-          id: newId(),
-          name: category.name,
-          icon: category.icon,
-          sortOrder: (index + 1) * 10,
-        },
+        data: { id, name: category.name, icon: category.icon, sortOrder: (index + 1) * 10 },
       });
       result.categories += 1;
+      for (const [i, name] of (category.identityChecked ?? []).entries()) {
+        await db.category.create({
+          data: {
+            id: newId(),
+            parentId: id,
+            name,
+            sortOrder: (i + 1) * 10,
+            identityCheckRequired: true,
+          },
+        });
+        result.categories += 1;
+      }
     }
   }
 

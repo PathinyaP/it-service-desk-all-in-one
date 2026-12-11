@@ -296,7 +296,12 @@ export function CategoriesPage(): React.JSX.Element {
                 <td className={td}>{row.defaultTeamId ? teamName.get(row.defaultTeamId) : null}</td>
                 <td className={td}>{row.sortOrder}</td>
                 <td className={td}>
-                  {row.isActive ? null : <Badge>{t('admin:statuses.inactive')}</Badge>}
+                  <div className="flex flex-wrap gap-1">
+                    {row.identityCheckRequired ? (
+                      <Badge>{t('admin:categories.identityBadge')}</Badge>
+                    ) : null}
+                    {row.isActive ? null : <Badge>{t('admin:statuses.inactive')}</Badge>}
+                  </div>
                 </td>
                 <td className={td}>
                   <RowActions
@@ -368,6 +373,7 @@ function CategoryDialog({
   const [defaultTeamId, setTeam] = useState(row?.defaultTeamId ?? '');
   const [sortOrder, setSortOrder] = useState(String(row?.sortOrder ?? 0));
   const [isActive, setActive] = useState(row?.isActive ?? true);
+  const [identityCheckRequired, setIdentityCheck] = useState(row?.identityCheckRequired ?? false);
   // Parents: levels 1–2 only (a third level cannot have children), never itself.
   const parents = categoryOptions(
     categories.filter((c) => c.depth < 3 && c.id !== row?.id),
@@ -390,6 +396,7 @@ function CategoryDialog({
           defaultTeamId,
           sortOrder: Number(sortOrder) || 0,
           isActive,
+          identityCheckRequired,
         });
       }}
     >
@@ -451,6 +458,14 @@ function CategoryDialog({
         checked={isActive}
         onChange={(e) => {
           setActive(e.target.checked);
+        }}
+      />
+      <CheckboxField
+        label={t('admin:categories.identity')}
+        hint={t('admin:categories.identityHint')}
+        checked={identityCheckRequired}
+        onChange={(e) => {
+          setIdentityCheck(e.target.checked);
         }}
       />
     </ConfirmDialog>

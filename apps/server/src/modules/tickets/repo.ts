@@ -42,6 +42,7 @@ export interface TicketRow {
   mergedIntoId: string | null;
   firstRespondedAt: Date | null;
   resolvedAt: Date | null;
+  identityVerifiedAt: Date | null;
 }
 
 export type SlaFacts = TicketRow & { createdAt: Date; requesterIsVip: boolean };
@@ -103,6 +104,9 @@ export type TicketChanges = Partial<{
   resolutionNote: string | null;
   parentId: string | null;
   mergedIntoId: string | null;
+  identityMethod: string | null;
+  identityVerifiedAt: Date | null;
+  identityVerifiedById: string | null;
 }>;
 
 export interface CommentRow {
@@ -155,6 +159,7 @@ const rowSelect = {
   mergedIntoId: true,
   firstRespondedAt: true,
   resolvedAt: true,
+  identityVerifiedAt: true,
 } as const;
 
 const person = { select: { id: true, displayName: true } } as const;
@@ -281,6 +286,11 @@ export class TicketRepository extends BaseRepository {
     return (await this.db.category.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
   }
 
+  /** "Identity check required" of the category, also when it is inactive by now. */
+  async categoryNeedsIdentity(id: string): Promise<boolean> {
+    return (await this.db.category.count({ where: { id, identityCheckRequired: true } })) > 0;
+  }
+
   async serviceExists(id: string): Promise<boolean> {
     return (await this.db.service.count({ where: { id, isActive: true, ...notDeleted } })) > 0;
   }
@@ -378,7 +388,22 @@ export class TicketRepository extends BaseRepository {
     });
   }
 
-  async detail(id: string): Promise<Omit<TicketDetail, 'attachments'> | null> {
+  /** Who verified the requester's identity, how and when; null when nobody did. */
+  async identityVerification(
+    id: string,
+  ): Promise<NonNullable<TicketDetail['identityCheck']>['verified']> {
+    const row = await this.db.ticket.findUnique({
+      where: { id },
+      select: { identityMethod: true, identityVerifiedAt: true, identityVerifiedById: true },
+    });
+    if (!row?.identityMethod || !row.identityVerifiedAt) return null;
+    const by = row.identityVerifiedById
+      ? await this.db.user.findFirst({ where: { id: row.identityVerifiedById }, ...person })
+      : null;
+    return { method: row.identityMethod, at: row.identityVerifiedAt.toISOString(), by };
+  }
+
+  async detail(id: string): Promise<Omit<TicketDetail, 'attachments' | 'identityCheck'> | null> {
     const row = await this.db.ticket.findFirst({
       where: { id, ...notDeleted },
       select: {

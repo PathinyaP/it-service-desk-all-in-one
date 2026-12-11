@@ -49,6 +49,7 @@ export class CategoryService {
       defaultTeamId: before.defaultTeamId,
       sortOrder: before.sortOrder,
       isActive: before.isActive,
+      identityCheckRequired: before.identityCheckRequired,
     };
     await this.record(actor, 'servicedesk.category.updated', id, changes(old, input));
   }

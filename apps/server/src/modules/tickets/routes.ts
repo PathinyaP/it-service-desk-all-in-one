@@ -7,6 +7,7 @@ import {
   ticketCreateSchema,
   ticketDetailSchema,
   ticketEventSchema,
+  ticketIdentitySchema,
   ticketLinkCreateSchema,
   ticketLinkParamsSchema,
   ticketListQuerySchema,
@@ -24,6 +25,7 @@ import { z } from 'zod';
 import type { RouteDocs } from '../../core/openapi/docs.ts';
 import { sendTable } from '../../core/table-export.ts';
 import { parseInput } from '../../core/validation.ts';
+import { auditActor } from '../identity/routes.ts';
 import type { RouteAccess } from '../rbac/guard.ts';
 import { principalOf } from '../rbac/guard.ts';
 import type { TicketService } from './service.ts';
@@ -267,7 +269,8 @@ export function registerTicketRoutes(app: FastifyInstance, tickets: TicketServic
           summary: 'Change the status',
           description:
             'Moves follow the status categories (409 `invalid_status_change`). Resolving needs ' +
-            'a resolution code and note (400 `resolution_required`, lists the `codes`).',
+            'a resolution code and note (400 `resolution_required`, lists the `codes`), and a ' +
+            'verified identity when the category asks for it (409 `identity_check_required`).',
           params: idParamsSchema,
           body: ticketStatusChangeSchema,
           responses: saved,
@@ -278,6 +281,31 @@ export function registerTicketRoutes(app: FastifyInstance, tickets: TicketServic
       const { id } = parseInput(idParamsSchema, request.params);
       const input = parseInput(ticketStatusChangeSchema, request.body);
       await tickets.changeStatus(id, input, await principalOf(request));
+      return reply.status(204).send();
+    },
+  );
+
+  app.put(
+    `${base}/:id/identity`,
+    {
+      config: {
+        access: UPDATE,
+        docs: doc({
+          summary: 'Confirm the requester’s identity',
+          description:
+            'The agent checked who is asking (FR-TKT-12). `method` is one of the setting ' +
+            '`security.identityCheck.methods` (400 `invalid_identity_method`). Written to the ' +
+            'history and the audit log; reopening the ticket or changing "on behalf of" clears it.',
+          params: idParamsSchema,
+          body: ticketIdentitySchema,
+          responses: saved,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = parseInput(idParamsSchema, request.params);
+      const input = parseInput(ticketIdentitySchema, request.body);
+      await tickets.verifyIdentity(id, input, await principalOf(request), auditActor(request));
       return reply.status(204).send();
     },
   );

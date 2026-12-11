@@ -32,6 +32,7 @@ export const SECURITY_PROFILE_VALUES = {
     'security.session.portalIdleMinutes': 43_200,
     'security.session.adminReauthMinutes': 0,
     'uploads.requireScan': false,
+    'security.identityCheck.enabled': false,
   },
   STRICT: {
     'security.password.minLength': 14,
@@ -43,6 +44,7 @@ export const SECURITY_PROFILE_VALUES = {
     'security.session.portalIdleMinutes': 480,
     'security.session.adminReauthMinutes': 15,
     'uploads.requireScan': true,
+    'security.identityCheck.enabled': true,
   },
 } as const satisfies Record<SecurityProfile, ProfileValues>;
 

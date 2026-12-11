@@ -44,6 +44,16 @@ const NUMBERS = [
 ] as const;
 
 const IPS = 'security.admin.allowedIps';
+const METHODS = 'security.identityCheck.methods';
+/** Comma-separated text to a list: trimmed, no blanks or repeats. */
+const toList = (text: string) => [
+  ...new Set(
+    text
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  ),
+];
 
 export function SecurityPage(): React.JSX.Element {
   const queryClient = useQueryClient();
@@ -52,6 +62,8 @@ export function SecurityPage(): React.JSX.Element {
   const [edits, setEdits] = useState<Record<string, unknown>>({});
   /** The allow-list as typed; undefined = unchanged. */
   const [allowedIps, setAllowedIps] = useState<string>();
+  /** The verification methods as typed; undefined = unchanged. */
+  const [methods, setMethods] = useState<string>();
   const [applying, setApplying] = useState<SecurityProfile | null>(null);
   const mfaScope = useRef<HTMLSelectElement>(null);
   const shown = (key: string) => (key in edits ? edits[key] : stored(key));
@@ -61,6 +73,7 @@ export function SecurityPage(): React.JSX.Element {
   const refresh = async () => {
     setEdits({});
     setAllowedIps(undefined);
+    setMethods(undefined);
     await queryClient.invalidateQueries({ queryKey: ['settings'] });
   };
   const save = useMutation({
@@ -69,11 +82,10 @@ export function SecurityPage(): React.JSX.Element {
         await apiSend('PUT', `/api/v1/settings/${key}`, { value });
       }
       if (allowedIps !== undefined) {
-        const value = allowedIps
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean);
-        await apiSend('PUT', `/api/v1/settings/${IPS}`, { value });
+        await apiSend('PUT', `/api/v1/settings/${IPS}`, { value: toList(allowedIps) });
+      }
+      if (methods !== undefined) {
+        await apiSend('PUT', `/api/v1/settings/${METHODS}`, { value: toList(methods) });
       }
     },
     onSuccess: refresh,
@@ -192,6 +204,23 @@ export function SecurityPage(): React.JSX.Element {
             {t('admin:security.noScanner')}
           </p>
         ) : null}
+        <CheckboxField
+          label={t('admin:security.identityCheck')}
+          hint={t('admin:security.identityCheckHint')}
+          checked={shown('security.identityCheck.enabled') === true}
+          onChange={(e) => {
+            edit('security.identityCheck.enabled', e.target.checked);
+          }}
+        />
+        <Field
+          label={t('admin:security.identityMethods')}
+          hint={t('admin:security.identityMethodsHint')}
+          required
+          value={methods ?? ((stored(METHODS) as string[] | undefined) ?? []).join(', ')}
+          onChange={(e) => {
+            setMethods(e.target.value);
+          }}
+        />
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={save.isPending}>
             {t('common:action.save')}

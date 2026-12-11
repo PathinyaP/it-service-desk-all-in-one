@@ -404,7 +404,10 @@
     "defaultTeam": "Default team",
     "order": "Sort order",
     "empty": "No categories yet.",
-    "deleteConfirm": "Delete the category {{name}}? Categories in use can only be deactivated."
+    "deleteConfirm": "Delete the category {{name}}? Categories in use can only be deactivated.",
+    "identity": "Identity check required",
+    "identityHint": "Agents verify who is asking before they resolve a ticket in this category. Sub-categories are set on their own. Works while the check is on under Security rules.",
+    "identityBadge": "Identity check"
   },
   "ticketSettings": {
     "title": "Priorities & numbering",
@@ -991,11 +994,11 @@
       "standard": "Standard",
       "strict": "Strict",
       "custom": "Custom",
-      "intro": "A profile sets the password, sign-in, session and upload rules below in one step. Change single rules afterwards if you need to. The allowed addresses and the virus scanner address are never changed by a profile.",
+      "intro": "A profile sets the password, sign-in, session, upload and identity check rules below in one step. Change single rules afterwards if you need to. The allowed addresses and the virus scanner address are never changed by a profile.",
       "strictMfa": "Strict requires two-step sign-in for all IT staff. Portal users are not forced to use it; they can turn it on in their profile.",
       "strictMfaLink": "Require it for portal users too: choose “Everyone”",
       "apply": "Apply {{profile}}",
-      "confirm": "This replaces the password, sign-in, session and upload rules. People who now need two-step sign-in and have not set it up are signed out and set it up at their next sign-in."
+      "confirm": "This replaces the password, sign-in, session, upload and identity check rules. People who now need two-step sign-in and have not set it up are signed out and set it up at their next sign-in."
     },
     "minLength": "Minimum password length",
     "maxFailures": "Failed sign-ins before the account is locked",
@@ -1015,6 +1018,10 @@
     "clamav": "ClamAV scanner address",
     "clamavHint": "Host and port of the clamd service, for example clamav:3310. When set, every uploaded file is scanned and refused if the scanner is not reachable.",
     "requireScan": "Refuse uploads when no virus scanner is set up",
-    "noScanner": "No virus scanner is set up, so nobody can upload files while this rule is on. Enter the scanner address first."
+    "noScanner": "No virus scanner is set up, so nobody can upload files while this rule is on. Enter the scanner address first.",
+    "identityCheck": "Check the requester's identity before resolving",
+    "identityCheckHint": "Applies to tickets in categories with “Identity check required”. Agents confirm who is asking before they can resolve the ticket.",
+    "identityMethods": "Ways to verify identity",
+    "identityMethodsHint": "Separate with commas. Agents pick one for each check."
   }
 }

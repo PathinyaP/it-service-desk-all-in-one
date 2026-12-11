@@ -171,3 +171,17 @@ for (const [name, path, act] of OPENED) {
     await bothThemes(page);
   });
 }
+
+test('identity check: banner, then verified', async ({ page }) => {
+  await open(page, '/agent/tickets?view=all&id=:identityTicket');
+  const banner = page.getByRole('form', { name: 'Identity check required' });
+  await expect(banner).toBeVisible();
+  await bothThemes(page);
+  const save = banner.getByRole('button', { name: 'Save' });
+  await banner.getByLabel('How did you verify it?').selectOption('Callback');
+  await expect(save).toBeDisabled();
+  await banner.getByLabel('Identity verified').check();
+  await save.click();
+  await expect(page.getByText(/^Identity verified by Test Admin \(Callback\)/)).toBeVisible();
+  await bothThemes(page);
+});

@@ -155,6 +155,9 @@ model Ticket {
   closedAt       DateTime?
   resolutionCode String?
   resolutionNote String?
+  identityMethod String?                  // identity check (FR-TKT-12, ADR-012)
+  identityVerifiedAt DateTime?
+  identityVerifiedById String?
   parentId       String?
   mergedIntoId   String?
   emailThreadKey String?                  // Message-ID root for email threading

@@ -85,6 +85,19 @@ setup('first admin and sample data', async ({ request }) => {
     bodyHtml: '<p>Ordered a fuser.</p>',
     visibility: 'INTERNAL',
   });
+  // Identity check (FR-TKT-12): the rule on, and a ticket in a seeded category that asks for it.
+  await call(request, csrf, 'PUT', '/settings/security.identityCheck.enabled', { value: true });
+  const categories = await call<{ id: string; name: string }[]>(
+    request,
+    csrf,
+    'GET',
+    '/categories',
+  );
+  const identityTicket = await post('/tickets', {
+    title: 'Reset my password',
+    requesterId: user.id,
+    categoryId: categories.find((c) => c.name === 'Password reset')?.id,
+  });
   const ownTicket = await post('/tickets', { title: 'My laptop is slow' });
   // Worked on with the keyboard only (keyboard.spec.ts).
   await post('/tickets', { title: 'Keyboard test ticket', assigneeId: adminId });
@@ -200,6 +213,7 @@ setup('first admin and sample data', async ({ request }) => {
     JSON.stringify({
       ticket: ticket.id,
       ownTicket: ownTicket.id,
+      identityTicket: identityTicket.id,
       article: article.id,
       asset: asset.id,
       system: system.id,

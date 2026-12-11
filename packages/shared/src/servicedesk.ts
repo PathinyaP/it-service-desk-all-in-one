@@ -50,6 +50,8 @@ export const categorySchema = z.object({
   defaultTeamId: z.string().nullable(),
   sortOrder: z.number().int(),
   isActive: z.boolean(),
+  /** Resolving needs a verified identity while the identity check is on; not inherited. */
+  identityCheckRequired: z.boolean(),
   /** 1 = top level. */
   depth: z.number().int(),
 });
@@ -76,6 +78,7 @@ export const categoryInputSchema = z.object({
   defaultTeamId: optionalId.default(null),
   sortOrder: z.number().int().min(0).max(100_000).default(0),
   isActive: z.boolean().default(true),
+  identityCheckRequired: z.boolean().default(false),
 });
 export type CategoryInput = z.input<typeof categoryInputSchema>;
 

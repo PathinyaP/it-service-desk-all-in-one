@@ -129,7 +129,7 @@ const SAMPLE: readonly { service: string; description: string; items: SampleItem
         name: 'Access request',
         description: 'Access to a system, folder or application',
         icon: 'key-round',
-        category: 'Account & Access',
+        category: 'Access request',
         fields: [
           { key: 'system', type: 'text', label: 'System or folder', required: true },
           {
@@ -151,7 +151,7 @@ const SAMPLE: readonly { service: string; description: string; items: SampleItem
         name: 'Password reset',
         description: 'Unlock an account or reset a password',
         icon: 'lock-keyhole',
-        category: 'Account & Access',
+        category: 'Password reset',
         fields: [
           {
             key: 'account',

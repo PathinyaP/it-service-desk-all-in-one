@@ -11,6 +11,7 @@ const cat = (id: string, parentId: string | null, name: string, isActive = true)
   defaultTeamId: null,
   sortOrder: 0,
   isActive,
+  identityCheckRequired: false,
   depth: 1,
 });
 

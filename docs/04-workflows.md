@@ -22,6 +22,7 @@ Rules
 - Reply by requester on a `PENDING` ticket → moves to `OPEN` automatically (setting).
 - Reply on a `CLOSED` ticket → new ticket linked to old one (setting: or reopen).
 - Resolving requires a resolution code + note (setting).
+- Resolving a ticket whose category has "Identity check required" needs a verified identity first, while the rule is on ([06 §1](06-security.md#1-security-profiles), FR-TKT-12).
 
 ## 2. Incident flow (end-to-end)
 

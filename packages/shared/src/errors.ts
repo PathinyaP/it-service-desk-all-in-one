@@ -87,6 +87,8 @@ export const ERROR_CODES = [
   'approval_decided',
   'approval_link_invalid',
   'leaver_open_items',
+  'identity_check_required',
+  'invalid_identity_method',
   // access reviews
   'review_state',
   'review_no_reviewer',

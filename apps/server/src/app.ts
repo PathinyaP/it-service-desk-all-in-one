@@ -471,6 +471,7 @@ async function registerModules(
     repo: ticketRepo,
     settings,
     bus,
+    audit,
     priorities,
     files,
     sla: new SlaClockReader(clockRepo),

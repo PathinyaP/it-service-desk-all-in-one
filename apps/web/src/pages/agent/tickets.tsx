@@ -21,6 +21,7 @@ import { TicketAccess, TicketLeaverCheck } from '@/components/ticket-access';
 import { TicketAssets } from '@/components/ticket-assets';
 import { CommentThread, FileList, UploadButton, useUploads } from '@/components/comment-thread';
 import { FormError } from '@/components/form-error';
+import { IdentityCheck } from '@/components/identity-check';
 import { RichTextEditor } from '@/components/rich-text-editor';
 import { SlaChip } from '@/components/sla-chip';
 import { Field } from '@/components/field';
@@ -449,6 +450,7 @@ function TicketPane({ id, me }: { id: string; me: string }) {
             </p>
           )}
         </header>
+        <IdentityCheck key={id} ticket={data} />
         <TicketActions ticket={data} me={me} disabled={closed} />
         <KbFromTicket ticket={data} />
         {data.descriptionHtml !== '' && (
@@ -535,6 +537,7 @@ function TicketActions({
   const queryClient = useQueryClient();
   const statuses = useQuery(statusesQuery);
   const teams = useQuery(teamsQuery);
+  const categories = useQuery(categoriesQuery);
   const team = useQuery({ ...teamQuery(ticket.teamId ?? ''), enabled: ticket.teamId !== null });
   const [resolveTo, setResolveTo] = useState<TicketStatus | null>(null);
   const [priority, setPriority] = useState<Priority | 'matrix' | null>(null);
@@ -543,8 +546,10 @@ function TicketActions({
     await queryClient.invalidateQueries({ queryKey: ['tickets'] });
   };
   const change = useMutation({
-    mutationFn: ({ path, body }: { path: string; body: object }) =>
-      apiSend('PUT', `/api/v1/tickets/${ticket.id}/${path}`, body),
+    mutationFn: ({ path, body }: { path: string | null; body: object }) =>
+      path === null
+        ? apiSend('PATCH', `/api/v1/tickets/${ticket.id}`, body)
+        : apiSend('PUT', `/api/v1/tickets/${ticket.id}/${path}`, body),
     onSuccess: async () => {
       setResolveTo(null);
       setPriority(null);
@@ -643,6 +648,17 @@ function TicketActions({
             {t('common:workspace.takeIt')}
           </Button>
         )}
+      </div>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <SelectField
+          label={t('common:workspace.field.category')}
+          value={ticket.categoryId ?? ''}
+          disabled={disabled || change.isPending}
+          options={[['', '—'], ...categoryOptions(categories.data ?? [], ticket.categoryId)]}
+          onChange={(event) => {
+            change.mutate({ path: null, body: { categoryId: event.target.value || null } });
+          }}
+        />
       </div>
       {change.isError && !resolveTo && priority === null && (
         <div className="sm:col-span-2 lg:col-span-4">

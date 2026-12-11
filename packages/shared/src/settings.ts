@@ -68,6 +68,15 @@ export const SETTINGS = {
   'security.session.adminReauthMinutes': defineSetting(z.number().int().min(0).max(1440), 0),
   /** Addresses/CIDR ranges that may use the admin console and admin APIs; empty = any. */
   'security.admin.allowedIps': defineSetting(z.array(ipRangeSchema).max(200), []),
+  /** Tickets in a category with "Identity check required" need a verified identity to resolve. */
+  'security.identityCheck.enabled': defineSetting(z.boolean(), false),
+  /** How agents may verify who is asking (FR-TKT-12). */
+  'security.identityCheck.methods': defineSetting(z.array(shortText(100).min(1)).min(1).max(20), [
+    'Callback',
+    'Teams/video',
+    'In person',
+    'Manager approval',
+  ]),
 
   /** Ticket number = `<prefix>-<year>-<5 digits>`, counted per type and year (FR-TKT-2). */
   'tickets.numberPrefixes': defineSetting(

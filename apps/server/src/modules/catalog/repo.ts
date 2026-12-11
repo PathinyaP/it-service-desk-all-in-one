@@ -22,6 +22,7 @@ export interface CategoryData {
   defaultTeamId: string | null;
   sortOrder: number;
   isActive: boolean;
+  identityCheckRequired: boolean;
 }
 
 export type ServiceData = Omit<Service, 'id'>;
@@ -73,6 +74,7 @@ export class CatalogRepository extends BaseRepository {
         defaultTeamId: true,
         sortOrder: true,
         isActive: true,
+        identityCheckRequired: true,
       },
     });
     const children = new Map<string | null, typeof rows>();

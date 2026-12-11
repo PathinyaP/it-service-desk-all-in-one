@@ -16,22 +16,7 @@ Close an item by linking the ADR/doc change that answered it.
 
 ## Open
 
-### Q-006 — Identity check: where the "Identity check required" checkbox sits
-- Raised: 2026-12-10, milestone M12 (Identity check), by Claude Code
-- Context: the feature asks for a checkbox per **category**, pre-ticked on the seeded "Password reset"
-  and "Access request". Those two are seeded **catalogue items**; both use the category
-  "Account & Access", which also covers onboarding and offboarding.
-- Options:
-  A) Checkbox on the category. Seed two sub-categories "Password reset" and "Access request" under
-     "Account & Access", ticked, and point the two catalogue items at them. Also covers tickets that
-     arrive by phone or email, once they have the category.
-  B) Checkbox on the catalogue item. No new categories; tickets from phone or email are never checked.
-  C) Checkbox on the category, ticked on the whole "Account & Access". Simplest; onboarding and
-     offboarding need the check too.
-- In every option existing installs get no new seed data: an admin ticks the box by hand.
-- Suggested default: A.
-- Blocking: partly — only the "Identity check" task; the other M12 tasks continue.
-- Status: OPEN
+(none)
 
 ## Answered
 
@@ -111,3 +96,20 @@ Close an item by linking the ADR/doc change that answered it.
 - Suggested default: A (built that way; "Everyone" can be chosen under Admin → Security rules).
 - Blocking: no — B is one value in `SECURITY_PROFILE_VALUES`.
 - Status: ANSWERED 2026-12-10 — option A (→ docs/adr/ADR-011-strict-mfa-staff-only.md)
+
+### Q-006 — Identity check: where the "Identity check required" checkbox sits
+- Raised: 2026-12-10, milestone M12 (Identity check), by Claude Code
+- Context: the feature asks for a checkbox per **category**, pre-ticked on the seeded "Password reset"
+  and "Access request". Those two are seeded **catalogue items**; both use the category
+  "Account & Access", which also covers onboarding and offboarding.
+- Options:
+  A) Checkbox on the category. Seed two sub-categories "Password reset" and "Access request" under
+     "Account & Access", ticked, and point the two catalogue items at them. Also covers tickets that
+     arrive by phone or email, once they have the category.
+  B) Checkbox on the catalogue item. No new categories; tickets from phone or email are never checked.
+  C) Checkbox on the category, ticked on the whole "Account & Access". Simplest; onboarding and
+     offboarding need the check too.
+- In every option existing installs get no new seed data: an admin ticks the box by hand.
+- Suggested default: A.
+- Blocking: partly — only the "Identity check" task; the other M12 tasks continue.
+- Status: ANSWERED 2026-12-11 — option A (→ docs/adr/ADR-012-identity-check-on-category.md)

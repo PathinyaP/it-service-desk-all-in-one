@@ -10,6 +10,7 @@ model Category {
   defaultTeamId String?
   sortOrder     Int       @default(0)
   isActive      Boolean   @default(true)
+  identityCheckRequired Boolean @default(false) // FR-TKT-12, ADR-012
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?

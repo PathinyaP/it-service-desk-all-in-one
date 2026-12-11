@@ -45,6 +45,7 @@ export const TICKET_EVENT_KINDS = [
   'SLA_BREACHED',
   'APPROVAL_REQUESTED',
   'APPROVAL_DECIDED',
+  'IDENTITY_VERIFIED',
 ] as const;
 export type TicketEventKind = (typeof TICKET_EVENT_KINDS)[number];
 
@@ -109,6 +110,15 @@ export const ticketDetailSchema = ticketSummarySchema.extend({
   /** Files attached when the ticket was raised. */
   attachments: z.array(fileViewSchema),
   watcherIds: z.array(z.string()),
+  /** Identity check (FR-TKT-12); null when not needed or the caller may not work on the ticket. */
+  identityCheck: z
+    .object({
+      methods: z.array(z.string()),
+      verified: z
+        .object({ method: z.string(), at: z.iso.datetime(), by: personSchema.nullable() })
+        .nullable(),
+    })
+    .nullable(),
   /** The requester's rating (CSAT), once given. */
   survey: z
     .object({
@@ -228,6 +238,9 @@ export const ticketStatusChangeSchema = z.object({
   resolutionNote: z.string().trim().min(1).max(10_000).optional(),
 });
 export type TicketStatusChangeInput = z.input<typeof ticketStatusChangeSchema>;
+
+/** The agent confirms who is asking; `method` is one of `security.identityCheck.methods`. */
+export const ticketIdentitySchema = z.object({ method: z.string().trim().min(1).max(100) });
 
 export const ticketConvertSchema = z.object({ type: z.enum(V1_TICKET_TYPES) });
 

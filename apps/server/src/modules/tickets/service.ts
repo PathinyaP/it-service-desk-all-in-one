@@ -16,6 +16,7 @@ import {
   type ticketAssignSchema,
   type ticketBulkSchema,
   type ticketCreateSchema,
+  type ticketIdentitySchema,
   type ticketLinkCreateSchema,
   type ticketListQuerySchema,
   type ticketPrioritySchema,
@@ -33,6 +34,7 @@ import {
 } from '../../core/errors.ts';
 import { sanitizeRichText } from '../../core/html.ts';
 import type { SettingsService } from '../../core/settings/service.ts';
+import type { AuditActor, AuditService } from '../audit/service.ts';
 import type { FileService } from '../files/service.ts';
 import type { Principal } from '../rbac/principal.ts';
 import './events.ts';
@@ -52,6 +54,13 @@ type UpdateInput = z.infer<typeof ticketUpdateSchema>;
 const EXPORT_MAX_TICKETS = 10_000;
 /** Automation actions that change the ticket (notify is sent by module notify). */
 export type AutomationTicketAction = Exclude<AutomationAction, { type: 'notify' }>;
+
+/** Reopened or raised for someone else: the old identity check no longer holds. */
+const IDENTITY_CLEARED = {
+  identityMethod: null,
+  identityVerifiedAt: null,
+  identityVerifiedById: null,
+} as const;
 
 /** Priority from impact × urgency (the SLA module owns the matrix). */
 export interface PriorityLookup {
@@ -88,6 +97,7 @@ export class TicketService {
   private readonly repo: TicketRepository;
   private readonly settings: SettingsService;
   private readonly bus: EventBus;
+  private readonly audit: AuditService;
   private readonly priorities: PriorityLookup;
   private readonly files: FileService;
   private readonly sla: SlaClockLookup | null;
@@ -98,6 +108,7 @@ export class TicketService {
     repo: TicketRepository;
     settings: SettingsService;
     bus: EventBus;
+    audit: AuditService;
     priorities: PriorityLookup;
     files: FileService;
     sla?: SlaClockLookup;
@@ -109,6 +120,7 @@ export class TicketService {
     this.repo = options.repo;
     this.settings = options.settings;
     this.bus = options.bus;
+    this.audit = options.audit;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -290,12 +302,24 @@ export class TicketService {
   }
 
   async get(id: string, principal: Principal): Promise<TicketDetail> {
-    await this.requireReadable(id, principal);
+    const row = await this.requireReadable(id, principal);
     const detail = await this.repo.detail(id);
     if (!detail) throw new NotFoundError();
     const files = await this.files.viewsFor('Ticket', [id]);
     const clocks = await this.sla?.clocksFor([id]);
-    return { ...detail, sla: clocks?.get(id) ?? [], attachments: files.get(id) ?? [] };
+    const identityCheck =
+      principal.canReach('ticket.update', ownership(row)) && (await this.needsIdentity(row))
+        ? {
+            methods: await this.settings.get('security.identityCheck.methods'),
+            verified: await this.repo.identityVerification(id),
+          }
+        : null;
+    return {
+      ...detail,
+      identityCheck,
+      sla: clocks?.get(id) ?? [],
+      attachments: files.get(id) ?? [],
+    };
   }
 
   // --- SLA (system, no principal) ---
@@ -539,6 +563,7 @@ export class TicketService {
     set('locationId', input.locationId);
     set('onBehalfOfId', input.onBehalfOfId);
     set('isMajorIncident', input.isMajorIncident);
+    if (changes.onBehalfOfId !== undefined) Object.assign(changes, IDENTITY_CLEARED);
     if (input.descriptionHtml !== undefined) {
       // History notes that the text changed; the old text is not copied (it can be long).
       changes.descriptionHtml = sanitizeRichText(input.descriptionHtml);
@@ -659,6 +684,14 @@ export class TicketService {
         `Cannot move from ${row.statusCategory} to ${status.category}`,
       );
     }
+    if (
+      status.category === 'RESOLVED' &&
+      row.statusCategory !== 'RESOLVED' &&
+      !row.identityVerifiedAt &&
+      (await this.needsIdentity(row))
+    ) {
+      throw new ConflictError('identity_check_required', 'Verify the identity before resolving');
+    }
     if (status.category === 'RESOLVED' || status.category === 'CLOSED') {
       for (const check of this.closeChecks) await check(row.id);
     }
@@ -676,12 +709,52 @@ export class TicketService {
       }
     } else if (row.statusCategory === 'RESOLVED' && status.category !== 'CLOSED') {
       // Reopened: the old resolution no longer holds (history keeps it).
-      Object.assign(changes, { resolutionCode: null, resolutionNote: null });
+      Object.assign(changes, { resolutionCode: null, resolutionNote: null, ...IDENTITY_CLEARED });
     }
     await this.apply(row, changes, principal, events, {
       from: row.statusCategory,
       to: status.category,
     });
+  }
+
+  /** The agent confirmed who is asking (FR-TKT-12): history and audit log keep every check. */
+  async verifyIdentity(
+    id: string,
+    { method }: z.infer<typeof ticketIdentitySchema>,
+    principal: Principal,
+    actor: AuditActor,
+  ): Promise<void> {
+    const row = await this.requireWorkable(id, principal);
+    if (!(await this.settings.get('security.identityCheck.methods')).includes(method)) {
+      throw new AppError(400, 'invalid_identity_method', 'Pick a method from the list');
+    }
+    await this.apply(
+      row,
+      {
+        identityMethod: method,
+        identityVerifiedAt: this.now(),
+        identityVerifiedById: principal.userId,
+      },
+      principal,
+      [{ kind: 'IDENTITY_VERIFIED', newValue: method }],
+    );
+    await this.audit.record({
+      action: 'ticket.identity_verified',
+      actorId: actor.id,
+      actorIp: actor.ip,
+      entity: 'Ticket',
+      entityId: row.id,
+      details: { number: row.number, method },
+    });
+  }
+
+  /** The check is on and the ticket's category asks for it (ADR-012). */
+  private async needsIdentity(row: TicketRow): Promise<boolean> {
+    return (
+      row.categoryId !== null &&
+      (await this.settings.get('security.identityCheck.enabled')) &&
+      (await this.repo.categoryNeedsIdentity(row.categoryId))
+    );
   }
 
   /**
@@ -875,7 +948,7 @@ export class TicketService {
       statusId: status.id,
       statusCategory: status.category,
       ...lifecycleStamps(from, to, this.now()),
-      ...(to === 'OPEN' ? { resolutionCode: null, resolutionNote: null } : {}),
+      ...(to === 'OPEN' ? { resolutionCode: null, resolutionNote: null, ...IDENTITY_CLEARED } : {}),
     };
     await this.apply(row, changes, principal, [await this.statusEvent(row.statusId, status)], {
       from,

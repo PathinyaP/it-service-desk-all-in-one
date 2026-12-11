@@ -10825,6 +10825,78 @@
                         "type": "string"
                       }
                     },
+                    "identityCheck": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "methods": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "verified": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "method": {
+                                      "type": "string"
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                    },
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "displayName": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "displayName"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "method",
+                                    "at",
+                                    "by"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "methods",
+                            "verified"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "survey": {
                       "anyOf": [
                         {
@@ -10895,6 +10967,7 @@
                     "links",
                     "attachments",
                     "watcherIds",
+                    "identityCheck",
                     "survey"
                   ],
                   "additionalProperties": false
@@ -11106,7 +11179,8 @@
                           "SLA_WARNING",
                           "SLA_BREACHED",
                           "APPROVAL_REQUESTED",
-                          "APPROVAL_DECIDED"
+                          "APPROVAL_DECIDED",
+                          "IDENTITY_VERIFIED"
                         ]
                       },
                       "actor": {
@@ -11369,7 +11443,7 @@
         "tags": [
           "tickets"
         ],
-        "description": "Moves follow the status categories (409 `invalid_status_change`). Resolving needs a resolution code and note (400 `resolution_required`, lists the `codes`).\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`.",
+        "description": "Moves follow the status categories (409 `invalid_status_change`). Resolving needs a resolution code and note (400 `resolution_required`, lists the `codes`), and a verified identity when the category asks for it (409 `identity_check_required`).\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11395,6 +11469,74 @@
                 },
                 "required": [
                   "statusId"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "x-access": {
+          "anyOf": [
+            "ticket.update.team",
+            "ticket.update.all"
+          ]
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{id}/identity": {
+      "put": {
+        "summary": "Confirm the requester’s identity",
+        "tags": [
+          "tickets"
+        ],
+        "description": "The agent checked who is asking (FR-TKT-12). `method` is one of the setting `security.identityCheck.methods` (400 `invalid_identity_method`). Written to the history and the audit log; reopening the ticket or changing \"on behalf of\" clears it.\n\n**Access:** any of the permissions `ticket.update.team`, `ticket.update.all`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "method"
                 ]
               }
             }
@@ -18718,6 +18860,9 @@
                       "isActive": {
                         "type": "boolean"
                       },
+                      "identityCheckRequired": {
+                        "type": "boolean"
+                      },
                       "depth": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -18733,6 +18878,7 @@
                       "defaultTeamId",
                       "sortOrder",
                       "isActive",
+                      "identityCheckRequired",
                       "depth"
                     ],
                     "additionalProperties": false
@@ -18823,6 +18969,10 @@
                   },
                   "isActive": {
                     "default": true,
+                    "type": "boolean"
+                  },
+                  "identityCheckRequired": {
+                    "default": false,
                     "type": "boolean"
                   }
                 },
@@ -18944,6 +19094,10 @@
                   },
                   "isActive": {
                     "default": true,
+                    "type": "boolean"
+                  },
+                  "identityCheckRequired": {
+                    "default": false,
                     "type": "boolean"
                   }
                 },

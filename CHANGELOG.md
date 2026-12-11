@@ -592,3 +592,8 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 ### M12.2c — Strict profile and MFA (2026-12-10)
 - Decided (Q-005, ADR-011): Strict requires two-step sign-in for IT staff; portal users stay optional. Behaviour is unchanged; Admin → Security rules now says so and links to the "Everyone" option.
 - Planned for V1: identity check before Resolve (FR-TKT-12, own task in M12; Q-006 is open). No migration.
+
+### M12.4 — Identity check before Resolve (2026-12-11)
+- Categories have "Identity check required" (Q-006, ADR-012). While the rule is on (Admin → Security rules: off in Standard, on in Strict), agents confirm who is asking and how before the ticket can be resolved, in bulk too. Written to the history and the audit log.
+- New installs get the ticked sub-categories "Password reset" and "Access request". Agents can change a ticket's category on the ticket page.
+- **Upgrade note:** migration `identity_check`. Existing installs: tick the categories by hand; a Strict install shows "Custom" until Strict is applied again.

@@ -28,8 +28,11 @@ How it works (M12): Admin → Security rules applies a profile in one step
   depends on `TRUSTED_PROXIES` being right behind a reverse proxy. Locked out: delete the
   `security.admin.allowedIps` row of the `Setting` table and restart.
 - **Virus scan**: clamd address in the settings; no verdict means the upload is refused.
-- **Not switched yet**: API token expiry (no API tokens yet), audit retention (M12 "Data") and the
-  identity check (M12 "Identity check").
+- **Identity check**: while on, a ticket in a category with "Identity check required"
+  ([ADR-012](adr/ADR-012-identity-check-on-category.md)) cannot be resolved until an agent confirms
+  the identity with one of the listed methods. Audit action `ticket.identity_verified`. Reopening the
+  ticket or changing "on behalf of" needs a new check.
+- **Not switched yet**: API token expiry (no API tokens yet) and audit retention (M12 "Data").
 - Status per ASVS requirement: [security-checklist](security-checklist.md).
 
 ## 2. Controls by area (ASVS 5.0 chapter themes)
@@ -69,7 +72,7 @@ How it works (M12): Admin → Security rules applies a profile in one step
 
 **Logging & audit**
 - Structured logs (pino) without secrets or passwords; request ID per request.
-- Audit log: logins (success/fail), MFA changes, role/permission changes, settings changes (old/new, secrets masked), data export, user anonymisation, API token create/revoke.
+- Audit log: logins (success/fail), MFA changes, role/permission changes, settings changes (old/new, secrets masked), data export, user anonymisation, API token create/revoke, identity checks on tickets.
 
 **Dependencies & supply chain**
 - Lockfile committed; `pnpm audit` + GitHub Dependabot; CodeQL workflow on GitHub.

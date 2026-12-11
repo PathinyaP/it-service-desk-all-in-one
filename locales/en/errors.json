@@ -66,6 +66,8 @@
   "approval_decided": "This approval was already decided or is no longer needed.",
   "approval_link_invalid": "This approval link is not valid or has expired. Open My approvals instead.",
   "leaver_open_items": "The person leaving still has access or assets. Revoke the access and return the assets first.",
+  "identity_check_required": "Verify the requester's identity before you resolve this ticket.",
+  "invalid_identity_method": "Choose a verification method from the list.",
   "review_state": "This review campaign cannot do that in its current state.",
   "review_no_reviewer": "Some access has no reviewer under this rule. Set a reviewer (used when the rule finds none) or fill in system owners and managers.",
   "review_empty": "No access matches the scope of this review.",

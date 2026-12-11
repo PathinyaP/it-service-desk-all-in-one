@@ -437,6 +437,7 @@ model Category {
   defaultTeamId String?
   sortOrder     Int       @default(0)
   isActive      Boolean   @default(true)
+  identityCheckRequired Boolean @default(false) // FR-TKT-12, ADR-012
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
@@ -1336,6 +1337,10 @@ model Ticket {
   closedAt               DateTime?
   resolutionCode         String?
   resolutionNote         String? @db.Text // @long
+  // Identity check (FR-TKT-12); cleared on reopen or when "on behalf of" changes.
+  identityMethod         String?
+  identityVerifiedAt     DateTime?
+  identityVerifiedById   String?
   parentId               String?
   mergedIntoId           String?
   emailThreadKey         String? // Message-ID root for email threading

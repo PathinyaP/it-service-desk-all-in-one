@@ -34,7 +34,7 @@ Permissions are fine-grained strings (`ticket.read.team`, `ticket.assign`, `sett
 - FR-TKT-9 Time logging per agent per ticket (S).
 - FR-TKT-10 Bulk actions on lists (assign, status, close, tag).
 - FR-TKT-11 Major incident flag: banner on portal + notify subscribers (S).
-- FR-TKT-12 Identity check: global on/off under Admin → Security rules (off in Standard, on in Strict) and "Identity check required" per category (pre-ticked on the seeded Password reset and Access request). When on, agents see a banner and must tick "Identity verified" and pick a method (admin-editable list: Callback, Teams/video, In person, Manager approval) before Resolve. The verification is audit-logged.
+- FR-TKT-12 Identity check: global on/off under Admin → Security rules (off in Standard, on in Strict) and "Identity check required" per category (pre-ticked on the seeded sub-categories "Password reset" and "Access request" under "Account & Access", which the matching catalogue items use — ADR-012). When on, agents see a banner and must tick "Identity verified" and pick a method (admin-editable list: Callback, Teams/video, In person, Manager approval) before Resolve. The verification is audit-logged.
 
 ### 3.2 Self-service portal — M
 - FR-PRT-1 Home: search box (KB + catalogue), "Report a problem", "Request something", my open tickets, announcements.
