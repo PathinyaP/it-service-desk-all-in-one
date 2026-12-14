@@ -1,5 +1,5 @@
 import { useNavigate, useRouter, Link } from '@tanstack/react-router';
-import { LogOut, Search } from 'lucide-react';
+import { CircleHelp, LogOut, Search } from 'lucide-react';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { CommandPalette, useCommandPaletteShortcut } from '@/components/command-palette';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -101,6 +101,16 @@ export function WorkspaceShell({
           <NotificationBell />
           <LanguageSwitcher />
           <ThemeToggle />
+          <Button variant="ghost" size="icon" asChild>
+            <Link
+              to="/help"
+              aria-label={t('common:help.open')}
+              title={t('common:help.open')}
+              activeProps={{ 'aria-current': 'page' }}
+            >
+              <CircleHelp aria-hidden="true" />
+            </Link>
+          </Button>
           <UserMenu />
         </div>
       </header>

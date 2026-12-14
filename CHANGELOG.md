@@ -597,3 +597,7 @@ PostgreSQL CI legs (no DB code yet in M0 â€” they only prove the matrix run
 - Categories have "Identity check required" (Q-006, ADR-012). While the rule is on (Admin → Security rules: off in Standard, on in Strict), agents confirm who is asking and how before the ticket can be resolved, in bulk too. Written to the history and the audit log.
 - New installs get the ticked sub-categories "Password reset" and "Access request". Agents can change a ticket's category on the ticket page.
 - **Upgrade note:** migration `identity_check`. Existing installs: tick the categories by hand; a Strict install shows "Custom" until Strict is applied again.
+
+### M12.5 — In-app Help (2026-12-14)
+- New Help page (`/help`, ? button in the top bar): short how-to topics for end users, agents and admins, each shown only to people who can open that page, with a link to it.
+- Text is in `locales/en/common.json` (`help.*`), so it can be translated with the other UI text. No migration.

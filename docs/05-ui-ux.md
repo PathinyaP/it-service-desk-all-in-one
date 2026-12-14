@@ -18,6 +18,7 @@ Agent   ─ Views (left rail) · Ticket list/detail · Search · KB · Assets ·
 Auditor ─ Systems & access (read-only) · Audit reports · Audit log export
 Admin   ─ Organisation · People · Service desk (types, statuses, categories, catalogue, SLA, automation)
           · Channels · Templates · Knowledge · Assets · Security · Languages · Data & backup · System
+Everyone ─ Help (? in the top bar, `/help`): how-to topics for the workspaces and pages the user's role can open
 ```
 
 ## 3. Key screens

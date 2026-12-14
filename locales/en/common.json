@@ -1330,5 +1330,148 @@
     "daysHours": "{{d}} d {{h}} h",
     "hoursMinutes": "{{h}} h {{m}} m",
     "minutes": "{{m}} m"
+  },
+  "help": {
+    "open": "Help",
+    "title": "Help",
+    "intro": "How to use IT Desk. You see the parts that your role can use.",
+    "openPage": "Open this page",
+    "portal": {
+      "title": "Getting help from IT",
+      "report": {
+        "title": "Report a problem",
+        "body": "Choose Report a problem and describe what is wrong. While you type, matching help articles are shown; if one solves it, you do not need to send anything. Otherwise send the form and you get a ticket number."
+      },
+      "request": {
+        "title": "Request something",
+        "body": "Open Request something to ask for equipment, software, access or a service. Pick an item, answer its questions and send. Some requests need approval first; you can see where yours is on the ticket."
+      },
+      "tickets": {
+        "title": "Follow your tickets",
+        "body": "My tickets lists everything you reported or requested. Open a ticket to read replies, add information or files, and see its status. When IT thinks it is solved, answer \"Yes, close it\" and rate how it was handled, or \"No, it is still broken\" to reopen it."
+      },
+      "kb": {
+        "title": "Find answers yourself",
+        "body": "Knowledge base has how-to articles written by IT. Search by keywords and tell us whether an article helped."
+      },
+      "approvals": {
+        "title": "Approve requests",
+        "body": "If you approve requests for others, they wait under My approvals. Open one to see what is asked, then approve or reject it with a comment. Approval emails link straight to the request."
+      },
+      "assets": {
+        "title": "Your devices",
+        "body": "My assets lists the devices and items IT has recorded as yours. Mention the asset tag when you report a problem with one."
+      },
+      "accessReviews": {
+        "title": "Access reviews",
+        "body": "From time to time you may be asked to confirm who should keep access to a system. Open My access reviews, keep or remove each account, and finish before the due date."
+      },
+      "profile": {
+        "title": "Your profile and settings",
+        "body": "Click your name at the top right to change your language, time zone, notifications, password and two-step sign-in. The language list and the light/dark switch are also in the top bar."
+      }
+    },
+    "agent": {
+      "title": "Working tickets (agents)",
+      "tickets": {
+        "title": "Ticket views",
+        "body": "The left rail lists views such as your tickets, your team's and unassigned. Open a ticket to see it next to the list. Select several tickets for bulk actions such as status or priority."
+      },
+      "working": {
+        "title": "Reply, note, assign, resolve",
+        "body": "Reply sends a message to the requester; Internal note is seen only by the service desk (type @ to mention someone). Change team, assignee, priority, category and status on the ticket. Resolve needs a resolution note. If an identity check banner shows, verify the person and record the method before you can resolve."
+      },
+      "sla": {
+        "title": "SLA targets",
+        "body": "The SLA chip on a ticket shows the time left to its response and resolution targets, counted in business hours. It shows the time left, overdue, paused (for example while waiting for the requester), met or missed."
+      },
+      "canned": {
+        "title": "Canned replies",
+        "body": "Canned replies are saved answers you can insert into a reply. Manage them under Canned replies."
+      },
+      "palette": {
+        "title": "Quick search and commands",
+        "body": "Press Ctrl K (or the search button in the top bar) to jump to a page or run a command."
+      },
+      "dashboard": {
+        "title": "Dashboard",
+        "body": "Dashboard shows open and resolved tickets, SLA results and ratings for your team or the whole desk."
+      },
+      "kb": {
+        "title": "Write knowledge articles",
+        "body": "Write articles under Knowledge base. Writers move a draft to review; publishers publish it. From a resolved ticket you can start an internal draft; remove personal details before publishing it to everyone."
+      },
+      "assets": {
+        "title": "Assets",
+        "body": "Record devices and other assets, assign them to people and link them to tickets. Large lists can be imported from CSV or XLSX."
+      },
+      "access": {
+        "title": "Access register",
+        "body": "Systems lists each system with its roles and accounts. Record grants and revokes with the ticket number that asked for them, and import account lists from a system. Access reports show who has access to what."
+      },
+      "accessReviews": {
+        "title": "Access review campaigns",
+        "body": "Start a review campaign for a system; reviewers then keep or remove each account from their portal. Removals can open follow-up tickets."
+      },
+      "budget": {
+        "title": "IT budget",
+        "body": "Budget plans hold the yearly budget per category and cost centre. Budget reports compare it with recorded spending."
+      },
+      "expenses": {
+        "title": "Expenses and recurring costs",
+        "body": "Record invoices under Expenses (or Add cost on a ticket or asset) and link them to a budget line. Recorded expenses count as actual spend; mistakes are voided with a reason, not deleted. Recurring costs track subscriptions and contracts and warn before renewal."
+      },
+      "inboundMail": {
+        "title": "Received mail",
+        "body": "Received mail lists the emails the desk received. Held mail can be accepted into a ticket or discarded."
+      }
+    },
+    "admin": {
+      "title": "Setting up the desk (admins)",
+      "people": {
+        "title": "Users and roles",
+        "body": "Add or import users, and give them roles. A role is a set of permissions and decides which workspaces and pages a person sees."
+      },
+      "org": {
+        "title": "Organisation",
+        "body": "Departments, locations and teams. Teams receive tickets; departments are also cost centres for the budget."
+      },
+      "serviceDesk": {
+        "title": "Statuses, categories and ticket settings",
+        "body": "Set ticket statuses and categories, and which categories need an identity check before a ticket is resolved."
+      },
+      "catalog": {
+        "title": "Service catalogue and approvals",
+        "body": "Build request items with their own form questions, and approval chains that decide who must approve them."
+      },
+      "sla": {
+        "title": "Business hours and SLA policies",
+        "body": "Business hours and holidays set the clock that SLA targets count in. SLA policies set response and resolution targets by priority."
+      },
+      "automation": {
+        "title": "Automation",
+        "body": "Automation rules act on tickets when something happens, for example set a team or priority. The automation log shows what each rule did."
+      },
+      "channels": {
+        "title": "Email and Teams",
+        "body": "Mail channels turn incoming email into tickets and send replies. Teams webhooks post updates to a Teams channel."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "body": "Notification rules decide who is told about which event, by email or in the app. Templates hold the text of each message."
+      },
+      "budget": {
+        "title": "Budget settings",
+        "body": "Cost categories, vendors and budget settings such as the base currency, fiscal year start and VAT/WHT rates."
+      },
+      "security": {
+        "title": "Security rules",
+        "body": "Choose Standard or Strict, or set single rules: two-step sign-in, idle timeouts, the admin IP allow-list and the identity check."
+      },
+      "languages": {
+        "title": "Languages",
+        "body": "Add a language from English, translate it by export and import, and choose the default language."
+      }
+    }
   }
 }

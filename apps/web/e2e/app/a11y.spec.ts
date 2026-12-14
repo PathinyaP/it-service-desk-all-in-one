@@ -10,6 +10,7 @@ const SIGNED_OUT = ['/login', '/forgot-password', '/reset-password#token=x', '/n
 // `:name` is a row made by app.setup.ts.
 const PAGES = [
   '/profile',
+  '/help',
   '/setup/organisation',
   '/portal',
   '/portal/new',

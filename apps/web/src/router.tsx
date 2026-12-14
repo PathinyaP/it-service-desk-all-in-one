@@ -65,6 +65,7 @@ import {
   PortalTicketPage,
   ReportPage,
 } from '@/pages/portal/tickets';
+import { HelpPage } from '@/pages/help';
 import { ProfilePage } from '@/pages/profile';
 import { SetupAdminPage, SetupOrganisationPage } from '@/pages/setup';
 import {
@@ -242,6 +243,13 @@ const profileRoute = createRoute({
   component: ProfileLayout,
 });
 
+// Any signed-in user: how-to topics for what their role can use.
+const helpRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/help',
+  component: ProfileLayout,
+});
+
 const portalRoute = workspaceRoute('portal', PortalLayout);
 const agentRoute = workspaceRoute('agent', AgentLayout);
 const adminRoute = workspaceRoute('admin', AdminLayout);
@@ -410,6 +418,9 @@ const routeTree = rootRoute.addChildren([
     setupOrganisationRoute,
     profileRoute.addChildren([
       createRoute({ getParentRoute: () => profileRoute, path: '/', component: ProfilePage }),
+    ]),
+    helpRoute.addChildren([
+      createRoute({ getParentRoute: () => helpRoute, path: '/', component: HelpPage }),
     ]),
     portalRoute.addChildren([
       createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHomePage }),

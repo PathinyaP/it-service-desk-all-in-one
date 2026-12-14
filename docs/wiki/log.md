@@ -6,3 +6,4 @@
 2026-12-10 ingest: Q-005 answer, ADR-011, FR-TKT-12 -> security.md
 2026-12-11 ingest: Q-006 answer, ADR-012, FR-TKT-12 -> security.md
 2026-12-11 ingest: M12 identity check (code) -> security.md
+2026-12-14 ingest: owner request in-app Help (code) -> help.md
